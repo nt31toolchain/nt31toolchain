@@ -1,0 +1,5 @@
+*
+!mstools
+!convert_libs.sh
+!ar_split.py
+!foo.c
