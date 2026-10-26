@@ -1,0 +1,9 @@
+# Uniscribe functions (usp10.dll of Windows 2000 and later) for ported
+# sources; see gen_shims.py for the format and include/usp10.h.
+#
+# dll | return type | name | parameters | fallback
+
+usp10 | HRESULT | ScriptItemize | const WCHAR *text, int length, int max_items, const SCRIPT_CONTROL *control, const SCRIPT_STATE *state, SCRIPT_ITEM *items, int *count | E_NOTIMPL
+usp10 | HRESULT | ScriptShape | HDC dc, SCRIPT_CACHE *cache, const WCHAR *text, int length, int max_glyphs, SCRIPT_ANALYSIS *analysis, WORD *glyphs, WORD *clusters, SCRIPT_VISATTR *attributes, int *count | E_NOTIMPL
+usp10 | HRESULT | ScriptGetCMap | HDC dc, SCRIPT_CACHE *cache, const WCHAR *text, int length, DWORD flags, WORD *glyphs | E_NOTIMPL
+usp10 | HRESULT | ScriptFreeCache | SCRIPT_CACHE *cache | *cache = NULL; S_OK

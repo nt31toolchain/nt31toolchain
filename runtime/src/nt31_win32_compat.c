@@ -1,0 +1,466 @@
+/* File API of later Windows versions on Windows NT 3.x; see the
+   declarations in the winbase.h and nt31_runtime.h of this directory.
+
+   By-handle queries use the native NT calls of ntdll.dll. The SDK has no
+   import library for ntdll.dll, so the functions are looked up at run time. */
+
+#include "nt31_runtime.h"
+
+#include <windows.h>
+
+#include <errno.h>
+#include <fcntl.h>
+#include <io.h>
+#include <stdio.h>
+#include <string.h>
+#include <wchar.h>
+
+typedef LONG NTSTATUS;
+
+typedef struct {
+    NTSTATUS Status;
+    ULONG Information;
+} NT31IoStatusBlock;
+
+typedef struct {
+    USHORT Length;
+    USHORT MaximumLength;
+    WCHAR *Buffer;
+} NT31UnicodeString;
+
+enum {
+    NT31FileBasicInformation = 4,
+    NT31FileStandardInformation = 5,
+    NT31FileDispositionInformation = 13,
+    NT31ObjectNameInformation = 1
+};
+
+typedef NTSTATUS(WINAPI *NtFileInformationFn)(HANDLE, NT31IoStatusBlock *, void *, ULONG, int);
+typedef NTSTATUS(WINAPI *NtQueryObjectFn)(HANDLE, int, void *, ULONG, ULONG *);
+typedef ULONG(WINAPI *RtlNtStatusToDosErrorFn)(NTSTATUS);
+
+static FARPROC ntdll_function(const char *name) {
+    static HMODULE ntdll;
+    if (!ntdll)
+        ntdll = GetModuleHandleA("ntdll.dll");
+    return ntdll ? GetProcAddress(ntdll, name) : NULL;
+}
+
+static BOOL fail(DWORD error) {
+    SetLastError(error);
+    return FALSE;
+}
+
+static BOOL check_status(NTSTATUS status) {
+    RtlNtStatusToDosErrorFn convert;
+    if (status >= 0)
+        return TRUE;
+    convert = (RtlNtStatusToDosErrorFn)ntdll_function("RtlNtStatusToDosError");
+    return fail(convert ? convert(status) : ERROR_INVALID_FUNCTION);
+}
+
+static BOOL file_information(const char *function, HANDLE file, int infoClass, void *info, ULONG size) {
+    NtFileInformationFn call = (NtFileInformationFn)ntdll_function(function);
+    NT31IoStatusBlock io;
+    if (!call)
+        return fail(ERROR_CALL_NOT_IMPLEMENTED);
+    return check_status(call(file, &io, info, size, infoClass));
+}
+
+BOOL WINAPI GetFileInformationByHandleEx(HANDLE file, FILE_INFO_BY_HANDLE_CLASS infoClass, LPVOID info, DWORD size) {
+    switch (infoClass) {
+    case FileBasicInfo:
+        if (size < sizeof(FILE_BASIC_INFO))
+            return fail(ERROR_BAD_LENGTH);
+        return file_information("NtQueryInformationFile", file, NT31FileBasicInformation, info,
+                                sizeof(FILE_BASIC_INFO));
+    case FileStandardInfo:
+        if (size < sizeof(FILE_STANDARD_INFO))
+            return fail(ERROR_BAD_LENGTH);
+        return file_information("NtQueryInformationFile", file, NT31FileStandardInformation, info,
+                                sizeof(FILE_STANDARD_INFO));
+    case FileAttributeTagInfo: {
+        /* No reparse points on this system: the tag is always 0. */
+        FILE_BASIC_INFO basic;
+        FILE_ATTRIBUTE_TAG_INFO *tag = (FILE_ATTRIBUTE_TAG_INFO *)info;
+        if (size < sizeof(FILE_ATTRIBUTE_TAG_INFO))
+            return fail(ERROR_BAD_LENGTH);
+        if (!file_information("NtQueryInformationFile", file, NT31FileBasicInformation, &basic, sizeof(basic)))
+            return FALSE;
+        tag->FileAttributes = basic.FileAttributes;
+        tag->ReparseTag = 0;
+        return TRUE;
+    }
+    default:
+        return fail(ERROR_INVALID_PARAMETER);
+    }
+}
+
+BOOL WINAPI SetFileInformationByHandle(HANDLE file, FILE_INFO_BY_HANDLE_CLASS infoClass, LPVOID info, DWORD size) {
+    switch (infoClass) {
+    case FileBasicInfo:
+        if (size < sizeof(FILE_BASIC_INFO))
+            return fail(ERROR_BAD_LENGTH);
+        return file_information("NtSetInformationFile", file, NT31FileBasicInformation, info,
+                                sizeof(FILE_BASIC_INFO));
+    case FileDispositionInfo:
+        if (size < sizeof(FILE_DISPOSITION_INFO))
+            return fail(ERROR_BAD_LENGTH);
+        return file_information("NtSetInformationFile", file, NT31FileDispositionInformation, info,
+                                sizeof(FILE_DISPOSITION_INFO));
+    default:
+        return fail(ERROR_INVALID_PARAMETER);
+    }
+}
+
+/* The object manager gives the native name of the file, for example
+   \Device\Harddisk0\Partition1\dir\file. The drive letter is the DOS device
+   whose target is the start of that name. */
+DWORD WINAPI GetFinalPathNameByHandleW(HANDLE file, LPWSTR path, DWORD size, DWORD flags) {
+    struct {
+        NT31UnicodeString Name;
+        WCHAR Buffer[1024];
+    } object;
+    typedef DWORD(WINAPI * FinalPathFn)(HANDLE, LPWSTR, DWORD, DWORD);
+    static FinalPathFn systemFunction;
+    static int systemFunctionChecked;
+    NtQueryObjectFn queryObject = (NtQueryObjectFn)ntdll_function("NtQueryObject");
+    ULONG returned = 0;
+    DWORD nameLength;
+    DWORD drives;
+    WCHAR drive[3];
+
+    /* A later Windows version has the real function; use it. */
+    if (!systemFunctionChecked) {
+        HMODULE kernel32 = GetModuleHandleA("kernel32.dll");
+        systemFunction = kernel32 ? (FinalPathFn)GetProcAddress(kernel32, "GetFinalPathNameByHandleW") : NULL;
+        systemFunctionChecked = 1;
+    }
+    if (systemFunction)
+        return systemFunction(file, path, size, flags);
+
+    if (!queryObject) {
+        SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
+        return 0;
+    }
+    if (!check_status(queryObject(file, NT31ObjectNameInformation, &object, sizeof(object), &returned)))
+        return 0;
+    nameLength = object.Name.Length / sizeof(WCHAR);
+
+    drives = GetLogicalDrives();
+    drive[1] = L':';
+    drive[2] = 0;
+    for (drive[0] = L'A'; drive[0] <= L'Z'; ++drive[0]) {
+        WCHAR target[512];
+        DWORD targetLength;
+        DWORD needed;
+        if (!(drives & (1u << (drive[0] - L'A'))))
+            continue;
+        if (!QueryDosDeviceW(drive, target, sizeof(target) / sizeof(target[0])))
+            continue;
+        targetLength = (DWORD)lstrlenW(target);
+        if (targetLength == 0 || targetLength > nameLength)
+            continue;
+        if (memcmp(target, object.Name.Buffer, targetLength * sizeof(WCHAR)) != 0)
+            continue;
+        if (nameLength > targetLength && object.Name.Buffer[targetLength] != L'\\')
+            continue;
+        /* "X:" + rest of the name, or "X:\" for the root directory. */
+        needed = 2 + (nameLength - targetLength) + (nameLength == targetLength ? 1 : 0);
+        if (needed + 1 > size)
+            return needed + 1;
+        path[0] = drive[0];
+        path[1] = L':';
+        memcpy(path + 2, object.Name.Buffer + targetLength, (nameLength - targetLength) * sizeof(WCHAR));
+        if (nameLength == targetLength)
+            path[2] = L'\\';
+        path[needed] = 0;
+        return needed;
+    }
+    SetLastError(ERROR_PATH_NOT_FOUND);
+    return 0;
+}
+
+BOOL WINAPI SetFilePointerEx(HANDLE file, LARGE_INTEGER distance, PLARGE_INTEGER newPosition, DWORD method) {
+    LONG high = distance.HighPart;
+    DWORD low;
+    SetLastError(NO_ERROR);
+    low = SetFilePointer(file, (LONG)distance.LowPart, &high, method);
+    if (low == 0xFFFFFFFF && GetLastError() != NO_ERROR)
+        return FALSE;
+    if (newPosition) {
+        newPosition->LowPart = low;
+        newPosition->HighPart = high;
+    }
+    return TRUE;
+}
+
+static void set_product(PULARGE_INTEGER result, DWORD clusters, DWORD bytesPerCluster) {
+    unsigned long long value = (unsigned long long)clusters * bytesPerCluster;
+    if (result) {
+        result->LowPart = (DWORD)value;
+        result->HighPart = (DWORD)(value >> 32);
+    }
+}
+
+BOOL WINAPI GetDiskFreeSpaceExW(LPCWSTR directory, PULARGE_INTEGER freeToCaller, PULARGE_INTEGER total,
+                                PULARGE_INTEGER totalFree) {
+    WCHAR root[MAX_PATH];
+    WCHAR *filePart;
+    DWORD sectorsPerCluster, bytesPerSector, freeClusters, clusters;
+    LPCWSTR rootArgument = NULL;
+    /* GetDiskFreeSpaceW accepts only a root directory. */
+    if (directory && GetFullPathNameW(directory, MAX_PATH, root, &filePart) >= 3 && root[1] == L':') {
+        root[3] = 0;
+        rootArgument = root;
+    }
+    if (!GetDiskFreeSpaceW(rootArgument, &sectorsPerCluster, &bytesPerSector, &freeClusters, &clusters))
+        return FALSE;
+    set_product(freeToCaller, freeClusters, sectorsPerCluster * bytesPerSector);
+    set_product(total, clusters, sectorsPerCluster * bytesPerSector);
+    set_product(totalFree, freeClusters, sectorsPerCluster * bytesPerSector);
+    return TRUE;
+}
+
+BOOL WINAPI GetDiskFreeSpaceExA(LPCSTR directory, PULARGE_INTEGER freeToCaller, PULARGE_INTEGER total,
+                                PULARGE_INTEGER totalFree) {
+    WCHAR wide[MAX_PATH];
+    if (directory && !MultiByteToWideChar(CP_ACP, 0, directory, -1, wide, MAX_PATH))
+        return FALSE;
+    return GetDiskFreeSpaceExW(directory ? wide : NULL, freeToCaller, total, totalFree);
+}
+
+BOOLEAN WINAPI CreateSymbolicLinkW(LPCWSTR link, LPCWSTR target, DWORD flags) {
+    (void)link;
+    (void)target;
+    (void)flags;
+    return (BOOLEAN)fail(ERROR_CALL_NOT_IMPLEMENTED);
+}
+
+BOOLEAN WINAPI CreateSymbolicLinkA(LPCSTR link, LPCSTR target, DWORD flags) {
+    (void)link;
+    (void)target;
+    (void)flags;
+    return (BOOLEAN)fail(ERROR_CALL_NOT_IMPLEMENTED);
+}
+
+BOOL WINAPI CreateHardLinkW(LPCWSTR link, LPCWSTR target, LPSECURITY_ATTRIBUTES security) {
+    (void)link;
+    (void)target;
+    (void)security;
+    return fail(ERROR_CALL_NOT_IMPLEMENTED);
+}
+
+BOOL WINAPI CreateHardLinkA(LPCSTR link, LPCSTR target, LPSECURITY_ATTRIBUTES security) {
+    (void)link;
+    (void)target;
+    (void)security;
+    return fail(ERROR_CALL_NOT_IMPLEMENTED);
+}
+
+static FARPROC kernel32_function_or_null(const char *name);
+
+/* Windows NT 3.1 has no AreFileApisANSI: there the result is TRUE, also
+   after SetFileApisToOEM. */
+NT31_CRT_WEAK BOOL WINAPI AreFileApisANSI(VOID) {
+    typedef BOOL(WINAPI * function_type)(VOID);
+    function_type system = (function_type)kernel32_function_or_null("AreFileApisANSI");
+    return system ? system() : TRUE;
+}
+
+/* Windows NT 3.1 has SetFileApisToOEM, but not this function: there the
+   file functions stay as they are. */
+NT31_CRT_WEAK VOID WINAPI SetFileApisToANSI(VOID) {
+    typedef VOID(WINAPI * function_type)(VOID);
+    function_type system = (function_type)kernel32_function_or_null("SetFileApisToANSI");
+    if (system)
+        system();
+}
+
+static int to_ansi(const wchar_t *wide, char *narrow, int size) {
+    return WideCharToMultiByte(CP_ACP, 0, wide, -1, narrow, size, NULL, NULL) > 0;
+}
+
+/* The fopen of the C runtime; nt31_runtime.h gives the name fopen to the
+   function below. */
+#if defined(_M_IX86)
+FILE *__cdecl nt31_crt_fopen(const char *name, const char *mode) __asm__("_fopen");
+#else
+FILE *__cdecl nt31_crt_fopen(const char *name, const char *mode) __asm__("fopen");
+#endif
+
+FILE *__cdecl fopen(const char *name, const char *mode) {
+    char other[16];
+    size_t i, length = 0;
+    int flags;
+    HANDLE file;
+    int fd;
+    FILE *stream;
+
+    if (strchr(mode, 'x') == NULL)
+        return nt31_crt_fopen(name, mode);
+    for (i = 0; mode[i] != 0 && length < sizeof(other) - 1; ++i)
+        if (mode[i] != 'x')
+            other[length++] = mode[i];
+    other[length] = 0;
+    flags = (strchr(other, '+') ? _O_RDWR : _O_WRONLY) | (strchr(other, 'b') ? _O_BINARY : _O_TEXT);
+    file = CreateFileA(name, GENERIC_WRITE | (strchr(other, '+') ? GENERIC_READ : 0), FILE_SHARE_READ | FILE_SHARE_WRITE,
+                       NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE) {
+        DWORD error = GetLastError();
+        errno = error == ERROR_FILE_EXISTS || error == ERROR_ALREADY_EXISTS ? EEXIST
+              : error == ERROR_ACCESS_DENIED ? EACCES : ENOENT;
+        return NULL;
+    }
+    fd = _open_osfhandle((long)file, flags);
+    if (fd < 0) {
+        CloseHandle(file);
+        return NULL;
+    }
+    stream = _fdopen(fd, other);
+    if (stream == NULL)
+        _close(fd);
+    return stream;
+}
+
+NT31_CRT_WEAK FILE *_wfopen(const wchar_t *name, const wchar_t *mode) {
+    char narrowName[MAX_PATH];
+    char narrowMode[16];
+    if (!to_ansi(name, narrowName, sizeof(narrowName)) || !to_ansi(mode, narrowMode, sizeof(narrowMode)))
+        return NULL;
+    return fopen(narrowName, narrowMode);
+}
+
+NT31_CRT_WEAK int _wopen(const wchar_t *name, int flags, ...) {
+    char narrowName[MAX_PATH];
+    int mode = 0;
+    if (flags & _O_CREAT) {
+        va_list ap;
+        va_start(ap, flags);
+        mode = va_arg(ap, int);
+        va_end(ap);
+    }
+    if (!to_ansi(name, narrowName, sizeof(narrowName)))
+        return -1;
+    return _open(narrowName, flags, mode);
+}
+
+/* Functions of Windows NT 3.5 and later. Where the system has the
+   function, it is used (found at run time). */
+
+static FARPROC kernel32_function_or_null(const char *name) {
+    HMODULE kernel32 = GetModuleHandleA("kernel32.dll");
+    return kernel32 ? GetProcAddress(kernel32, name) : NULL;
+}
+
+NT31_CRT_WEAK BOOL WINAPI GetVersionExW(LPOSVERSIONINFOW info)
+{
+    DWORD version = GetVersion();
+    DWORD size = info->dwOSVersionInfoSize;
+
+    if (size < sizeof(OSVERSIONINFOW)) {
+        SetLastError(ERROR_INSUFFICIENT_BUFFER);
+        return FALSE;
+    }
+    memset(info, 0, size);
+    info->dwOSVersionInfoSize = size;
+    info->dwMajorVersion = LOBYTE(LOWORD(version));
+    info->dwMinorVersion = HIBYTE(LOWORD(version));
+    info->dwBuildNumber = HIWORD(version) & 0x7FFF;
+    info->dwPlatformId = VER_PLATFORM_WIN32_NT;
+    if (size >= sizeof(OSVERSIONINFOEXW))
+        ((LPOSVERSIONINFOEXW)info)->wProductType = VER_NT_WORKSTATION;
+    return TRUE;
+}
+
+NT31_CRT_WEAK BOOL WINAPI GetHandleInformation(HANDLE handle, LPDWORD flags)
+{
+    typedef BOOL(WINAPI *function_type)(HANDLE, LPDWORD);
+    function_type function =
+        (function_type)kernel32_function_or_null("GetHandleInformation");
+
+    if (function != NULL)
+        return function(handle, flags);
+    *flags = 0;
+    return TRUE;
+}
+
+NT31_CRT_WEAK BOOL WINAPI SetHandleInformation(HANDLE handle, DWORD mask, DWORD flags)
+{
+    typedef BOOL(WINAPI *function_type)(HANDLE, DWORD, DWORD);
+    function_type function =
+        (function_type)kernel32_function_or_null("SetHandleInformation");
+
+    if (function != NULL)
+        return function(handle, mask, flags);
+    return TRUE;
+}
+
+BOOL WINAPI GetFileAttributesExW(LPCWSTR path, GET_FILEEX_INFO_LEVELS level,
+                                 LPVOID data)
+{
+    WIN32_FILE_ATTRIBUTE_DATA *result = data;
+    WIN32_FIND_DATAW found;
+    HANDLE search;
+    DWORD attributes;
+
+    if (wcspbrk(path, L"*?") == NULL) {
+        search = FindFirstFileW(path, &found);
+        if (search != INVALID_HANDLE_VALUE) {
+            FindClose(search);
+            result->dwFileAttributes = found.dwFileAttributes;
+            result->ftCreationTime = found.ftCreationTime;
+            result->ftLastAccessTime = found.ftLastAccessTime;
+            result->ftLastWriteTime = found.ftLastWriteTime;
+            result->nFileSizeHigh = found.nFileSizeHigh;
+            result->nFileSizeLow = found.nFileSizeLow;
+            return TRUE;
+        }
+    }
+    /* A root directory has no directory entry. */
+    attributes = GetFileAttributesW(path);
+    if (attributes == 0xFFFFFFFF)
+        return FALSE;
+    memset(result, 0, sizeof(*result));
+    result->dwFileAttributes = attributes;
+    return TRUE;
+}
+
+static DWORD path_name(const char *function, LPCWSTR path, LPWSTR buffer,
+                       DWORD size)
+{
+    typedef DWORD(WINAPI *function_type)(LPCWSTR, LPWSTR, DWORD);
+    function_type system = (function_type)kernel32_function_or_null(function);
+    DWORD length;
+
+    if (system != NULL)
+        return system(path, buffer, size);
+    length = (DWORD)wcslen(path);
+    if (length + 1 > size)
+        return length + 1;
+    wcscpy(buffer, path);
+    return length;
+}
+
+DWORD WINAPI GetLongPathNameW(LPCWSTR path, LPWSTR buffer, DWORD size)
+{
+    return path_name("GetLongPathNameW", path, buffer, size);
+}
+
+NT31_CRT_WEAK DWORD WINAPI GetShortPathNameW(LPCWSTR path, LPWSTR buffer, DWORD size)
+{
+    return path_name("GetShortPathNameW", path, buffer, size);
+}
+
+NT31_CRT_WEAK BOOL WINAPI GetVersionExA(LPOSVERSIONINFOA info) {
+    OSVERSIONINFOW wide;
+    wide.dwOSVersionInfoSize = sizeof(wide);
+    if (info->dwOSVersionInfoSize < sizeof(OSVERSIONINFOA) || !GetVersionExW(&wide))
+        return FALSE;
+    info->dwMajorVersion = wide.dwMajorVersion;
+    info->dwMinorVersion = wide.dwMinorVersion;
+    info->dwBuildNumber = wide.dwBuildNumber;
+    info->dwPlatformId = wide.dwPlatformId;
+    info->szCSDVersion[0] = 0;
+    return TRUE;
+}

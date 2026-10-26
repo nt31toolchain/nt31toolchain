@@ -1,0 +1,14 @@
+# The Microsoft Windows NT 3.1 SDK is not a part of this repository; see
+# README.md. A local copy can be here (the default of NT31_SDK_DIRS).
+/mstools/
+/MSTOOLS/
+
+# Build directories and results
+/build*/
+__pycache__/
+*.exe
+*.dll
+*.obj
+*.pdb
+*.log
+*.swp

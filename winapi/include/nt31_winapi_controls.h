@@ -1,0 +1,679 @@
+#ifndef NT31_WINAPI_CONTROLS_H
+#define NT31_WINAPI_CONTROLS_H
+/* The common controls of Windows 95 that are not in commctrl.h itself:
+   toolbar, status bar, tooltips, up-down control, trackbar, header and tab
+   control. comctl32.dll of Windows NT 3.51 has these controls, with the
+   class names and message numbers of Windows 95. The header of the Windows
+   NT 3.1 SDK describes the controls of Windows NT 3.1, which that DLL does
+   not have; commctrl.h of this directory does not use it. */
+
+#define HINST_COMMCTRL ((HINSTANCE)-1)
+#define HDM_FIRST 0x1200
+#define TCM_FIRST 0x1300
+#define NM_OUTOFMEMORY (NM_FIRST - 1)
+#define LVN_FIRST (0U - 100U)
+#define HDN_FIRST (0U - 300U)
+#define TTN_FIRST (0U - 520U)
+#define TCN_FIRST (0U - 550U)
+#define TBN_FIRST (0U - 700U)
+#define UDN_FIRST (0U - 721U)
+
+#define CCS_TOP 0x00000001L
+#define CCS_NOMOVEY 0x00000002L
+#define CCS_BOTTOM 0x00000003L
+#define CCS_NORESIZE 0x00000004L
+#define CCS_NOPARENTALIGN 0x00000008L
+#define CCS_ADJUSTABLE 0x00000020L
+#define CCS_NODIVIDER 0x00000040L
+
+/* --- Toolbar --- */
+
+#define TOOLBARCLASSNAMEA "ToolbarWindow32"
+#define TOOLBARCLASSNAMEW L"ToolbarWindow32"
+
+typedef struct _TBBUTTON {
+    int iBitmap;
+    int idCommand;
+    BYTE fsState;
+    BYTE fsStyle;
+    BYTE bReserved[2];
+    DWORD_PTR dwData;
+    INT_PTR iString;
+} TBBUTTON, *PTBBUTTON, *LPTBBUTTON;
+typedef const TBBUTTON *LPCTBBUTTON;
+
+typedef struct _COLORMAP {
+    COLORREF from;
+    COLORREF to;
+} COLORMAP, *LPCOLORMAP;
+#define CMB_MASKED 0x02
+
+#define TBSTATE_CHECKED 0x01
+#define TBSTATE_PRESSED 0x02
+#define TBSTATE_ENABLED 0x04
+#define TBSTATE_HIDDEN 0x08
+#define TBSTATE_INDETERMINATE 0x10
+#define TBSTATE_WRAP 0x20
+
+#define TBSTYLE_BUTTON 0x00
+#define TBSTYLE_SEP 0x01
+#define TBSTYLE_CHECK 0x02
+#define TBSTYLE_GROUP 0x04
+#define TBSTYLE_CHECKGROUP (TBSTYLE_GROUP | TBSTYLE_CHECK)
+#define TBSTYLE_TOOLTIPS 0x0100
+#define TBSTYLE_WRAPABLE 0x0200
+#define TBSTYLE_ALTDRAG 0x0400
+
+#define TB_ENABLEBUTTON (WM_USER + 1)
+#define TB_CHECKBUTTON (WM_USER + 2)
+#define TB_PRESSBUTTON (WM_USER + 3)
+#define TB_HIDEBUTTON (WM_USER + 4)
+#define TB_INDETERMINATE (WM_USER + 5)
+#define TB_ISBUTTONENABLED (WM_USER + 9)
+#define TB_ISBUTTONCHECKED (WM_USER + 10)
+#define TB_ISBUTTONPRESSED (WM_USER + 11)
+#define TB_ISBUTTONHIDDEN (WM_USER + 12)
+#define TB_ISBUTTONINDETERMINATE (WM_USER + 13)
+#define TB_SETSTATE (WM_USER + 17)
+#define TB_GETSTATE (WM_USER + 18)
+#define TB_ADDBITMAP (WM_USER + 19)
+#define TB_ADDBUTTONSA (WM_USER + 20)
+#define TB_INSERTBUTTONA (WM_USER + 21)
+#define TB_DELETEBUTTON (WM_USER + 22)
+#define TB_GETBUTTON (WM_USER + 23)
+#define TB_BUTTONCOUNT (WM_USER + 24)
+#define TB_COMMANDTOINDEX (WM_USER + 25)
+#define TB_SAVERESTOREA (WM_USER + 26)
+#define TB_SAVERESTOREW (WM_USER + 76)
+#define TB_CUSTOMIZE (WM_USER + 27)
+#define TB_ADDSTRINGA (WM_USER + 28)
+#define TB_ADDSTRINGW (WM_USER + 77)
+#define TB_GETITEMRECT (WM_USER + 29)
+#define TB_BUTTONSTRUCTSIZE (WM_USER + 30)
+#define TB_SETBUTTONSIZE (WM_USER + 31)
+#define TB_SETBITMAPSIZE (WM_USER + 32)
+#define TB_AUTOSIZE (WM_USER + 33)
+#define TB_GETTOOLTIPS (WM_USER + 35)
+#define TB_SETTOOLTIPS (WM_USER + 36)
+#define TB_SETPARENT (WM_USER + 37)
+#define TB_SETROWS (WM_USER + 39)
+#define TB_GETROWS (WM_USER + 40)
+#define TB_SETCMDID (WM_USER + 42)
+#define TB_CHANGEBITMAP (WM_USER + 43)
+#define TB_GETBITMAP (WM_USER + 44)
+#define TB_GETBUTTONTEXTA (WM_USER + 45)
+#define TB_GETBUTTONTEXTW (WM_USER + 75)
+#define TB_REPLACEBITMAP (WM_USER + 46)
+/* Windows NT 3.51 does not know this message and ignores it. */
+#define TB_SETINDENT (WM_USER + 47)
+
+typedef struct tagTBADDBITMAP {
+    HINSTANCE hInst;
+    UINT_PTR nID;
+} TBADDBITMAP, *LPTBADDBITMAP;
+
+#define IDB_STD_SMALL_COLOR 0
+#define IDB_STD_LARGE_COLOR 1
+#define IDB_VIEW_SMALL_COLOR 4
+#define IDB_VIEW_LARGE_COLOR 5
+#define VIEW_LARGEICONS 0
+#define VIEW_SMALLICONS 1
+#define VIEW_LIST 2
+#define VIEW_DETAILS 3
+#define VIEW_SORTNAME 4
+#define VIEW_SORTSIZE 5
+#define VIEW_SORTDATE 6
+#define VIEW_SORTTYPE 7
+#define VIEW_PARENTFOLDER 8
+#define VIEW_NETCONNECT 9
+#define VIEW_NETDISCONNECT 10
+#define VIEW_NEWFOLDER 11
+#define STD_CUT 0
+#define STD_COPY 1
+#define STD_PASTE 2
+#define STD_UNDO 3
+#define STD_REDOW 4
+#define STD_DELETE 5
+#define STD_FILENEW 6
+#define STD_FILEOPEN 7
+#define STD_FILESAVE 8
+#define STD_PRINTPRE 9
+#define STD_PROPERTIES 10
+#define STD_HELP 11
+#define STD_FIND 12
+#define STD_REPLACE 13
+#define STD_PRINT 14
+
+typedef struct tagTBSAVEPARAMSA {
+    HKEY hkr;
+    LPCSTR pszSubKey;
+    LPCSTR pszValueName;
+} TBSAVEPARAMSA, *LPTBSAVEPARAMSA;
+typedef struct tagTBSAVEPARAMSW {
+    HKEY hkr;
+    LPCWSTR pszSubKey;
+    LPCWSTR pszValueName;
+} TBSAVEPARAMSW, *LPTBSAVEPARAMSW;
+
+#define TBN_GETBUTTONINFOA (TBN_FIRST - 0)
+#define TBN_GETBUTTONINFOW (TBN_FIRST - 20)
+#define TBN_BEGINDRAG (TBN_FIRST - 1)
+#define TBN_ENDDRAG (TBN_FIRST - 2)
+#define TBN_BEGINADJUST (TBN_FIRST - 3)
+#define TBN_ENDADJUST (TBN_FIRST - 4)
+#define TBN_RESET (TBN_FIRST - 5)
+#define TBN_QUERYINSERT (TBN_FIRST - 6)
+#define TBN_QUERYDELETE (TBN_FIRST - 7)
+#define TBN_TOOLBARCHANGE (TBN_FIRST - 8)
+#define TBN_CUSTHELP (TBN_FIRST - 9)
+/* Notifications of later versions of the control; Windows NT 3.51 does not
+   send them. */
+#define TBN_RESTORE (TBN_FIRST - 21)
+#define TBN_SAVE (TBN_FIRST - 22)
+
+typedef struct tagNMTOOLBARA {
+    NMHDR hdr;
+    int iItem;
+    TBBUTTON tbButton;
+    int cchText;
+    LPSTR pszText;
+} NMTOOLBARA, *LPNMTOOLBARA, TBNOTIFYA, *LPTBNOTIFYA;
+typedef struct tagNMTOOLBARW {
+    NMHDR hdr;
+    int iItem;
+    TBBUTTON tbButton;
+    int cchText;
+    LPWSTR pszText;
+} NMTOOLBARW, *LPNMTOOLBARW, TBNOTIFYW, *LPTBNOTIFYW;
+typedef struct tagNMTBSAVE {
+    NMHDR hdr;
+    DWORD *pData;
+    DWORD *pCurrent;
+    UINT cbData;
+    int iItem;
+    int cButtons;
+    TBBUTTON tbButton;
+} NMTBSAVE, *LPNMTBSAVE;
+typedef struct tagNMTBRESTORE {
+    NMHDR hdr;
+    DWORD *pData;
+    DWORD *pCurrent;
+    UINT cbData;
+    int iItem;
+    int cButtons;
+    int cbBytesPerRecord;
+    TBBUTTON tbButton;
+} NMTBRESTORE, *LPNMTBRESTORE;
+
+/* --- Tooltips --- */
+
+#define TOOLTIPS_CLASSA "tooltips_class32"
+#define TOOLTIPS_CLASSW L"tooltips_class32"
+#define TTS_ALWAYSTIP 0x01
+#define TTS_NOPREFIX 0x02
+#define TTF_IDISHWND 0x01
+#define TTF_CENTERTIP 0x02
+#define TTF_RTLREADING 0x04
+#define TTF_SUBCLASS 0x10
+#define TTDT_AUTOMATIC 0
+#define TTDT_RESHOW 1
+#define TTDT_AUTOPOP 2
+#define TTDT_INITIAL 3
+
+typedef struct tagTOOLINFOA {
+    UINT cbSize;
+    UINT uFlags;
+    HWND hwnd;
+    UINT_PTR uId;
+    RECT rect;
+    HINSTANCE hinst;
+    LPSTR lpszText;
+    LPARAM lParam;
+} TOOLINFOA, *PTOOLINFOA, *LPTOOLINFOA, TTTOOLINFOA;
+typedef struct tagTOOLINFOW {
+    UINT cbSize;
+    UINT uFlags;
+    HWND hwnd;
+    UINT_PTR uId;
+    RECT rect;
+    HINSTANCE hinst;
+    LPWSTR lpszText;
+    LPARAM lParam;
+} TOOLINFOW, *PTOOLINFOW, *LPTOOLINFOW, TTTOOLINFOW;
+
+#define TTM_ACTIVATE (WM_USER + 1)
+#define TTM_SETDELAYTIME (WM_USER + 3)
+#define TTM_ADDTOOLA (WM_USER + 4)
+#define TTM_ADDTOOLW (WM_USER + 50)
+#define TTM_DELTOOLA (WM_USER + 5)
+#define TTM_DELTOOLW (WM_USER + 51)
+#define TTM_NEWTOOLRECTA (WM_USER + 6)
+#define TTM_NEWTOOLRECTW (WM_USER + 52)
+#define TTM_RELAYEVENT (WM_USER + 7)
+#define TTM_GETTOOLINFOA (WM_USER + 8)
+#define TTM_GETTOOLINFOW (WM_USER + 53)
+#define TTM_SETTOOLINFOA (WM_USER + 9)
+#define TTM_SETTOOLINFOW (WM_USER + 54)
+#define TTM_HITTESTA (WM_USER + 10)
+#define TTM_HITTESTW (WM_USER + 55)
+#define TTM_GETTEXTA (WM_USER + 11)
+#define TTM_GETTEXTW (WM_USER + 56)
+#define TTM_UPDATETIPTEXTA (WM_USER + 12)
+#define TTM_UPDATETIPTEXTW (WM_USER + 57)
+#define TTM_GETTOOLCOUNT (WM_USER + 13)
+
+#define LPSTR_TEXTCALLBACKA ((LPSTR)-1L)
+#define LPSTR_TEXTCALLBACKW ((LPWSTR)-1L)
+#define TTN_NEEDTEXTA (TTN_FIRST - 0)
+#define TTN_NEEDTEXTW (TTN_FIRST - 10)
+#define TTN_SHOW (TTN_FIRST - 1)
+#define TTN_POP (TTN_FIRST - 2)
+
+typedef struct tagNMTTDISPINFOA {
+    NMHDR hdr;
+    LPSTR lpszText;
+    char szText[80];
+    HINSTANCE hinst;
+    UINT uFlags;
+    LPARAM lParam;
+} NMTTDISPINFOA, *LPNMTTDISPINFOA, TOOLTIPTEXTA, *LPTOOLTIPTEXTA;
+typedef struct tagNMTTDISPINFOW {
+    NMHDR hdr;
+    LPWSTR lpszText;
+    WCHAR szText[80];
+    HINSTANCE hinst;
+    UINT uFlags;
+    LPARAM lParam;
+} NMTTDISPINFOW, *LPNMTTDISPINFOW, TOOLTIPTEXTW, *LPTOOLTIPTEXTW;
+
+/* --- Status bar --- */
+
+#define STATUSCLASSNAMEA "msctls_statusbar32"
+#define STATUSCLASSNAMEW L"msctls_statusbar32"
+#define SBARS_SIZEGRIP 0x0100
+#define SB_SETTEXTA (WM_USER + 1)
+#define SB_SETTEXTW (WM_USER + 11)
+#define SB_GETTEXTA (WM_USER + 2)
+#define SB_GETTEXTW (WM_USER + 13)
+#define SB_GETTEXTLENGTHA (WM_USER + 3)
+#define SB_GETTEXTLENGTHW (WM_USER + 12)
+#define SB_SETPARTS (WM_USER + 4)
+#define SB_GETPARTS (WM_USER + 6)
+#define SB_GETBORDERS (WM_USER + 7)
+#define SB_SETMINHEIGHT (WM_USER + 8)
+#define SB_SIMPLE (WM_USER + 9)
+#define SB_GETRECT (WM_USER + 10)
+#define SBT_OWNERDRAW 0x1000
+#define SBT_NOBORDERS 0x0100
+#define SBT_POPOUT 0x0200
+#define SBT_RTLREADING 0x0400
+
+/* --- Up-down control --- */
+
+#define UPDOWN_CLASSA "msctls_updown32"
+#define UPDOWN_CLASSW L"msctls_updown32"
+typedef struct _UDACCEL {
+    UINT nSec;
+    UINT nInc;
+} UDACCEL, *LPUDACCEL;
+#define UD_MAXVAL 0x7fff
+#define UD_MINVAL (-UD_MAXVAL)
+#define UDS_WRAP 0x0001
+#define UDS_SETBUDDYINT 0x0002
+#define UDS_ALIGNRIGHT 0x0004
+#define UDS_ALIGNLEFT 0x0008
+#define UDS_AUTOBUDDY 0x0010
+#define UDS_ARROWKEYS 0x0020
+#define UDS_HORZ 0x0040
+#define UDS_NOTHOUSANDS 0x0080
+#define UDM_SETRANGE (WM_USER + 101)
+#define UDM_GETRANGE (WM_USER + 102)
+#define UDM_SETPOS (WM_USER + 103)
+#define UDM_GETPOS (WM_USER + 104)
+#define UDM_SETBUDDY (WM_USER + 105)
+#define UDM_GETBUDDY (WM_USER + 106)
+#define UDM_SETACCEL (WM_USER + 107)
+#define UDM_GETACCEL (WM_USER + 108)
+#define UDM_SETBASE (WM_USER + 109)
+#define UDM_GETBASE (WM_USER + 110)
+typedef struct _NM_UPDOWN {
+    NMHDR hdr;
+    int iPos;
+    int iDelta;
+} NMUPDOWN, *LPNMUPDOWN, NM_UPDOWN, *LPNM_UPDOWN;
+#define UDN_DELTAPOS (UDN_FIRST - 1)
+
+/* --- Trackbar --- */
+
+#define TRACKBAR_CLASSA "msctls_trackbar32"
+#define TRACKBAR_CLASSW L"msctls_trackbar32"
+#define TBS_AUTOTICKS 0x0001
+#define TBS_VERT 0x0002
+#define TBS_HORZ 0x0000
+#define TBS_TOP 0x0004
+#define TBS_BOTTOM 0x0000
+#define TBS_LEFT 0x0004
+#define TBS_RIGHT 0x0000
+#define TBS_BOTH 0x0008
+#define TBS_NOTICKS 0x0010
+#define TBS_ENABLESELRANGE 0x0020
+#define TBS_FIXEDLENGTH 0x0040
+#define TBS_NOTHUMB 0x0080
+#define TBM_GETPOS (WM_USER)
+#define TBM_GETRANGEMIN (WM_USER + 1)
+#define TBM_GETRANGEMAX (WM_USER + 2)
+#define TBM_GETTIC (WM_USER + 3)
+#define TBM_SETTIC (WM_USER + 4)
+#define TBM_SETPOS (WM_USER + 5)
+#define TBM_SETRANGE (WM_USER + 6)
+#define TBM_SETRANGEMIN (WM_USER + 7)
+#define TBM_SETRANGEMAX (WM_USER + 8)
+#define TBM_CLEARTICS (WM_USER + 9)
+#define TBM_SETSEL (WM_USER + 10)
+#define TBM_SETSELSTART (WM_USER + 11)
+#define TBM_SETSELEND (WM_USER + 12)
+#define TBM_GETPTICS (WM_USER + 14)
+#define TBM_GETTICPOS (WM_USER + 15)
+#define TBM_GETNUMTICS (WM_USER + 16)
+#define TBM_GETSELSTART (WM_USER + 17)
+#define TBM_GETSELEND (WM_USER + 18)
+#define TBM_CLEARSEL (WM_USER + 19)
+#define TBM_SETTICFREQ (WM_USER + 20)
+#define TBM_SETPAGESIZE (WM_USER + 21)
+#define TBM_GETPAGESIZE (WM_USER + 22)
+#define TBM_SETLINESIZE (WM_USER + 23)
+#define TBM_GETLINESIZE (WM_USER + 24)
+#define TBM_GETTHUMBRECT (WM_USER + 25)
+#define TBM_GETCHANNELRECT (WM_USER + 26)
+#define TBM_SETTHUMBLENGTH (WM_USER + 27)
+#define TBM_GETTHUMBLENGTH (WM_USER + 28)
+#define TB_LINEUP 0
+#define TB_LINEDOWN 1
+#define TB_PAGEUP 2
+#define TB_PAGEDOWN 3
+#define TB_THUMBPOSITION 4
+#define TB_THUMBTRACK 5
+#define TB_TOP 6
+#define TB_BOTTOM 7
+#define TB_ENDTRACK 8
+
+/* --- Header control --- */
+
+#define WC_HEADERA "SysHeader32"
+#define WC_HEADERW L"SysHeader32"
+#define HDS_HORZ 0x0000
+#define HDS_BUTTONS 0x0002
+#define HDS_HIDDEN 0x0008
+typedef struct _HD_ITEMA {
+    UINT mask;
+    int cxy;
+    LPSTR pszText;
+    HBITMAP hbm;
+    int cchTextMax;
+    int fmt;
+    LPARAM lParam;
+} HDITEMA, *LPHDITEMA, HD_ITEMA;
+typedef struct _HD_ITEMW {
+    UINT mask;
+    int cxy;
+    LPWSTR pszText;
+    HBITMAP hbm;
+    int cchTextMax;
+    int fmt;
+    LPARAM lParam;
+} HDITEMW, *LPHDITEMW, HD_ITEMW;
+#define HDI_WIDTH 0x0001
+#define HDI_HEIGHT HDI_WIDTH
+#define HDI_TEXT 0x0002
+#define HDI_FORMAT 0x0004
+#define HDI_LPARAM 0x0008
+#define HDI_BITMAP 0x0010
+#define HDF_LEFT 0
+#define HDF_RIGHT 1
+#define HDF_CENTER 2
+#define HDF_JUSTIFYMASK 0x0003
+#define HDF_RTLREADING 4
+#define HDF_OWNERDRAW 0x8000
+#define HDF_STRING 0x4000
+#define HDF_BITMAP 0x2000
+#define HDM_GETITEMCOUNT (HDM_FIRST + 0)
+#define HDM_INSERTITEMA (HDM_FIRST + 1)
+#define HDM_INSERTITEMW (HDM_FIRST + 10)
+#define HDM_DELETEITEM (HDM_FIRST + 2)
+#define HDM_GETITEMA (HDM_FIRST + 3)
+#define HDM_GETITEMW (HDM_FIRST + 11)
+#define HDM_SETITEMA (HDM_FIRST + 4)
+#define HDM_SETITEMW (HDM_FIRST + 12)
+#define HDM_LAYOUT (HDM_FIRST + 5)
+#define HDM_HITTEST (HDM_FIRST + 6)
+typedef struct _HD_LAYOUT {
+    RECT *prc;
+    WINDOWPOS *pwpos;
+} HDLAYOUT, *LPHDLAYOUT, HD_LAYOUT;
+typedef struct _HD_HITTESTINFO {
+    POINT pt;
+    UINT flags;
+    int iItem;
+} HDHITTESTINFO, *LPHDHITTESTINFO, HD_HITTESTINFO;
+#define HHT_NOWHERE 0x0001
+#define HHT_ONHEADER 0x0002
+#define HHT_ONDIVIDER 0x0004
+#define HHT_ONDIVOPEN 0x0008
+#define HDN_ITEMCHANGINGA (HDN_FIRST - 0)
+#define HDN_ITEMCHANGINGW (HDN_FIRST - 20)
+#define HDN_ITEMCHANGEDA (HDN_FIRST - 1)
+#define HDN_ITEMCHANGEDW (HDN_FIRST - 21)
+#define HDN_ITEMCLICKA (HDN_FIRST - 2)
+#define HDN_ITEMCLICKW (HDN_FIRST - 22)
+#define HDN_ITEMDBLCLICKA (HDN_FIRST - 3)
+#define HDN_ITEMDBLCLICKW (HDN_FIRST - 23)
+#define HDN_DIVIDERDBLCLICKA (HDN_FIRST - 5)
+#define HDN_DIVIDERDBLCLICKW (HDN_FIRST - 25)
+#define HDN_BEGINTRACKA (HDN_FIRST - 6)
+#define HDN_BEGINTRACKW (HDN_FIRST - 26)
+#define HDN_ENDTRACKA (HDN_FIRST - 7)
+#define HDN_ENDTRACKW (HDN_FIRST - 27)
+#define HDN_TRACKA (HDN_FIRST - 8)
+#define HDN_TRACKW (HDN_FIRST - 28)
+typedef struct _HD_NOTIFYA {
+    NMHDR hdr;
+    int iItem;
+    int iButton;
+    HDITEMA *pitem;
+} NMHEADERA, *LPNMHEADERA, HD_NOTIFYA;
+typedef struct _HD_NOTIFYW {
+    NMHDR hdr;
+    int iItem;
+    int iButton;
+    HDITEMW *pitem;
+} NMHEADERW, *LPNMHEADERW, HD_NOTIFYW;
+
+/* --- Tab control --- */
+
+#define WC_TABCONTROLA "SysTabControl32"
+#define WC_TABCONTROLW L"SysTabControl32"
+#define TCS_FORCEICONLEFT 0x0010
+#define TCS_FORCELABELLEFT 0x0020
+#define TCS_TABS 0x0000
+#define TCS_BUTTONS 0x0100
+#define TCS_SINGLELINE 0x0000
+#define TCS_MULTILINE 0x0200
+#define TCS_RIGHTJUSTIFY 0x0000
+#define TCS_FIXEDWIDTH 0x0400
+#define TCS_RAGGEDRIGHT 0x0800
+#define TCS_FOCUSONBUTTONDOWN 0x1000
+#define TCS_OWNERDRAWFIXED 0x2000
+#define TCS_TOOLTIPS 0x4000
+#define TCS_FOCUSNEVER 0x8000
+typedef struct _TC_ITEMA {
+    UINT mask;
+    UINT lpReserved1;
+    UINT lpReserved2;
+    LPSTR pszText;
+    int cchTextMax;
+    int iImage;
+    LPARAM lParam;
+} TCITEMA, *LPTCITEMA, TC_ITEMA;
+typedef struct _TC_ITEMW {
+    UINT mask;
+    UINT lpReserved1;
+    UINT lpReserved2;
+    LPWSTR pszText;
+    int cchTextMax;
+    int iImage;
+    LPARAM lParam;
+} TCITEMW, *LPTCITEMW, TC_ITEMW;
+#define TCIF_TEXT 0x0001
+#define TCIF_IMAGE 0x0002
+#define TCIF_RTLREADING 0x0004
+#define TCIF_PARAM 0x0008
+#define TCM_GETIMAGELIST (TCM_FIRST + 2)
+#define TCM_SETIMAGELIST (TCM_FIRST + 3)
+#define TCM_GETITEMCOUNT (TCM_FIRST + 4)
+#define TCM_GETITEMA (TCM_FIRST + 5)
+#define TCM_GETITEMW (TCM_FIRST + 60)
+#define TCM_SETITEMA (TCM_FIRST + 6)
+#define TCM_SETITEMW (TCM_FIRST + 61)
+#define TCM_INSERTITEMA (TCM_FIRST + 7)
+#define TCM_INSERTITEMW (TCM_FIRST + 62)
+#define TCM_DELETEITEM (TCM_FIRST + 8)
+#define TCM_DELETEALLITEMS (TCM_FIRST + 9)
+#define TCM_GETITEMRECT (TCM_FIRST + 10)
+#define TCM_GETCURSEL (TCM_FIRST + 11)
+#define TCM_SETCURSEL (TCM_FIRST + 12)
+#define TCM_HITTEST (TCM_FIRST + 13)
+#define TCM_ADJUSTRECT (TCM_FIRST + 40)
+#define TCM_SETITEMSIZE (TCM_FIRST + 41)
+#define TCN_KEYDOWN (TCN_FIRST - 0)
+#define TCN_SELCHANGE (TCN_FIRST - 1)
+#define TCN_SELCHANGING (TCN_FIRST - 2)
+
+/* Later versions of the controls (comctl32.dll 4.70 and later); Windows
+   NT 3.51 ignores these messages and styles. */
+#define CCM_SETUNICODEFORMAT (CCM_FIRST + 5)
+#define CCM_GETUNICODEFORMAT (CCM_FIRST + 6)
+#define TB_SETUNICODEFORMAT CCM_SETUNICODEFORMAT
+#define TB_SETSTYLE (WM_USER + 56)
+#define TB_GETSTYLE (WM_USER + 57)
+#define TB_GETMETRICS (WM_USER + 101)
+#define TB_SETMETRICS (WM_USER + 102)
+#define TBSTYLE_FLAT 0x0800
+#define TBSTYLE_LIST 0x1000
+#define TBSTYLE_TRANSPARENT 0x8000
+#define TBMF_PAD 0x00000001
+#define TBMF_BARPAD 0x00000002
+#define TBMF_BUTTONSPACING 0x00000004
+typedef struct {
+    UINT cbSize;
+    DWORD dwMask;
+    int cxPad;
+    int cyPad;
+    int cxBarPad;
+    int cyBarPad;
+    int cxButtonSpacing;
+    int cyButtonSpacing;
+} TBMETRICS, *LPTBMETRICS;
+#define TTF_DI_SETITEM 0x8000
+#define TTM_TRACKACTIVATE (WM_USER + 17)
+#define TTM_TRACKPOSITION (WM_USER + 18)
+#define TTM_SETMAXTIPWIDTH (WM_USER + 24)
+#define TTM_POPUP (WM_USER + 34)
+#define TTN_GETDISPINFOA TTN_NEEDTEXTA
+#define TTN_GETDISPINFOW TTN_NEEDTEXTW
+/* The size of TOOLINFO without the member lParam: the size that the
+   control of Windows 95 and Windows NT 3.51 knows. */
+#define TTTOOLINFOA_V1_SIZE (sizeof(TOOLINFOA) - sizeof(LPARAM))
+#define TTTOOLINFOW_V1_SIZE (sizeof(TOOLINFOW) - sizeof(LPARAM))
+
+typedef struct tagTCHITTESTINFO {
+    POINT pt;
+    UINT flags;
+} TCHITTESTINFO, *LPTCHITTESTINFO, TC_HITTESTINFO;
+#define TCHT_NOWHERE 0x0001
+#define TCHT_ONITEMICON 0x0002
+#define TCHT_ONITEMLABEL 0x0004
+#define TCHT_ONITEM (TCHT_ONITEMICON | TCHT_ONITEMLABEL)
+#define TCM_GETTOOLTIPS (TCM_FIRST + 45)
+#define TCM_SETTOOLTIPS (TCM_FIRST + 46)
+#define TabCtrl_GetItemCount(tab) ((int)SendMessage((tab), TCM_GETITEMCOUNT, 0, 0))
+#define TabCtrl_GetItem(tab, index, item) ((BOOL)SendMessage((tab), TCM_GETITEM, (WPARAM)(int)(index), (LPARAM)(item)))
+#define TabCtrl_SetItem(tab, index, item) ((BOOL)SendMessage((tab), TCM_SETITEM, (WPARAM)(int)(index), (LPARAM)(item)))
+#define TabCtrl_InsertItem(tab, index, item) \
+    ((int)SendMessage((tab), TCM_INSERTITEM, (WPARAM)(int)(index), (LPARAM)(item)))
+#define TabCtrl_DeleteItem(tab, index) ((BOOL)SendMessage((tab), TCM_DELETEITEM, (WPARAM)(int)(index), 0))
+#define TabCtrl_DeleteAllItems(tab) ((BOOL)SendMessage((tab), TCM_DELETEALLITEMS, 0, 0))
+#define TabCtrl_GetItemRect(tab, index, rectangle) \
+    ((BOOL)SendMessage((tab), TCM_GETITEMRECT, (WPARAM)(int)(index), (LPARAM)(RECT *)(rectangle)))
+#define TabCtrl_GetCurSel(tab) ((int)SendMessage((tab), TCM_GETCURSEL, 0, 0))
+#define TabCtrl_SetCurSel(tab, index) ((int)SendMessage((tab), TCM_SETCURSEL, (WPARAM)(index), 0))
+#define TabCtrl_HitTest(tab, information) \
+    ((int)SendMessage((tab), TCM_HITTEST, 0, (LPARAM)(TC_HITTESTINFO *)(information)))
+#define TabCtrl_AdjustRect(tab, larger, rectangle) \
+    ((int)SendMessage((tab), TCM_ADJUSTRECT, (WPARAM)(BOOL)(larger), (LPARAM)(RECT *)(rectangle)))
+#define TabCtrl_GetToolTips(tab) ((HWND)SendMessage((tab), TCM_GETTOOLTIPS, 0, 0))
+#define TabCtrl_SetToolTips(tab, tips) ((void)SendMessage((tab), TCM_SETTOOLTIPS, (WPARAM)(tips), 0))
+
+#ifdef UNICODE
+#define NT31_WINAPI_CONTROL_NAME(name) name##W
+#else
+#define NT31_WINAPI_CONTROL_NAME(name) name##A
+#endif
+#define TOOLBARCLASSNAME NT31_WINAPI_CONTROL_NAME(TOOLBARCLASSNAME)
+#define TB_SAVERESTORE NT31_WINAPI_CONTROL_NAME(TB_SAVERESTORE)
+#define TB_ADDSTRING NT31_WINAPI_CONTROL_NAME(TB_ADDSTRING)
+#define TB_GETBUTTONTEXT NT31_WINAPI_CONTROL_NAME(TB_GETBUTTONTEXT)
+#define TBN_GETBUTTONINFO NT31_WINAPI_CONTROL_NAME(TBN_GETBUTTONINFO)
+#define TOOLTIPS_CLASS NT31_WINAPI_CONTROL_NAME(TOOLTIPS_CLASS)
+#define TTM_ADDTOOL NT31_WINAPI_CONTROL_NAME(TTM_ADDTOOL)
+#define TTM_DELTOOL NT31_WINAPI_CONTROL_NAME(TTM_DELTOOL)
+#define TTM_NEWTOOLRECT NT31_WINAPI_CONTROL_NAME(TTM_NEWTOOLRECT)
+#define TTM_GETTOOLINFO NT31_WINAPI_CONTROL_NAME(TTM_GETTOOLINFO)
+#define TTM_SETTOOLINFO NT31_WINAPI_CONTROL_NAME(TTM_SETTOOLINFO)
+#define TTM_HITTEST NT31_WINAPI_CONTROL_NAME(TTM_HITTEST)
+#define TTM_GETTEXT NT31_WINAPI_CONTROL_NAME(TTM_GETTEXT)
+#define TTM_UPDATETIPTEXT NT31_WINAPI_CONTROL_NAME(TTM_UPDATETIPTEXT)
+#define TTN_NEEDTEXT NT31_WINAPI_CONTROL_NAME(TTN_NEEDTEXT)
+#define TTN_GETDISPINFO NT31_WINAPI_CONTROL_NAME(TTN_GETDISPINFO)
+#define LPSTR_TEXTCALLBACK NT31_WINAPI_CONTROL_NAME(LPSTR_TEXTCALLBACK)
+#define STATUSCLASSNAME NT31_WINAPI_CONTROL_NAME(STATUSCLASSNAME)
+#define SB_SETTEXT NT31_WINAPI_CONTROL_NAME(SB_SETTEXT)
+#define SB_GETTEXT NT31_WINAPI_CONTROL_NAME(SB_GETTEXT)
+#define SB_GETTEXTLENGTH NT31_WINAPI_CONTROL_NAME(SB_GETTEXTLENGTH)
+#define UPDOWN_CLASS NT31_WINAPI_CONTROL_NAME(UPDOWN_CLASS)
+#define TRACKBAR_CLASS NT31_WINAPI_CONTROL_NAME(TRACKBAR_CLASS)
+#define WC_HEADER NT31_WINAPI_CONTROL_NAME(WC_HEADER)
+#define HDM_INSERTITEM NT31_WINAPI_CONTROL_NAME(HDM_INSERTITEM)
+#define HDM_GETITEM NT31_WINAPI_CONTROL_NAME(HDM_GETITEM)
+#define HDM_SETITEM NT31_WINAPI_CONTROL_NAME(HDM_SETITEM)
+#define HDN_ITEMCHANGING NT31_WINAPI_CONTROL_NAME(HDN_ITEMCHANGING)
+#define HDN_ITEMCHANGED NT31_WINAPI_CONTROL_NAME(HDN_ITEMCHANGED)
+#define HDN_ITEMCLICK NT31_WINAPI_CONTROL_NAME(HDN_ITEMCLICK)
+#define HDN_ITEMDBLCLICK NT31_WINAPI_CONTROL_NAME(HDN_ITEMDBLCLICK)
+#define HDN_DIVIDERDBLCLICK NT31_WINAPI_CONTROL_NAME(HDN_DIVIDERDBLCLICK)
+#define HDN_BEGINTRACK NT31_WINAPI_CONTROL_NAME(HDN_BEGINTRACK)
+#define HDN_ENDTRACK NT31_WINAPI_CONTROL_NAME(HDN_ENDTRACK)
+#define HDN_TRACK NT31_WINAPI_CONTROL_NAME(HDN_TRACK)
+#define WC_TABCONTROL NT31_WINAPI_CONTROL_NAME(WC_TABCONTROL)
+#define TCM_GETITEM NT31_WINAPI_CONTROL_NAME(TCM_GETITEM)
+#define TCM_SETITEM NT31_WINAPI_CONTROL_NAME(TCM_SETITEM)
+#define TCM_INSERTITEM NT31_WINAPI_CONTROL_NAME(TCM_INSERTITEM)
+#ifdef UNICODE
+#define TTTOOLINFO_V1_SIZE TTTOOLINFOW_V1_SIZE
+typedef TBSAVEPARAMSW TBSAVEPARAMS, *LPTBSAVEPARAMS;
+typedef NMTOOLBARW NMTOOLBAR, *LPNMTOOLBAR, TBNOTIFY, *LPTBNOTIFY;
+typedef TOOLINFOW TOOLINFO, *PTOOLINFO, *LPTOOLINFO;
+typedef NMTTDISPINFOW NMTTDISPINFO, *LPNMTTDISPINFO, TOOLTIPTEXT, *LPTOOLTIPTEXT;
+typedef HDITEMW HDITEM, *LPHDITEM, HD_ITEM;
+typedef NMHEADERW NMHEADER, *LPNMHEADER, HD_NOTIFY;
+typedef TCITEMW TCITEM, *LPTCITEM, TC_ITEM;
+#else
+#define TTTOOLINFO_V1_SIZE TTTOOLINFOA_V1_SIZE
+typedef TBSAVEPARAMSA TBSAVEPARAMS, *LPTBSAVEPARAMS;
+typedef NMTOOLBARA NMTOOLBAR, *LPNMTOOLBAR, TBNOTIFY, *LPTBNOTIFY;
+typedef TOOLINFOA TOOLINFO, *PTOOLINFO, *LPTOOLINFO;
+typedef NMTTDISPINFOA NMTTDISPINFO, *LPNMTTDISPINFO, TOOLTIPTEXT, *LPTOOLTIPTEXT;
+typedef HDITEMA HDITEM, *LPHDITEM, HD_ITEM;
+typedef NMHEADERA NMHEADER, *LPNMHEADER, HD_NOTIFY;
+typedef TCITEMA TCITEM, *LPTCITEM, TC_ITEM;
+#endif
+#endif

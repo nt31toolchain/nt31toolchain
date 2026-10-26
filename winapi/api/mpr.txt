@@ -1,0 +1,10 @@
+# Network functions of mpr.dll of Windows NT 4.0 and later; see
+# gen_shims.py for the format and include/winnetwk.h. The functions return
+# the error code.
+#
+# dll | return type | name | parameters | fallback
+
+mpr | DWORD | WNetGetResourceParentA | LPNETRESOURCEA resource, LPVOID buffer, LPDWORD size | ERROR_NOT_SUPPORTED
+mpr | DWORD | WNetGetResourceParentW | LPNETRESOURCEW resource, LPVOID buffer, LPDWORD size | ERROR_NOT_SUPPORTED
+mpr | DWORD | WNetGetResourceInformationA | LPNETRESOURCEA resource, LPVOID buffer, LPDWORD size, LPSTR *system | ERROR_NOT_SUPPORTED
+mpr | DWORD | WNetGetResourceInformationW | LPNETRESOURCEW resource, LPVOID buffer, LPDWORD size, LPWSTR *system | ERROR_NOT_SUPPORTED

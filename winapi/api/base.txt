@@ -1,0 +1,115 @@
+# Functions of later systems for ported programs; see gen_shims.py for the
+# format. A function is here if Windows NT 3.51 or a later system has it,
+# the import libraries of the Windows NT 3.1 SDK do not, and a fixed result
+# is a correct answer on a system without it.
+#
+# dll | return type | name | parameters | fallback
+
+kernel32 | BOOL | FreeEnvironmentStringsA | LPSTR block | TRUE
+kernel32 | BOOL | FreeEnvironmentStringsW | LPWSTR block | nt31_free_environment_strings_w(block)
+kernel32 | BOOL | IsDebuggerPresent | void | FALSE
+kernel32 | DWORD | SetThreadAffinityMask | HANDLE thread, DWORD mask | 1
+kernel32 | BOOL | SetProcessAffinityMask | HANDLE process, DWORD_PTR mask | (mask & 1) != 0
+kernel32 | BOOL | IsProcessorFeaturePresent | DWORD feature | FALSE
+kernel32 | BOOL | GetProcessAffinityMask | HANDLE process, LPDWORD processMask, LPDWORD systemMask | *processMask = *systemMask = 1; TRUE
+# The clock interval of the first systems: 10 ms, in units of 100 ns.
+kernel32 | BOOL | GetSystemTimeAdjustment | PDWORD adjustment, PDWORD increment, PBOOL disabled | *adjustment = *increment = 100000; *disabled = TRUE; TRUE
+kernel32 | DWORD | GetProcessHeaps | DWORD count, PHANDLE heaps | error(ERROR_CALL_NOT_IMPLEMENTED); 0
+kernel32 | HANDLE | CreateJobObjectW | LPSECURITY_ATTRIBUTES security, LPCWSTR name | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
+kernel32 | HANDLE | CreateJobObjectA | LPSECURITY_ATTRIBUTES security, LPCSTR name | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
+kernel32 | BOOL | AssignProcessToJobObject | HANDLE job, HANDLE process | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | QueryInformationJobObject | HANDLE job, JOBOBJECTINFOCLASS type, LPVOID information, DWORD size, LPDWORD written | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | SetInformationJobObject | HANDLE job, JOBOBJECTINFOCLASS type, LPVOID information, DWORD size | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | TerminateJobObject | HANDLE job, UINT code | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | HANDLE | CreateIoCompletionPort | HANDLE file, HANDLE port, ULONG_PTR key, DWORD threads | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
+kernel32 | BOOL | GetQueuedCompletionStatus | HANDLE port, LPDWORD bytes, PULONG_PTR key, LPOVERLAPPED *overlapped, DWORD milliseconds | error(ERROR_CALL_NOT_IMPLEMENTED); *overlapped = NULL; FALSE
+kernel32 | BOOL | PostQueuedCompletionStatus | HANDLE port, DWORD bytes, ULONG_PTR key, LPOVERLAPPED overlapped | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | IsWow64Process | HANDLE process, PBOOL result | *result = FALSE; TRUE
+user32 | HKL | GetKeyboardLayout | DWORD thread | NULL
+kernel32 | BOOL | HeapLock | HANDLE heap | TRUE
+kernel32 | BOOL | HeapUnlock | HANDLE heap | TRUE
+kernel32 | BOOL | HeapWalk | HANDLE heap, LPPROCESS_HEAP_ENTRY entry | error(ERROR_NO_MORE_ITEMS); FALSE
+kernel32 | BOOL | SetProcessWorkingSetSize | HANDLE process, SIZE_T minimum, SIZE_T maximum | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | ReadDirectoryChangesW | HANDLE directory, LPVOID buffer, DWORD size, BOOL subtree, DWORD filter, LPDWORD bytes, LPOVERLAPPED overlapped, LPOVERLAPPED_COMPLETION_ROUTINE routine | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+# The glyph index functions: Windows NT 3.51 exports some of them, but they
+# fail there; nt31_winapi_font.c has them on the character map of the font.
+gdi32@4 | DWORD | GetCharacterPlacementW | HDC dc, LPCWSTR text, int count, int maximumExtent, LPGCP_RESULTSW results, DWORD flags | nt31_font_character_placement(dc, text, count, maximumExtent, results, flags)
+gdi32@4 | DWORD | GetGlyphIndicesW | HDC dc, LPCWSTR text, int count, LPWORD glyphs, DWORD flags | nt31_font_glyph_indices(dc, text, count, glyphs, flags)
+shell32 | LPWSTR * | CommandLineToArgvW | LPCWSTR commandLine, int *count | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
+gdi32 | DWORD | GetFontUnicodeRanges | HDC dc, LPGLYPHSET set | 0
+gdi32 | int | ChoosePixelFormat | HDC dc, const PIXELFORMATDESCRIPTOR *format | error(ERROR_CALL_NOT_IMPLEMENTED); 0
+gdi32 | int | DescribePixelFormat | HDC dc, int index, UINT size, LPPIXELFORMATDESCRIPTOR format | error(ERROR_CALL_NOT_IMPLEMENTED); 0
+gdi32 | BOOL | SetPixelFormat | HDC dc, int index, const PIXELFORMATDESCRIPTOR *format | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+gdi32 | int | GetPixelFormat | HDC dc | error(ERROR_CALL_NOT_IMPLEMENTED); 0
+gdi32 | BOOL | SwapBuffers | HDC dc | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+user32 | int | GetKeyboardLayoutList | int count, HKL *list | 0
+gdi32 | HANDLE | AddFontMemResourceEx | PVOID data, DWORD size, PVOID reserved, DWORD *count | NULL
+gdi32 | BOOL | RemoveFontMemResourceEx | HANDLE font | FALSE
+gdi32 | BOOL | GradientFill | HDC dc, PTRIVERTEX vertices, ULONG vertexCount, PVOID mesh, ULONG meshCount, ULONG mode | FALSE
+kernel32 | BOOL | HeapValidate | HANDLE heap, DWORD flags, LPCVOID block | TRUE
+advapi32 | BOOL | CreateProcessAsUserW | HANDLE token, LPCWSTR application, LPWSTR command, LPSECURITY_ATTRIBUTES process_attributes, LPSECURITY_ATTRIBUTES thread_attributes, BOOL inherit, DWORD flags, LPVOID environment, LPCWSTR directory, LPSTARTUPINFOW startup, LPPROCESS_INFORMATION information | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | UINT | HeapCompact | HANDLE heap, DWORD flags | 0
+kernel32 | DWORD | GetShortPathNameA | LPCSTR path, LPSTR result, DWORD size | nt31_short_path_a(path, result, size)
+kernel32 | DWORD | GetShortPathNameW | LPCWSTR path, LPWSTR result, DWORD size | nt31_short_path_w(path, result, size)
+kernel32 | LPSTR | lstrcpynA | LPSTR target, LPCSTR source, int size | nt31_copy_string_a(target, source, size)
+kernel32 | LPWSTR | lstrcpynW | LPWSTR target, LPCWSTR source, int size | nt31_copy_string_w(target, source, size)
+advapi32 | BOOL | IsTextUnicode | const VOID *buffer, int size, LPINT result | FALSE
+kernel32 | BOOL | IsDBCSLeadByteEx | UINT code_page, BYTE character | IsDBCSLeadByte(character)
+kernel32 | HANDLE | FindFirstFileExW | LPCWSTR name, FINDEX_INFO_LEVELS level, LPVOID data, FINDEX_SEARCH_OPS operation, LPVOID filter, DWORD flags | FindFirstFileW(name, (LPWIN32_FIND_DATAW)data)
+kernel32 | HANDLE | FindFirstFileExA | LPCSTR name, FINDEX_INFO_LEVELS level, LPVOID data, FINDEX_SEARCH_OPS operation, LPVOID filter, DWORD flags | FindFirstFileA(name, (LPWIN32_FIND_DATAA)data)
+# Without the function of the system: the size of the data.
+kernel32 | DWORD | GetCompressedFileSizeW | LPCWSTR name, LPDWORD high | nt31_file_size_w(name, high)
+# Windows NT 3.x selects the language of resources by the thread locale.
+# Windows 2000: the language of the user interface; Windows NT 3.x and 4.0
+# have the language of the installed system (nt31_winapi.c).
+kernel32 | LANGID | GetUserDefaultUILanguage | void | nt31_system_ui_language()
+kernel32 | LANGID | GetSystemDefaultUILanguage | void | nt31_system_ui_language()
+kernel32 | LANGID | SetThreadUILanguage | LANGID language | SetThreadLocale(MAKELCID(language, SORT_DEFAULT)) ? language : 0
+# Windows NT 3.51 has these; the import library of the SDK has the wide
+# forms only.
+kernel32 | int | CompareStringA | LCID locale, DWORD flags, LPCSTR first, int firstSize, LPCSTR second, int secondSize | error(ERROR_CALL_NOT_IMPLEMENTED); 0
+# Without the function of the system: the number as it is.
+kernel32 | int | GetNumberFormatW | LCID locale, DWORD flags, LPCWSTR value, const NUMBERFMTW *format, LPWSTR result, int size | nt31_copy_number_w(value, result, size)
+kernel32 | HWND | GetConsoleWindow | void | NULL
+kernel32 | BOOL | GetCurrentConsoleFontEx | HANDLE console, BOOL maximum, PCONSOLE_FONT_INFOEX information | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | DebugBreakProcess | HANDLE process | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | GetConsoleScreenBufferInfoEx | HANDLE console, PCONSOLE_SCREEN_BUFFER_INFOEX information | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | SetConsoleScreenBufferInfoEx | HANDLE console, PCONSOLE_SCREEN_BUFFER_INFOEX information | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | CreateTimerQueueTimer | PHANDLE timer, HANDLE queue, WAITORTIMERCALLBACK callback, PVOID parameter, DWORD due, DWORD period, ULONG flags | nt31_create_timer(timer, queue, callback, parameter, due, period, flags)
+kernel32 | BOOL | DeleteTimerQueueTimer | HANDLE queue, HANDLE timer, HANDLE completion | nt31_delete_timer(queue, timer, completion)
+# Windows NT 3.5: without it, the system calls the entry function of the
+# library for each thread.
+kernel32 | BOOL | DisableThreadLibraryCalls | HMODULE module | TRUE
+kernel32 | BOOL | GetVolumeNameForVolumeMountPointW | LPCWSTR mountPoint, LPWSTR name, DWORD size | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+# Windows NT 3.x has no directories for user profiles.
+userenv | BOOL | GetUserProfileDirectoryW | HANDLE token, LPWSTR directory, LPDWORD size | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+userenv | BOOL | GetProfilesDirectoryW | LPWSTR directory, LPDWORD size | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+# Windows NT 3.x has one name of the computer; it has no DNS domain name.
+kernel32 | BOOL | GetComputerNameExW | COMPUTER_NAME_FORMAT format, LPWSTR buffer, LPDWORD size | nt31_get_computer_name_ex_w(format, buffer, size)
+kernel32 | BOOL | GetComputerNameExA | COMPUTER_NAME_FORMAT format, LPSTR buffer, LPDWORD size | nt31_get_computer_name_ex_a(format, buffer, size)
+# Windows NT 3.1 has the form for wide characters only.
+kernel32 | int | GetLocaleInfoA | LCID locale, LCTYPE type, LPSTR data, int size | nt31_get_locale_info_a(locale, type, data, size)
+# Windows Vista to Windows 8. Ordinal comparison, locale names, the copy
+# with extended parameters and the processor count have own code in
+# nt31_winapi.c; there are no volume names and no DLL search directories.
+# Windows 8: the time of the system clock, with its resolution.
+kernel32 | void | GetSystemTimePreciseAsFileTime | LPFILETIME time | GetSystemTimeAsFileTime(time)
+kernel32 | int | CompareStringOrdinal | LPCWCH first, int firstSize, LPCWCH second, int secondSize, BOOL ignoreCase | nt31_compare_string_ordinal(first, firstSize, second, secondSize, ignoreCase)
+advapi32 | LONG | RegDeleteKeyExW | HKEY key, LPCWSTR subKey, REGSAM access, DWORD reserved | RegDeleteKeyW(key, subKey)
+kernel32 | UINT | GetErrorMode | void | nt31_error_mode()
+kernel32 | DWORD | GetActiveProcessorCount | WORD group | nt31_processor_count()
+kernel32 | int | LCMapStringEx | LPCWSTR locale, DWORD flags, LPCWSTR from, int fromSize, LPWSTR to, int toSize, LPNLSVERSIONINFO version, LPVOID reserved, LPARAM sortHandle | nt31_lcmap_string_ex(locale, flags, from, fromSize, to, toSize)
+kernel32 | HRESULT | CopyFile2 | PCWSTR from, PCWSTR to, COPYFILE2_EXTENDED_PARAMETERS *parameters | nt31_copy_file2(from, to, parameters)
+kernel32 | DLL_DIRECTORY_COOKIE | AddDllDirectory | PCWSTR directory | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
+kernel32 | BOOL | RemoveDllDirectory | DLL_DIRECTORY_COOKIE cookie | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | NeedCurrentDirectoryForExePathW | LPCWSTR name | TRUE
+kernel32 | HANDLE | FindFirstVolumeW | LPWSTR name, DWORD size | error(ERROR_CALL_NOT_IMPLEMENTED); INVALID_HANDLE_VALUE
+kernel32 | BOOL | FindNextVolumeW | HANDLE search, LPWSTR name, DWORD size | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | FindVolumeClose | HANDLE search | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | GetVolumePathNamesForVolumeNameW | LPCWSTR name, LPWCH paths, DWORD size, PDWORD needed | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+# Windows NT 3.1 (the SDK has no declaration); Windows NT 3.51 has them.
+kernel32 | LPWCH | GetEnvironmentStringsW | void | nt31_environment_strings_w()
+kernel32 | BOOL | GetSystemPowerStatus | LPSYSTEM_POWER_STATUS status | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+# The module that contains an address (Windows XP): from VirtualQuery.
+kernel32 | BOOL | GetModuleHandleExA | DWORD flags, LPCSTR name, HMODULE *module | nt31_get_module_handle_ex_a(flags, name, module)
+kernel32 | BOOL | GetModuleHandleExW | DWORD flags, LPCWSTR name, HMODULE *module | nt31_get_module_handle_ex_w(flags, name, module)

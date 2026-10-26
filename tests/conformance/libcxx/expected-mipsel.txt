@@ -1,0 +1,32 @@
+# libc++ tests that fail on mipsel for a known cause that is not a defect of
+# the toolchain (see report.py).
+
+# The test expects to fail on MSVC targets (long double is double), but its
+# XFAIL pattern needs the vendor name "pc", which the MIPS triple does not
+# have.
+std/language.support/cmp/cmp.alg/strong_order_long_double.verify.cpp
+
+# The quiet NaN of MIPS (legacy encoding, as Windows NT has it) has the bit
+# pattern of a signaling NaN of IEEE 754-2008; libc++ classifies and prints
+# NaNs by the 2008 encoding.
+std/language.support/cmp/cmp.alg/compare_strong_order_fallback.pass.cpp
+std/language.support/cmp/cmp.alg/strong_order.pass.cpp
+std/utilities/charconv/charconv.msvc/test.pass.cpp
+
+# fwrite of the C runtime of 1993 does not set errno for a stream that is
+# open only for reading; std::print reports another error text.
+std/input.output/iostream.format/print.fun/print.file.pass.cpp
+std/input.output/iostream.format/print.fun/println.file.pass.cpp
+std/input.output/iostream.format/print.fun/vprint_nonunicode.file.pass.cpp
+std/input.output/iostream.format/print.fun/vprint_unicode.file.pass.cpp
+
+# The test uses the drive X: as a drive that is not the drive of the
+# working directory; the test programs run on the drive X: of the VM.
+std/input.output/filesystems/fs.op.funcs/fs.op.proximate/proximate.pass.cpp
+
+# GetTempPath of Windows NT 3.x uses TMP and TEMP, not USERPROFILE.
+std/input.output/filesystems/fs.op.funcs/fs.op.temp_dir_path/temp_directory_path.pass.cpp
+
+# A time limit of 25 ms after a sleep of 250 ms: the clock tick of Windows
+# NT is 10 ms, and the emulated system (QEMU) is slow and loaded.
+std/thread/thread.mutex/thread.lock/thread.lock.unique/thread.lock.unique.locking/lock.pass.cpp

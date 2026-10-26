@@ -1,0 +1,233 @@
+/* Functions of later Windows versions that the run-time library has for
+   Windows NT 3.x: system information, locks, one-time initialization,
+   fiber-local storage, files, UTF-8 and security identifiers. */
+#include <windows.h>
+#include <aclapi.h>
+#include <nt31_utf8.h>
+#include <sddl.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "nt31_munit.h"
+
+TEST(system_information)
+{
+    SYSTEM_INFO information;
+    OSVERSIONINFOA version;
+
+    memset(&information, 0xff, sizeof(information));
+    GetSystemInfo(&information);
+#if defined(_M_IX86)
+    munit_assert_int(information.wProcessorArchitecture, ==, PROCESSOR_ARCHITECTURE_INTEL);
+    munit_assert_int(information.wProcessorLevel, >=, 3);
+#else
+    munit_assert_int(information.wProcessorArchitecture, ==, PROCESSOR_ARCHITECTURE_MIPS);
+    munit_assert_int(information.wProcessorLevel, ==, 4);
+#endif
+    munit_assert_int(information.dwNumberOfProcessors, >=, 1);
+    version.dwOSVersionInfoSize = sizeof(version);
+    munit_assert_true(GetVersionExA(&version));
+    munit_assert_int(version.dwMajorVersion, >=, 3);
+    munit_assert_int(version.dwPlatformId, ==, VER_PLATFORM_WIN32_NT);
+}
+
+static SRWLOCK lock;
+static CONDITION_VARIABLE condition;
+static int ready, counter;
+
+static DWORD WINAPI add_with_lock(LPVOID unused)
+{
+    int i;
+
+    for (i = 0; i < 5000; ++i) {
+        AcquireSRWLockExclusive(&lock);
+        ++counter;
+        ReleaseSRWLockExclusive(&lock);
+    }
+    AcquireSRWLockExclusive(&lock);
+    ++ready;
+    ReleaseSRWLockExclusive(&lock);
+    WakeAllConditionVariable(&condition);
+    return 0;
+}
+
+TEST(locks_and_condition_variables)
+{
+    HANDLE threads[2];
+    DWORD id;
+    CRITICAL_SECTION section;
+
+    InitializeSRWLock(&lock);
+    InitializeConditionVariable(&condition);
+    munit_assert_true(TryAcquireSRWLockExclusive(&lock));
+    munit_assert_false(TryAcquireSRWLockExclusive(&lock));
+    ReleaseSRWLockExclusive(&lock);
+    threads[0] = CreateThread(NULL, 0, add_with_lock, NULL, 0, &id);
+    threads[1] = CreateThread(NULL, 0, add_with_lock, NULL, 0, NULL);
+    AcquireSRWLockExclusive(&lock);
+    while (ready < 2)
+        munit_assert_true(SleepConditionVariableSRW(&condition, &lock, 10000, 0));
+    ReleaseSRWLockExclusive(&lock);
+    WaitForMultipleObjects(2, threads, TRUE, INFINITE);
+    munit_assert_int(counter, ==, 10000);
+    /* A wait without a wake ends with a timeout. */
+    AcquireSRWLockExclusive(&lock);
+    munit_assert_false(SleepConditionVariableSRW(&condition, &lock, 20, 0));
+    munit_assert_int(GetLastError(), ==, ERROR_TIMEOUT);
+    ReleaseSRWLockExclusive(&lock);
+
+    InitializeCriticalSection(&section);
+    munit_assert_true(TryEnterCriticalSection(&section));
+    LeaveCriticalSection(&section);
+    DeleteCriticalSection(&section);
+}
+
+static int initializations;
+
+static BOOL WINAPI initialize_once(PINIT_ONCE once, PVOID parameter, PVOID *context)
+{
+    ++initializations;
+    return TRUE;
+}
+
+static int fls_callbacks;
+static VOID WINAPI count_fls(PVOID value) { ++fls_callbacks; }
+
+TEST(once_and_fiber_local_storage)
+{
+    INIT_ONCE once = INIT_ONCE_STATIC_INIT;
+    DWORD slot;
+
+    munit_assert_true(InitOnceExecuteOnce(&once, initialize_once, NULL, NULL));
+    munit_assert_true(InitOnceExecuteOnce(&once, initialize_once, NULL, NULL));
+    munit_assert_int(initializations, ==, 1);
+
+    slot = FlsAlloc(count_fls);
+    munit_assert_true(slot != 0xFFFFFFFF);
+    munit_assert_null(FlsGetValue(slot));
+    munit_assert_true(FlsSetValue(slot, &slot));
+    munit_assert_ptr_equal(FlsGetValue(slot), &slot);
+    munit_assert_true(FlsFree(slot));
+    munit_assert_true(GetThreadId(GetCurrentThread()) == GetCurrentThreadId());
+}
+
+TEST(files)
+{
+    WIN32_FILE_ATTRIBUTE_DATA attributes;
+    FILE_STANDARD_INFO standard;
+    LARGE_INTEGER distance, position;
+    ULARGE_INTEGER available, total;
+    WCHAR path[MAX_PATH];
+    DWORD written, flags;
+    HANDLE file = CreateFileW(L"system_names.tmp", GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
+                              FILE_ATTRIBUTE_NORMAL, NULL);
+
+    munit_assert_true(file != INVALID_HANDLE_VALUE);
+    munit_assert_true(WriteFile(file, "0123456789", 10, &written, NULL));
+    distance.QuadPart = -4;
+    munit_assert_true(SetFilePointerEx(file, distance, &position, FILE_END));
+    munit_assert_true(position.QuadPart == 6);
+    munit_assert_true(GetFileInformationByHandleEx(file, FileStandardInfo, &standard, sizeof(standard)));
+    munit_assert_true(standard.EndOfFile.QuadPart == 10 && !standard.Directory);
+    munit_assert_true(GetHandleInformation(file, &flags));
+    CloseHandle(file);
+
+    munit_assert_true(GetFileAttributesExW(L"system_names.tmp", GetFileExInfoStandard, &attributes));
+    munit_assert_true(attributes.nFileSizeLow == 10 && !(attributes.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY));
+    munit_assert_false(GetFileAttributesExW(L"no such file.tmp", GetFileExInfoStandard, &attributes));
+    munit_assert_true(GetLongPathNameW(L"system_names.tmp", path, MAX_PATH) > 0);
+    munit_assert_true(GetDiskFreeSpaceExW(NULL, &available, &total, NULL));
+    munit_assert_true(total.QuadPart >= available.QuadPart && total.QuadPart > 0);
+    DeleteFileW(L"system_names.tmp");
+}
+
+TEST(utf8)
+{
+    static const char text[] = "gr\xc3\xb6\xc3\x9f" "e \xe2\x82\xac \xf0\x9f\x98\x80";
+    WCHAR wide[16];
+    char back[32];
+    int length = MultiByteToWideChar(CP_UTF8, 0, text, -1, wide, 16);
+
+    /* "größe", the euro sign, and one character outside the first plane as a
+       surrogate pair. */
+    munit_assert_int(length, ==, 11);
+    munit_assert_true(wide[2] == 0x00F6 && wide[3] == 0x00DF && wide[6] == 0x20AC);
+    munit_assert_true(wide[8] == 0xD83D && wide[9] == 0xDE00);
+    munit_assert_int(WideCharToMultiByte(CP_UTF8, 0, wide, -1, back, sizeof(back), NULL, NULL), ==, (int)sizeof(text));
+    munit_assert_string_equal(back, text);
+    munit_assert_int(MultiByteToWideChar(CP_UTF8, 0, text, -1, NULL, 0), ==, 11);
+    /* A sequence that is not UTF-8 is an error with this flag. */
+    munit_assert_int(MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, "\xc3(", -1, wide, 16), ==, 0);
+    munit_assert_int(GetLastError(), ==, ERROR_NO_UNICODE_TRANSLATION);
+    /* Without the flag: the replacement character. */
+    munit_assert_int(MultiByteToWideChar(CP_UTF8, 0, "\xc3(", -1, wide, 16), ==, 3);
+    munit_assert_true(wide[0] == 0xFFFD && wide[1] == L'(');
+    /* The flag with a code page of the system, which refuses it. */
+    munit_assert_int(MultiByteToWideChar(CP_ACP, MB_ERR_INVALID_CHARS, "ab", -1, wide, 16), ==, 3);
+}
+
+TEST(security_identifiers)
+{
+    BYTE buffer[SECURITY_MAX_SID_SIZE];
+    DWORD size = sizeof(buffer);
+    LPSTR text = NULL;
+    PSID parsed = NULL;
+    PSECURITY_DESCRIPTOR descriptor = NULL;
+    BOOL present, defaulted, member = -1;
+    PACL acl = NULL;
+
+    munit_assert_true(CreateWellKnownSid(WinBuiltinAdministratorsSid, NULL, buffer, &size));
+    munit_assert_true(IsWellKnownSid(buffer, WinBuiltinAdministratorsSid));
+    munit_assert_true(ConvertSidToStringSidA(buffer, &text));
+    munit_assert_string_equal(text, "S-1-5-32-544");
+    munit_assert_true(ConvertStringSidToSidA(text, &parsed));
+    munit_assert_true(EqualSid(parsed, buffer));
+    LocalFree(text);
+    LocalFree(parsed);
+    munit_assert_false(ConvertStringSidToSidA("not a sid", &parsed));
+    munit_assert_true(CheckTokenMembership(NULL, buffer, &member));
+    munit_assert_true(member == TRUE || member == FALSE);
+
+    /* Owner: system; access: all for the administrators, read for all. */
+    munit_assert_true(ConvertStringSecurityDescriptorToSecurityDescriptorA("O:SYD:(A;;GA;;;BA)(A;;GR;;;WD)", SDDL_REVISION_1,
+                                                                           &descriptor, NULL));
+    munit_assert_true(IsValidSecurityDescriptor(descriptor));
+    munit_assert_true(GetSecurityDescriptorDacl(descriptor, &present, &acl, &defaulted) && present && acl != NULL);
+    munit_assert_int(acl->AceCount, ==, 2);
+    LocalFree(descriptor);
+    munit_assert_false(ConvertStringSecurityDescriptorToSecurityDescriptorA("D:(not an entry)", SDDL_REVISION_1,
+                                                                            &descriptor, NULL));
+}
+
+/* A program can call an interlocked function of the run-time header through
+   a pointer with the calling convention of the system functions (SQLite
+   does); the values around the call show a stack that is not in order. */
+TEST(interlocked_through_pointer)
+{
+    LONG(WINAPI *volatile compare_exchange)(LONG volatile *, LONG, LONG) = InterlockedCompareExchange;
+    LONG(WINAPI *volatile exchange_add)(LONG volatile *, LONG) = InterlockedExchangeAdd;
+    volatile LONG before = 0x11111111, value = 1, after = 0x22222222;
+    int i;
+
+    for (i = 0; i < 4; ++i) {
+        munit_assert_long(compare_exchange(&value, 2, 1), ==, 1);
+        munit_assert_long(compare_exchange(&value, 1, 2), ==, 2);
+        munit_assert_long(exchange_add(&value, 5), ==, 1);
+        munit_assert_long(exchange_add(&value, -5), ==, 6);
+    }
+    munit_assert_long(value, ==, 1);
+    munit_assert_long(before, ==, 0x11111111);
+    munit_assert_long(after, ==, 0x22222222);
+}
+
+static MunitTest tests[] = {
+    NT31_TEST_ENTRY(system_information),
+    NT31_TEST_ENTRY(interlocked_through_pointer),
+    NT31_TEST_ENTRY(locks_and_condition_variables),
+    NT31_TEST_ENTRY(once_and_fiber_local_storage),
+    NT31_TEST_ENTRY(files),
+    NT31_TEST_ENTRY(utf8),
+    NT31_TEST_ENTRY(security_identifiers),
+    NT31_TEST_END};
+
+NT31_TEST_MAIN("/system_names", tests)

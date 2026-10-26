@@ -1,0 +1,87 @@
+[submodule "llvm-project"]
+	path = llvm-project
+	url = ../llvm-project.git
+[submodule "third_party/openlibm"]
+	path = third_party/openlibm
+	url = https://github.com/JuliaMath/openlibm.git
+[submodule "ports/libs/zlib/src"]
+	path = ports/libs/zlib/src
+	url = https://github.com/madler/zlib.git
+[submodule "ports/libs/openssl/src"]
+	path = ports/libs/openssl/src
+	url = ../openssl.git
+[submodule "ports/libs/sqlite/src"]
+	path = ports/libs/sqlite/src
+	url = https://github.com/sqlite/sqlite.git
+[submodule "ports/libs/libffi/src"]
+	path = ports/libs/libffi/src
+	url = https://github.com/libffi/libffi.git
+[submodule "ports/libs/libvncserver/src"]
+	path = ports/libs/libvncserver/src
+	url = https://github.com/LibVNC/libvncserver.git
+[submodule "ports/apps/curl/src"]
+	path = ports/apps/curl/src
+	url = https://github.com/curl/curl.git
+[submodule "ports/apps/python/src"]
+	path = ports/apps/python/src
+	url = ../cpython.git
+[submodule "ports/apps/openssh/src"]
+	path = ports/apps/openssh/src
+	url = ../openssh-portable.git
+[submodule "ports/apps/nsis/src"]
+	path = ports/apps/nsis/src
+	url = ../nsis.git
+[submodule "ports/apps/palemoon/src"]
+	path = ports/apps/palemoon/src
+	url = ../oldmoon.git
+[submodule "third_party/munit"]
+	path = third_party/munit
+	url = https://github.com/nemequ/munit.git
+[submodule "ports/apps/7zip/src"]
+	path = ports/apps/7zip/src
+	url = ../7zip.git
+[submodule "ports/apps/winfile/src"]
+	path = ports/apps/winfile/src
+	url = ../winfile.git
+[submodule "ports/apps/vim/src"]
+	path = ports/apps/vim/src
+	url = ../vim.git
+[submodule "ports/libs/bzip2/src"]
+	path = ports/libs/bzip2/src
+	url = https://gitlab.com/bzip2/bzip2.git
+[submodule "ports/libs/xz/src"]
+	path = ports/libs/xz/src
+	url = https://github.com/tukaani-project/xz.git
+[submodule "ports/libs/zstd/src"]
+	path = ports/libs/zstd/src
+	url = https://github.com/facebook/zstd.git
+[submodule "ports/libs/libpng/src"]
+	path = ports/libs/libpng/src
+	url = https://github.com/pnggroup/libpng.git
+[submodule "ports/libs/libjpeg/src"]
+	path = ports/libs/libjpeg/src
+	url = https://github.com/libjpeg-turbo/libjpeg-turbo.git
+[submodule "ports/libs/tcl/src"]
+	path = ports/libs/tcl/src
+	url = https://github.com/tcltk/tcl.git
+[submodule "ports/libs/tk/src"]
+	path = ports/libs/tk/src
+	url = ../tk.git
+[submodule "third_party/llvm-test-suite"]
+	path = third_party/llvm-test-suite
+	url = https://github.com/llvm/llvm-test-suite.git
+[submodule "third_party/ryu"]
+	path = third_party/ryu
+	url = https://github.com/ulfjack/ryu.git
+[submodule "ports/apps/python/launcher"]
+	path = ports/apps/python/launcher
+	url = ../simple_launcher.git
+[submodule "ports/libs/sdl3/src"]
+	path = ports/libs/sdl3/src
+	url = ../SDL.git
+[submodule "ports/libs/iniparser/src"]
+	path = ports/libs/iniparser/src
+	url = https://gitlab.com/iniparser/iniparser.git
+[submodule "ports/apps/isle/src"]
+	path = ports/apps/isle/src
+	url = ../isle-portable.git

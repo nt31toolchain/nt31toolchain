@@ -1,0 +1,96 @@
+# OpenSSH for Windows NT 3.x
+
+The client and server programs of the Windows port of OpenSSH
+(<https://github.com/PowerShell/openssh-portable>) for Windows NT 3.x:
+`ssh`, `scp`, `sftp`, `ssh-keygen`, `ssh-add`, `ssh-keyscan`, `sshd`,
+`sshd-session`, `sftp-server` and `ssh-shellhost`. Submodule `src`: tag
+v9.8.3.0 with the changes below; OpenSSL and zlib from `ports/libs`.
+
+Build (see [../../README.md](../../README.md)):
+
+```
+cmake --build <ports build directory> --target openssh
+```
+
+The programs are in `<build>/dist/openssh`, with an installer in
+`<build>/dist/installers`. They need Windows NT 3.51: the logon
+functions and socket handle inheritance of that version.
+
+The server:
+
+- Run the installer, or copy the directory `dist/openssh` to the target,
+  for example to `C:\ssh`.
+- For a test, run `sshd -d` in a command prompt. It serves one
+  connection, for the user who started it, with public key
+  authentication (`%HOMEDRIVE%%HOMEPATH%\.ssh\authorized_keys`).
+- For normal use, make it a service of the system account. The
+  installer has an option for this ("Server as a service"; `/SERVICE`
+  for an installation with `/S`). Without the installer:
+  `sshd-service install`, then `sshd-service start` (`sshd-service.exe`
+  is a program of this port: `install [<path of sshd.exe>]`, `start`,
+  `stop`, `remove`, `status`). The removal program removes the service
+  if it runs the `sshd.exe` of its directory. On its first start the service makes the directory
+  `%SystemRoot%\ssh` with `sshd_config` (a copy of
+  `sshd_config_default`), the host keys and `logs\sshd.log`. Windows
+  NT 3.x has no `%ProgramData%`: the Windows directory takes its
+  place.
+- As a service, sshd accepts password authentication (`LogonUser`) for
+  all accounts, and public key authentication for the accounts of the
+  computer. The system has no logon without a password, so sshd makes
+  the token of the user itself (`NtCreateToken`, which the system
+  account may call), with the groups and privileges that the account
+  database gives the user (`nt31_createtoken.c`). An account of a
+  domain must use its password.
+- With the default configuration, the keys of a member of the group
+  Administrators are in
+  `%SystemRoot%\ssh\administrators_authorized_keys`.
+- Sessions with and without a terminal, `scp` and `sftp` work.
+- `ssh-shellhost.exe` is the pseudo terminal (`nt31_shellhost.c`, in
+  place of the program of OpenSSH, which needs window events of later
+  systems). The command runs in a hidden console with a screen buffer
+  of 2000 rows. The program reads the console window some 10 to 60
+  times a second and sends the changes as terminal sequences; each row
+  that leaves the window goes into the scroll-back store of the client
+  terminal. It follows the window size of the client, up to the
+  largest console window that the display of the target allows.
+
+How it is done:
+
+- The file lists come from the Visual Studio projects of the port.
+  The submodule changes the Windows layer in about 20 places, all under
+  `__NT31_SDK__`: accept without `AcceptEx`, the home directory, the
+  log file in place of event tracing, the hidden console of the pseudo
+  terminal, 32-bit `time_t`, and the end of a session.
+- `nt31_usertoken.c` and `nt31_createtoken.c` replace the logon code
+  (S4U, user profiles); `nt31_openssh.c` has small functions of later
+  systems and the replacement for job objects: when a session process
+  ends, it ends the processes that it started and their children.
+- `nt31_openssh.c` also has the `fstat` of the Windows layer: its
+  `struct w32_stat` has 16-bit device numbers, the `_fstat64` of the
+  run-time library 32-bit ones.
+- The home directory of a user is `%HOMEDRIVE%%HOMEPATH%` for the user
+  of the process, and the home directory of the account
+  (`NetUserGetInfo`) for another user; an account without one gets
+  `\users\default` on the system drive.
+- An exception that no handler takes is written to
+  `%SystemRoot%\ssh\logs\crash.log`, with the code addresses of the
+  stack; the linker map files are in `<build directory>/obj`.
+
+Limits:
+
+- No GSSAPI/Kerberos, no PKCS#11, no FIDO keys, no `ssh-agent`.
+- Access lists that OpenSSH writes for "authenticated users" have no
+  effect: the system does not have that group. A user who is not an
+  administrator cannot read the files in `%SystemRoot%\ssh`.
+- End all sessions before you start sshd again. A new sshd gets no
+  connections while a process of a session of the former sshd runs.
+- The interactive `ssh` client in a command prompt uses the terminal
+  emulation of the OpenSSH port for systems before Windows 10; it was
+  tested with a command prompt session of another Windows NT 3.51
+  only.
+- PowerPC: tested with `sshd` started in a command prompt (`sshd -d`, and
+  `sshd -p <port>`), not as a service: `ssh` commands, `scp` and
+  `ssh-keygen` work.
+- i386: the programs build, and the client programs run under Wine.
+  The server was not tested there (Wine does not accept a duplicated
+  socket handle), and not on Windows NT 3.51 for i386.

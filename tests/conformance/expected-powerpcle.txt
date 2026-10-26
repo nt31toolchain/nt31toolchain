@@ -1,0 +1,24 @@
+# Programs of the LLVM test-suite (SingleSource) that do not give the
+# reference output on powerpcle (Windows NT 3.51 for PowerPC), with the
+# cause. No entry is a defect of the toolchain.
+
+# Rules of the Microsoft ABI that differ from the ABI of the reference
+# output: a bit-field with an enumeration type has a sign; an empty
+# structure has a size that is not 0; no object is made for a catch
+# parameter without a name; a dynamic exception specification is not
+# enforced.
+GCC-C-execute-20000914-1
+GCC-C-execute-20030714-1
+2006-01-23-UnionInit
+Regression-C++-ctor_dtor_count-2
+Regression-C++-exception_spec_test
+
+# A frame of the PowerPC ABI has at least 56 bytes (MIPS: 24). The
+# recursion of these programs needs more than the stack of 1 MB that a
+# program has by default.
+recursive
+Shootout-C++-ackermann
+
+# sin of the C runtime of Windows NT 3.51 for PowerPC (static and
+# crtdll.dll) gives +0.0 for -0.0.
+GCC-C-execute-ieee-mzero4

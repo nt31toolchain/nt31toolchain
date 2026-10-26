@@ -1,0 +1,13 @@
+# Shell folder functions (shell32.dll of Windows NT 3.51 and later) for
+# ported programs; see gen_shims.py for the format and include/shlobj.h.
+#
+# dll | return type | name | parameters | fallback
+
+shell32 | HRESULT | SHGetSpecialFolderLocation | HWND owner, int folder, LPITEMIDLIST *list | *list = NULL; E_NOTIMPL
+shell32@4 | BOOL | SHGetPathFromIDListA | LPCITEMIDLIST list, LPSTR path | nt31_path_from_id_list_a(list, path)
+shell32@4 | BOOL | SHGetPathFromIDListW | LPCITEMIDLIST list, LPWSTR path | nt31_path_from_id_list_w(list, path)
+shell32 | HRESULT | SHGetMalloc | LPMALLOC *allocator | *allocator = NULL; E_NOTIMPL
+shell32@4 | LPITEMIDLIST | SHBrowseForFolderA | LPBROWSEINFOA info | nt31_browse_for_folder_a(info)
+shell32@4 | LPITEMIDLIST | SHBrowseForFolderW | LPBROWSEINFOW info | nt31_browse_for_folder_w(info)
+# The shell name space of Windows 95.
+shell32 | HRESULT | SHGetDesktopFolder | IShellFolder **folder | *folder = NULL; E_NOTIMPL

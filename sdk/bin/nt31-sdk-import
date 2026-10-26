@@ -1,0 +1,5 @@
+#!/bin/sh
+# Imports the Microsoft Windows NT 3.1 SDK into this installation; see
+# share/nt31/sdk-import/nt31_sdk_import.py.
+HERE=$(cd "$(dirname "$0")" && pwd)
+exec python3 "$HERE/../share/nt31/sdk-import/nt31_sdk_import.py" --prefix "$HERE/.." "$@"

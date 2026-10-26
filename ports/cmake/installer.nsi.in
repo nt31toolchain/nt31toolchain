@@ -1,0 +1,92 @@
+; Installer of a port for Windows NT 3.x; nt31_port_installer
+; (ports/cmake/NT31Port.cmake) makes it from installer.nsi.in: do not edit.
+; It copies the files, writes the removal entry and, for a port with
+; programs, a Program Manager group. Macros of a port (INCLUDE): PortSections
+; (optional parts), PortPages, PortInit, PortBeforeFiles, PortUninstall.
+Target @INSTALLER_NSIS_TARGET@
+SetCompressor zlib
+!include MUI2.nsh
+!include ProgMan.nsh
+@INSTALLER_INCLUDE_LINES@
+
+!define NAME "@INSTALLER_NAME@"
+!define VERSION "@INSTALLER_VERSION@"
+!define SETTINGS_KEY "Software\NT 3.x ports\@INSTALLER_NAME@"
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\@INSTALLER_NAME@"
+
+Name "${NAME} ${VERSION} (@INSTALLER_ARCH_NAME@)"
+OutFile "@INSTALLER_OUTPUT@"
+@INSTALLER_ICON_LINES@
+; No InstallDir: .onInit gives the default, if neither the option /D nor an
+; older installation gave a directory.
+InstallDir ""
+InstallDirRegKey HKLM "${SETTINGS_KEY}" "InstallDir"
+RequestExecutionLevel admin
+ShowInstDetails show
+
+BrandingText "${NAME} ${VERSION} (@INSTALLER_ARCH_NAME@)"
+
+!define MUI_ABORTWARNING
+!insertmacro MUI_PAGE_WELCOME
+@INSTALLER_LICENSE_LINES@
+!insertmacro MUI_PAGE_DIRECTORY
+!ifmacrodef PortSections
+!insertmacro MUI_PAGE_COMPONENTS
+!endif
+!ifmacrodef PortPages
+!insertmacro PortPages
+!endif
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
+
+Section "${NAME}"
+  SectionIn RO
+!ifmacrodef PortBeforeFiles
+  !insertmacro PortBeforeFiles
+!endif
+  SetOutPath "$INSTDIR"
+  File /r "@INSTALLER_STAGE@/*.*"
+  WriteUninstaller "$INSTDIR\uninstall.exe"
+
+  WriteRegStr HKLM "${SETTINGS_KEY}" "InstallDir" "$INSTDIR"
+  WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayName" "${NAME} ${VERSION}"
+  WriteRegStr HKLM "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
+@INSTALLER_GROUP_LINES@
+SectionEnd
+
+!ifmacrodef PortSections
+  !insertmacro PortSections
+!endif
+
+; Windows NT 3.x has no directory for programs: the default is a directory
+; on the system drive, with a name that all programs can use.
+Function .onInit
+  StrCmp $INSTDIR "" 0 done
+  StrCpy $INSTDIR "$PROGRAMFILES\${NAME}"
+  ReadRegStr $0 HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion" "CurrentVersion"
+  StrCpy $0 $0 2
+  StrCmp $0 "3." 0 done
+  StrCpy $0 $WINDIR 2
+  StrCpy $INSTDIR "$0\@INSTALLER_NT3_DIRECTORY@"
+done:
+!ifmacrodef PortInit
+  !insertmacro PortInit
+!endif
+FunctionEnd
+
+Section "Uninstall"
+  ; Only a directory that has the program is removed.
+  IfFileExists "$INSTDIR\@INSTALLER_MARKER@" +3
+    MessageBox MB_OK|MB_ICONSTOP "${NAME} was not found in $INSTDIR."
+    Abort
+!ifmacrodef PortUninstall
+  !insertmacro PortUninstall
+!endif
+@INSTALLER_UNGROUP_LINES@
+  DeleteRegKey HKLM "${UNINSTALL_KEY}"
+  DeleteRegKey HKLM "${SETTINGS_KEY}"
+  RMDir /r "$INSTDIR"
+SectionEnd

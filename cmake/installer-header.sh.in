@@ -1,0 +1,188 @@
+#!/bin/sh
+# Self-extracting installer of the NT 3.1 SDK toolchain (made by CPack from
+# cmake/installer-header.sh.in). After this text follows a tar.gz archive.
+
+usage()
+{
+  cat <<USAGE
+Usage: $0 [options]
+  --prefix=<dir>     the directory for the toolchain
+                     (default: $HOME/@CPACK_PACKAGE_FILE_NAME@)
+  --sdk=<dir>        an SDK or compiler directory to import after the
+                     installation; give it once for each directory: the
+                     Windows NT 3.1 SDK (MSTOOLS, necessary), optional the
+                     Win32 SDK for Windows NT 3.51 (MSTOOLS) and Visual C++
+                     (MSDEV). See nt31-sdk-import --help.
+  --download-sdk[=<images>]
+                     take the SDKs from archive.org (only the files that
+                     the import reads): without a list the Windows NT 3.1
+                     SDK and the Win32 SDK for Windows NT 3.51
+  --no-import        do not ask for the Microsoft SDK
+  --libs=<list>      the optional libraries to install: "all", "none", or
+                     names with commas (@CPACK_NT31_LIBS@)
+  --skip-license     do not show the licence
+  --help             this text
+Without --prefix the installer asks its questions; with it, all optional
+libraries are installed if --libs does not say another thing.
+USAGE
+  exit 1
+}
+
+prefix=""
+libraries="@CPACK_NT31_LIBS@"
+selected=""
+ask_libraries=TRUE
+# The SDK directories, one in each line.
+sdk_dirs=""
+download=""
+ask_import=TRUE
+show_license=TRUE
+interactive=TRUE
+for argument in "$@CPACK_AT_SIGN@"; do
+  case "$argument" in
+    --prefix=*) prefix=${argument#--prefix=}; interactive=FALSE ;;
+    --sdk=*) sdk_dirs="$sdk_dirs${argument#--sdk=}
+"; ask_import=FALSE ;;
+    --download-sdk) download=recommended; ask_import=FALSE ;;
+    --download-sdk=*) download=${argument#--download-sdk=}; ask_import=FALSE ;;
+    --no-import) ask_import=FALSE ;;
+    --libs=all) selected=$libraries; ask_libraries=FALSE ;;
+    --libs=none) selected=""; ask_libraries=FALSE ;;
+    --libs=*) selected=$(echo "${argument#--libs=}" | tr ',' ' '); ask_libraries=FALSE ;;
+    --skip-license) show_license=FALSE ;;
+    *) usage ;;
+  esac
+done
+
+echo "@CPACK_PACKAGE_NAME@ @CPACK_PACKAGE_VERSION@"
+echo
+
+if [ $interactive = TRUE ] && [ $show_license = TRUE ]; then
+  more << '____license____'
+@CPACK_RESOURCE_FILE_LICENSE_CONTENT@
+____license____
+  echo
+  while true; do
+    printf 'Do you accept the licence? [y/n]: '
+    read answer rest || exit 1
+    case "$answer" in
+      y* | Y*) break ;;
+      n* | N*) echo "The licence was not accepted."; exit 1 ;;
+    esac
+  done
+fi
+
+if [ -z "$prefix" ]; then
+  default_prefix="$HOME/@CPACK_PACKAGE_FILE_NAME@"
+  printf 'Directory for the toolchain [%s]: ' "$default_prefix"
+  read prefix || exit 1
+  [ -n "$prefix" ] || prefix=$default_prefix
+fi
+
+# The optional libraries. The toolchain does not need them.
+if [ -n "$libraries" ] && [ $ask_libraries = TRUE ]; then
+  if [ $interactive = TRUE ]; then
+    echo
+    echo "Optional libraries for the target systems (the toolchain does not need them):"
+    for library in $libraries; do
+      printf '  Install %s? [Y/n]: ' "$library"
+      read answer rest || exit 1
+      case "$answer" in
+        n* | N*) ;;
+        *) selected="$selected $library" ;;
+      esac
+    done
+  else
+    selected=$libraries
+  fi
+fi
+excludes=""
+for library in $libraries; do
+  case " $selected " in
+    *" $library "*) ;;
+    *) excludes="$excludes --exclude=ports/*/$library --exclude=./ports/*/$library" ;;
+  esac
+done
+
+if [ $interactive = TRUE ] && [ $ask_import = TRUE ]; then
+  cat <<'TEXT'
+
+The toolchain needs the headers and libraries of the Microsoft Windows NT
+3.1 SDK, which is not a part of this package. The installer can take the
+Windows NT 3.1 SDK and the Win32 SDK for Windows NT 3.51 (the C runtime for
+PowerPC) from archive.org: only the files that the import reads (about 32
+MB), each one compared with its check sum. The SDKs are the property of
+Microsoft; a licence for their use is your matter.
+TEXT
+  printf 'Take the SDKs from archive.org? [Y/n]: '
+  read answer rest || exit 1
+  directory=""
+  case "$answer" in
+    n* | N*) ;;
+    *) download=recommended ;;
+  esac
+  if [ -z "$download" ]; then
+    cat <<'TEXT'
+
+Give the directory MSTOOLS of the Windows NT 3.1 SDK (the one with the
+directories H and LIB) to import it now. Then you can give more
+directories, one after the other (optional):
+  - the Win32 SDK for Windows NT 3.51 (MSTOOLS): the C runtime for PowerPC
+  - Visual C++ (MSDEV), for example 4.0 RISC Edition for PowerPC: the
+    static C runtime for its processor
+At the end, the import shows what you can do with the imported SDKs. With
+an empty answer you can do this later:
+  <directory of the toolchain>/bin/nt31-sdk-import <directory> [<directory> ...]
+TEXT
+    printf 'MSTOOLS directory of the Windows NT 3.1 SDK []: '
+    read directory || exit 1
+  fi
+  while [ -n "$directory" ]; do
+    sdk_dirs="$sdk_dirs$directory
+"
+    printf 'More SDK or compiler directory (empty: no more) []: '
+    read directory || exit 1
+  done
+fi
+
+mkdir -p "$prefix" || exit 1
+prefix=$(cd "$prefix" && pwd)
+echo
+echo "Installing into $prefix"
+# The archive starts at the line after this header; CPack puts the number
+# in place of the marker.
+# shellcheck disable=SC2086
+tail -n +###CPACK_HEADER_LENGTH### "$0" | gunzip | (cd "$prefix" && tar xf - $excludes) || {
+  echo "The files were not unpacked."
+  exit 1
+}
+# No directories of libraries that were not selected.
+for directory in "$prefix"/ports/* "$prefix"/ports; do
+  [ ! -d "$directory" ] || rmdir "$directory" 2> /dev/null || true
+done
+
+if [ -n "$sdk_dirs" ] || [ -n "$download" ]; then
+  echo
+  set --
+  [ -z "$download" ] || set -- "--download=$download"
+  while IFS= read -r directory; do
+    [ -z "$directory" ] || set -- "$@CPACK_AT_SIGN@" "$directory"
+  done <<DIRECTORIES
+$sdk_dirs
+DIRECTORIES
+  "$prefix/bin/nt31-sdk-import" "$@CPACK_AT_SIGN@" || {
+    echo "The Microsoft SDK was not imported. Correct the cause and run:"
+    echo "  $prefix/bin/nt31-sdk-import <directory> [<directory> ...]"
+    exit 1
+  }
+else
+  echo
+  echo "Import the Microsoft SDK before the first use (see nt31-sdk-import --help):"
+  echo "  $prefix/bin/nt31-sdk-import <directory> [<directory> ...]"
+fi
+echo
+echo "The toolchain is in $prefix; see share/doc/nt31/using.md."
+exit 0
+#-----------------------------------------------------------
+#      Start of TAR.GZ file
+#-----------------------------------------------------------;
