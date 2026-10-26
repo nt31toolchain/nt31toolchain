@@ -1,0 +1,110 @@
+# Ports
+
+Current software for Windows NT 3.x, built with the NT 3.1 SDK toolchain.
+The ports show what the toolchain can do, and the libraries are for use in
+other programs.
+
+| Port | Version | Result | Tested on |
+| --- | --- | --- | --- |
+| `libs/zlib` | 1.3.1 | static library, `zlib.dll` | (used by OpenSSH, CPython) |
+| `libs/bzip2` | 1.0.8 | static library, `bzip2.exe` | Windows NT 3.51 MIPS, Wine |
+| `libs/xz` | 5.8.4 | static library `liblzma` (with threads), `xz.exe` | Windows NT 3.51 MIPS, Wine |
+| `libs/zstd` | 1.5.7 | static library (no threads), `zstd.exe` | Windows NT 3.51 MIPS, Wine |
+| `libs/libpng` | 1.6.59 | static library | (built only) |
+| `libs/libjpeg` | 3.1.4.1 | libjpeg-turbo without SIMD: static libraries, `cjpeg.exe`, `djpeg.exe`, `jpegtran.exe` | Windows NT 3.51 MIPS, Wine |
+| `libs/tcl` | 8.6.18 | `tcl86.dll`, `tclsh86.exe`, stub library, script library | Windows NT 3.51 MIPS, Wine |
+| `libs/tk` | 8.6.18 | `tk86.dll`, `wish86.exe`, in the directory of Tcl | Windows NT 3.51 MIPS, Wine (no display) |
+| `libs/openssl` | 3.5.9 | static libraries, `openssl.exe`, self-test | Windows NT 3.51 MIPS, Wine |
+| `libs/sqlite` | 3.45.1 | static library (file layer of SQLite for Windows, WAL, FTS5), `sqlite3.exe` | Wine |
+| `libs/libffi` | 3.4.6 | static library | (used by CPython) |
+| `libs/libvncserver` | 0.9.15 | static library with zlib, JPEG and PNG | (used by the VNC server) |
+| `libs/sdl3` | 3.4.18 | static library: Windows video, software renderer, waveOut audio | Windows NT 3.51 MIPS (video; audio without sound card) |
+| `libs/iniparser` | 4.2.6 | static library | (used by isle-portable) |
+| `apps/curl` | 8.14.1 | `curl.exe` with HTTPS, gzip and zstd | Windows NT 3.51 MIPS, Wine |
+| `apps/python` | 3.13.7 | CPython with `ssl`, `ctypes`, `sqlite3`, `bz2`, `lzma`, `decimal`, `tkinter`, IDLE, pip and venv | Windows NT 3.51 MIPS, Wine |
+| `apps/openssh` | 9.8.3.0 | OpenSSH client and server | Windows NT 3.51 MIPS, Wine |
+| `apps/vnc` | | VNC server for the desktop | Windows NT 3.51 MIPS |
+| `apps/nsis` | 3.11 | NSIS: `makensis` for the build host, stubs and plug-ins for the targets | Windows NT 3.51 MIPS, Wine |
+| `apps/7zip` | 26.04 | `7zz.exe`: 7-Zip for the console; `7zFM.exe`: the 7-Zip File Manager; all formats but RAR | Windows NT 3.51 MIPS, Wine (`7zz.exe`) |
+| `apps/winfile` | 10.4.0.0 | the Windows File Manager | Windows NT 3.51 MIPS |
+| `apps/vim` | 9.2.1178 | Vim: `vim.exe`, `gvim.exe`, `xxd.exe` and the runtime files, `:py3` and `:tcl` with the ports Python and Tcl | Windows NT 3.51 MIPS, Wine (script mode) |
+| `apps/isle` | (2026-10-18) | isle-portable: LEGO Island on SDL 3 (software renderer; game data from the original CD-ROM) | Windows NT 3.51 MIPS (the Information Center; play and sound not tested) |
+| `apps/palemoon` | 35.0.2 | the Pale Moon browser as "Old Moon" | Windows NT 3.51 MIPS, Wine (no display) |
+
+Each directory has a `README.md` with the details and the limits.
+
+## Build
+
+The ports are a CMake project for an installed toolchain (with the imported
+Microsoft SDK), for one target:
+
+```
+git submodule update --init --depth 1 ports/libs/zlib/src ports/libs/openssl/src ports/apps/curl/src
+cmake -G Ninja -S ports -B build-ports -DNT31_SDK=<prefix> -DNT31_TARGET=mipsel \
+  "-DNT31_PORTS=curl"
+cmake --build build-ports
+```
+
+| Option | Meaning |
+| --- | --- |
+| `NT31_SDK` | The directory of the toolchain. |
+| `NT31_TARGET` | `i686`, `mipsel` or `powerpcle`. On `powerpcle` all ports but Pale Moon build (see its README); the installers, 7-Zip, curl, CPython with `ctypes`, Vim and gVim, OpenSSH (`ssh`, `scp`, `sshd`) and the NSIS plug-in test ran on Windows NT 3.51 for PowerPC. |
+| `NT31_PORTS` | The ports to build. What a port needs is added. The default is all ports but `nsis` and `palemoon`; the applications add `nsis` for their installers. |
+| `CMAKE_C_COMPILER_LAUNCHER` | The usual CMake variable (or environment variable) for ccache: all ports then compile through it. |
+
+Results in the build directory:
+
+| Directory | Contents |
+| --- | --- |
+| `prefix/<library>` | Each library with its `include` and `lib`. |
+| `dist/<application>` | The files of each application, as they are installed. |
+| `dist/installers` | An installer for each application, made with the NSIS port. |
+
+The build host is Linux. In addition to CMake and Ninja it needs: perl and
+make (OpenSSL, 7-Zip), Tcl (SQLite), Python 3.13 (CPython), SCons and the zlib
+development files (NSIS), and for `palemoon` autoconf 2.13, yasm, zip and
+a host C and C++ compiler.
+
+## Conventions
+
+- **Sources are submodules** (`<port>/src`) of the upstream repository at
+  the tested version. The changes for Windows NT 3.x are in the submodule;
+  they are small and under one guard macro for each project. New files of a
+  port that are not changes of upstream files (build definitions, additional
+  sources, tests) are beside the submodule, in this repository.
+- **One C runtime.** All ports use the DLL C runtime of the system
+  (`crtdll.dll`, compiler option `-fms-runtime-lib=dll`). A program that
+  uses a library of `prefix/` must do the same.
+- **`port.cmake`** in each directory defines the build as an
+  `ExternalProject` with the build system of the project (CMake, configure
+  and make, SCons). A port without a usable build system for this target
+  has a `CMakeLists.txt` beside the submodule (libffi, SQLite, OpenSSH,
+  CPython, the target parts of NSIS).
+- **A build system that writes into its source directory** gets a copy of
+  the source in the build directory; a submodule is never changed by a
+  build.
+- **Installers.** `nt31_port_installer` (in `cmake/NT31Port.cmake`) makes
+  an NSIS installer for an application: files, removal program, and a group
+  of the Program Manager for programs with a window. The installers have
+  the pages of the NSIS Modern UI.
+
+## Add a port
+
+1. Add the upstream repository as a submodule `ports/<kind>/<name>/src`
+   at a release tag.
+2. Write `ports/<kind>/<name>/port.cmake`; use `nt31_port_source`,
+   `nt31_require_port` for the libraries that it needs, `NT31_CMAKE_ARGS`
+   or `NT31_CC`, and install a library into `NT31_PREFIX_<name>` (add the
+   name to `NT31_LIBRARY_PORTS` in `cmake/NT31Port.cmake`).
+3. Add the name and the directory to `CMakeLists.txt`.
+4. Make the changes in the submodule, under a guard macro, and describe
+   them in a `README.md`.
+
+## State of the submodules
+
+The changes for Windows NT 3.x are commits on the upstream commit of each
+changed submodule, on the default branch of its fork in the organization
+<https://github.com/nt31toolchain>; the submodule entries of this
+repository name these commits. An unchanged submodule points to the
+upstream repository. `CHANGES.md` lists the changes of each port in
+groups.

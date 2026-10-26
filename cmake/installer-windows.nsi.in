@@ -1,0 +1,160 @@
+; Installer of the NT 3.1 SDK toolchain for a Windows host. Made by
+; cmake/NT31WindowsHost.cmake from installer-windows.nsi.in; do not edit.
+;
+; It copies the toolchain, lets the user select the optional libraries, takes
+; the SDKs from archive.org or asks for the SDK directories (the Windows NT 3.1
+; SDK, and optional the Win32 SDK for Windows NT 3.51 and Visual C++) and
+; imports them (nt31-sdk-import, with
+; the embeddable Python of the package). The package has no part of a
+; Microsoft SDK.
+Unicode true
+SetCompressor /SOLID lzma
+!include MUI2.nsh
+!include nsDialogs.nsh
+!include LogicLib.nsh
+
+!define NAME "NT 3.1 SDK toolchain"
+!define VERSION "@PROJECT_VERSION@"
+!define STAGE "@windows_stage@"
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\NT31SDK"
+
+Name "${NAME} ${VERSION}"
+OutFile "@windows_installer@"
+InstallDir "$LOCALAPPDATA\Programs\nt31-sdk"
+InstallDirRegKey HKCU "Software\NT31 SDK" "InstallDir"
+RequestExecutionLevel user
+
+Var SdkDirectory1
+Var SdkDirectory2
+Var SdkDirectory3
+Var SdkField1
+Var SdkField2
+Var SdkField3
+Var SdkDownload
+Var SdkDownloadBox
+
+!insertmacro MUI_PAGE_LICENSE "@CMAKE_SOURCE_DIR@/LICENSE"
+!insertmacro MUI_PAGE_COMPONENTS
+!insertmacro MUI_PAGE_DIRECTORY
+Page custom SdkPage SdkPageLeave
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
+
+!macro SDK_FIELD NUMBER TOP
+  ${NSD_CreateDirRequest} 0 ${TOP} 75% 12u "$SdkDirectory${NUMBER}"
+  Pop $SdkField${NUMBER}
+  ${NSD_CreateBrowseButton} 77% ${TOP} 23% 13u "Browse..."
+  Pop $0
+  nsDialogs::SetUserData $0 ${NUMBER}
+  ${NSD_OnClick} $0 SdkBrowse
+!macroend
+
+Function .onInit
+  StrCpy $SdkDownload ${BST_CHECKED}
+FunctionEnd
+
+Function SdkPage
+  !insertmacro MUI_HEADER_TEXT "Microsoft SDK" "The toolchain needs the headers and libraries of the Windows NT 3.1 SDK."
+  nsDialogs::Create 1018
+  Pop $0
+  ${NSD_CreateCheckbox} 0 0 100% 12u "Take the NT 3.1 SDK and the NT 3.51 SDK from archive.org (their licence is your matter)"
+  Pop $SdkDownloadBox
+  ${If} $SdkDownload == ${BST_CHECKED}
+    ${NSD_Check} $SdkDownloadBox
+  ${EndIf}
+  ${NSD_CreateLabel} 0 16u 100% 24u "The SDK is not a part of this package. Without archive.org, give the directory MSTOOLS of the Windows NT 3.1 SDK (with the directories H and LIB). With an empty field you can import it later with bin\nt31-sdk-import.cmd."
+  Pop $0
+  !insertmacro SDK_FIELD 1 42u
+  ${NSD_CreateLabel} 0 60u 100% 32u "Optional, more SDK or compiler directories: the Win32 SDK for Windows NT 3.51 (MSTOOLS: the C runtime for PowerPC), Visual C++ (MSDEV, for example 4.0 RISC Edition for PowerPC: the static C runtime for its processor). The details of the import show what you can do with the SDKs."
+  Pop $0
+  !insertmacro SDK_FIELD 2 94u
+  !insertmacro SDK_FIELD 3 112u
+  nsDialogs::Show
+FunctionEnd
+
+Function SdkBrowse
+  Pop $1
+  nsDialogs::GetUserData $1
+  Pop $2
+  nsDialogs::SelectFolderDialog "SDK or compiler directory" ""
+  Pop $0
+  ${If} $0 != error
+    ${If} $2 == 1
+      ${NSD_SetText} $SdkField1 "$0"
+    ${ElseIf} $2 == 2
+      ${NSD_SetText} $SdkField2 "$0"
+    ${Else}
+      ${NSD_SetText} $SdkField3 "$0"
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+Function SdkPageLeave
+  ${NSD_GetText} $SdkField1 $SdkDirectory1
+  ${NSD_GetText} $SdkField2 $SdkDirectory2
+  ${NSD_GetText} $SdkField3 $SdkDirectory3
+  ${NSD_GetState} $SdkDownloadBox $SdkDownload
+  ${If} $SdkDirectory1 != ""
+  ${AndIfNot} ${FileExists} "$SdkDirectory1\h\windows.h"
+  ${AndIfNot} ${FileExists} "$SdkDirectory1\MSTOOLS\h\windows.h"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$SdkDirectory1 is not the directory MSTOOLS of the Windows NT 3.1 SDK (no H\WINDOWS.H)."
+    Abort
+  ${EndIf}
+  ${If} $SdkDirectory1 == ""
+  ${AndIf} "$SdkDirectory2$SdkDirectory3" != ""
+  ${AndIf} $SdkDownload != ${BST_CHECKED}
+    MessageBox MB_OK|MB_ICONEXCLAMATION "The Windows NT 3.1 SDK is necessary for the other directories."
+    Abort
+  ${EndIf}
+FunctionEnd
+
+Section "Toolchain" SectionToolchain
+  SectionIn RO
+  SetOutPath "$INSTDIR"
+  File /r /x ports "${STAGE}\*.*"
+  WriteUninstaller "$INSTDIR\uninstall.exe"
+  WriteRegStr HKCU "Software\NT31 SDK" "InstallDir" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${NAME} ${VERSION}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
+SectionEnd
+
+SectionGroup "Libraries for the targets" SectionLibraries
+@windows_library_sections@
+SectionGroupEnd
+
+; After the libraries: the import reads the headers of the installation.
+Section "-Import the Microsoft SDK"
+  ${If} $SdkDirectory1 != ""
+  ${OrIf} $SdkDownload == ${BST_CHECKED}
+    StrCpy $0 ""
+    ${If} $SdkDownload == ${BST_CHECKED}
+      StrCpy $0 "--download=recommended"
+    ${EndIf}
+    ${If} $SdkDirectory1 != ""
+      StrCpy $0 '$0 "$SdkDirectory1"'
+    ${EndIf}
+    ${If} $SdkDirectory2 != ""
+      StrCpy $0 '$0 "$SdkDirectory2"'
+    ${EndIf}
+    ${If} $SdkDirectory3 != ""
+      StrCpy $0 '$0 "$SdkDirectory3"'
+    ${EndIf}
+    DetailPrint "Importing the Microsoft SDK: $0"
+    nsExec::ExecToLog '"$INSTDIR\bin\nt31-sdk-import.cmd" $0'
+    Pop $0
+    ${If} $0 != 0
+      MessageBox MB_OK|MB_ICONEXCLAMATION "The Microsoft SDK was not imported (see the details). Run bin\nt31-sdk-import.cmd <directory> [<directory> ...] when the cause is removed."
+    ${EndIf}
+  ${EndIf}
+SectionEnd
+
+Section "Uninstall"
+  IfFileExists "$INSTDIR\bin\clang.exe" +3
+    MessageBox MB_OK|MB_ICONSTOP "${NAME} was not found in $INSTDIR."
+    Abort
+  DeleteRegKey HKCU "${UNINSTALL_KEY}"
+  DeleteRegKey HKCU "Software\NT31 SDK"
+  RMDir /r "$INSTDIR"
+SectionEnd

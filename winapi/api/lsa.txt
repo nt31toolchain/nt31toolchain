@@ -1,0 +1,16 @@
+# Policy functions of the local security authority (advapi32.dll) for ported
+# programs; see gen_shims.py for the format and include/ntsecapi.h. Windows
+# NT 3.1 has a part of them; the account right functions came with Windows
+# NT 3.51.
+#
+# dll | return type | name | parameters | fallback
+
+advapi32 | NTSTATUS | LsaOpenPolicy | PLSA_UNICODE_STRING system, PLSA_OBJECT_ATTRIBUTES attributes, ACCESS_MASK access, PLSA_HANDLE policy | *policy = NULL; STATUS_NOT_IMPLEMENTED
+advapi32 | NTSTATUS | LsaClose | LSA_HANDLE object | STATUS_NOT_IMPLEMENTED
+advapi32 | NTSTATUS | LsaAddAccountRights | LSA_HANDLE policy, PSID account, PLSA_UNICODE_STRING rights, ULONG count | STATUS_NOT_IMPLEMENTED
+advapi32 | NTSTATUS | LsaRemoveAccountRights | LSA_HANDLE policy, PSID account, BOOLEAN all, PLSA_UNICODE_STRING rights, ULONG count | STATUS_NOT_IMPLEMENTED
+advapi32 | NTSTATUS | LsaEnumerateAccountRights | LSA_HANDLE policy, PSID account, PLSA_UNICODE_STRING *rights, PULONG count | *rights = NULL; *count = 0; STATUS_NOT_IMPLEMENTED
+advapi32 | NTSTATUS | LsaFreeMemory | PVOID buffer | STATUS_NOT_IMPLEMENTED
+advapi32 | ULONG | LsaNtStatusToWinError | NTSTATUS status | ERROR_CALL_NOT_IMPLEMENTED
+advapi32 | NTSTATUS | LsaEnumerateAccountsWithUserRight | LSA_HANDLE policy, PLSA_UNICODE_STRING right, PVOID *buffer, PULONG count | *buffer = NULL; *count = 0; STATUS_NOT_IMPLEMENTED
+advapi32 | NTSTATUS | LsaLookupSids | LSA_HANDLE policy, ULONG count, PSID *sids, PLSA_REFERENCED_DOMAIN_LIST *domains, PLSA_TRANSLATED_NAME *names | *domains = NULL; *names = NULL; STATUS_NOT_IMPLEMENTED

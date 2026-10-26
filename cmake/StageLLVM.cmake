@@ -1,0 +1,25 @@
+# Copies clang, lld and the LLVM tools from a build or an installation of
+# LLVM (ROOT) to the stage directory (STAGE). Script for "cmake -P".
+if(NOT EXISTS ${ROOT}/bin/clang)
+  message(FATAL_ERROR "NT31_LLVM_ROOT: no bin/clang in ${ROOT}")
+endif()
+file(MAKE_DIRECTORY ${STAGE}/bin ${STAGE}/lib)
+# clang and lld are one program each, with other names as links.
+file(GLOB clang_program LIST_DIRECTORIES false ${ROOT}/bin/clang-[0-9]*)
+file(COPY ${clang_program} ${ROOT}/bin/lld DESTINATION ${STAGE}/bin FOLLOW_SYMLINK_CHAIN)
+get_filename_component(clang_name ${clang_program} NAME)
+foreach(name clang clang++ clang-cl clang-cpp)
+  file(CREATE_LINK ${clang_name} ${STAGE}/bin/${name} SYMBOLIC)
+endforeach()
+foreach(name lld-link ld.lld)
+  file(CREATE_LINK lld ${STAGE}/bin/${name} SYMBOLIC)
+endforeach()
+foreach(tool ${TOOLS})
+  if(EXISTS ${ROOT}/bin/${tool})
+    file(COPY ${ROOT}/bin/${tool} DESTINATION ${STAGE}/bin FOLLOW_SYMLINK_CHAIN)
+  else()
+    message(WARNING "NT31_LLVM_ROOT has no ${tool}")
+  endif()
+endforeach()
+# The headers of the compiler itself (stdarg.h, intrinsics).
+file(COPY ${ROOT}/lib/clang DESTINATION ${STAGE}/lib)

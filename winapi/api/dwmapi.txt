@@ -1,0 +1,16 @@
+# Desktop window manager functions (dwmapi.dll of Windows Vista and later)
+# for ported programs; see gen_shims.py for the format and include/dwmapi.h.
+#
+# dll | return type | name | parameters | fallback
+
+dwmapi | HRESULT | DwmIsCompositionEnabled | BOOL *enabled | *enabled = FALSE; S_OK
+dwmapi | HRESULT | DwmExtendFrameIntoClientArea | HWND window, const MARGINS *margins | DWM_E_COMPOSITIONDISABLED
+dwmapi | HRESULT | DwmEnableBlurBehindWindow | HWND window, const DWM_BLURBEHIND *blur | DWM_E_COMPOSITIONDISABLED
+dwmapi | BOOL | DwmDefWindowProc | HWND window, UINT message, WPARAM wparam, LPARAM lparam, LRESULT *result | FALSE
+dwmapi | HRESULT | DwmGetWindowAttribute | HWND window, DWORD attribute, PVOID value, DWORD size | E_NOTIMPL
+dwmapi | HRESULT | DwmSetWindowAttribute | HWND window, DWORD attribute, LPCVOID value, DWORD size | E_NOTIMPL
+dwmapi | HRESULT | DwmGetCompositionTimingInfo | HWND window, DWM_TIMING_INFO *info | DWM_E_COMPOSITIONDISABLED
+dwmapi | HRESULT | DwmFlush | void | DWM_E_COMPOSITIONDISABLED
+dwmapi | HRESULT | DwmSetIconicThumbnail | HWND window, HBITMAP bitmap, DWORD flags | E_NOTIMPL
+dwmapi | HRESULT | DwmSetIconicLivePreviewBitmap | HWND window, HBITMAP bitmap, POINT *client, DWORD flags | E_NOTIMPL
+dwmapi | HRESULT | DwmInvalidateIconicBitmaps | HWND window | E_NOTIMPL

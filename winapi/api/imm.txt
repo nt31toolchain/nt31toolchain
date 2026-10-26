@@ -1,0 +1,24 @@
+# Input method manager functions (imm32.dll) for ported programs; see
+# gen_shims.py for the format and include/imm.h.
+#
+# dll | return type | name | parameters | fallback
+
+imm32 | HIMC | ImmGetContext | HWND window | NULL
+imm32 | BOOL | ImmReleaseContext | HWND window, HIMC context | FALSE
+imm32 | HIMC | ImmAssociateContext | HWND window, HIMC context | NULL
+imm32 | BOOL | ImmAssociateContextEx | HWND window, HIMC context, DWORD flags | FALSE
+imm32 | BOOL | ImmGetOpenStatus | HIMC context | FALSE
+imm32 | BOOL | ImmSetOpenStatus | HIMC context, BOOL open | FALSE
+imm32 | BOOL | ImmNotifyIME | HIMC context, DWORD action, DWORD index, DWORD value | FALSE
+imm32 | LONG | ImmGetCompositionStringA | HIMC context, DWORD index, LPVOID buffer, DWORD size | 0
+imm32 | LONG | ImmGetCompositionStringW | HIMC context, DWORD index, LPVOID buffer, DWORD size | 0
+imm32 | BOOL | ImmGetCompositionFontW | HIMC context, LPLOGFONTW font | FALSE
+imm32 | BOOL | ImmSetCompositionFontW | HIMC context, LPLOGFONTW font | FALSE
+imm32 | BOOL | ImmSetCompositionWindow | HIMC context, LPCOMPOSITIONFORM form | FALSE
+imm32 | BOOL | ImmSetCandidateWindow | HIMC context, LPCANDIDATEFORM form | FALSE
+imm32 | HWND | ImmGetDefaultIMEWnd | HWND window | NULL
+imm32 | UINT | ImmGetDescriptionW | HKL layout, LPWSTR description, UINT size | 0
+imm32 | UINT | ImmGetIMEFileNameW | HKL layout, LPWSTR name, UINT size | 0
+imm32 | DWORD | ImmGetProperty | HKL layout, DWORD index | 0
+imm32 | UINT | ImmGetVirtualKey | HWND window | VK_PROCESSKEY
+imm32 | BOOL | ImmIsIME | HKL layout | FALSE

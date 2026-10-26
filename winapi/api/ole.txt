@@ -1,0 +1,64 @@
+# Functions of the 32-bit OLE (ole32.dll and oleaut32.dll of Windows NT 3.5
+# and later) for ported programs; see gen_shims.py for the format and
+# include/objbase.h. On a system without these DLLs a function fails, if
+# no other thing is said.
+#
+# dll | return type | name | parameters | fallback
+
+ole32 | HRESULT | CoInitialize | LPVOID reserved | E_NOTIMPL
+# Windows NT 3.51 has one apartment model: a call for the free-threaded model
+# fails.
+ole32 | HRESULT | CoInitializeEx | LPVOID reserved, DWORD model | (model & COINIT_APARTMENTTHREADED) ? nt31_CoInitialize(reserved) : E_NOTIMPL
+ole32 | void | CoUninitialize | void |
+ole32 | HRESULT | CoCreateInstance | REFCLSID clsid, LPUNKNOWN outer, DWORD context, REFIID iid, LPVOID *result | *result = NULL; REGDB_E_CLASSNOTREG
+ole32 | HRESULT | CoGetClassObject | REFCLSID clsid, DWORD context, LPVOID reserved, REFIID iid, LPVOID *result | *result = NULL; REGDB_E_CLASSNOTREG
+ole32 | HRESULT | CoGetMalloc | DWORD context, LPMALLOC *result | *result = NULL; E_NOTIMPL
+ole32 | LPVOID | CoTaskMemAlloc | SIZE_T size | NULL
+ole32 | LPVOID | CoTaskMemRealloc | LPVOID memory, SIZE_T size | NULL
+ole32 | void | CoTaskMemFree | LPVOID memory |
+ole32 | HRESULT | CoRegisterMessageFilter | IMessageFilter *filter, IMessageFilter **previous | E_NOTIMPL
+ole32 | HRESULT | CoLockObjectExternal | LPUNKNOWN object, BOOL lock, BOOL lastUnlockReleases | E_NOTIMPL
+ole32 | HRESULT | CoDisconnectObject | LPUNKNOWN object, DWORD reserved | E_NOTIMPL
+ole32 | HRESULT | IIDFromString | LPOLESTR text, LPIID iid | E_NOTIMPL
+ole32 | HRESULT | CLSIDFromString | LPOLESTR text, LPCLSID clsid | E_NOTIMPL
+ole32 | HRESULT | CLSIDFromProgID | LPCOLESTR text, LPCLSID clsid | E_NOTIMPL
+ole32 | HRESULT | ProgIDFromCLSID | REFCLSID clsid, LPOLESTR *text | *text = NULL; E_NOTIMPL
+ole32 | HRESULT | StringFromCLSID | REFCLSID clsid, LPOLESTR *text | *text = NULL; E_NOTIMPL
+ole32 | int | StringFromGUID2 | REFGUID guid, LPOLESTR text, int size | 0
+ole32 | HRESULT | OleInitialize | LPVOID reserved | E_NOTIMPL
+ole32 | void | OleUninitialize | void |
+ole32 | HRESULT | RegisterDragDrop | HWND window, LPDROPTARGET target | E_NOTIMPL
+ole32 | HRESULT | RevokeDragDrop | HWND window | E_NOTIMPL
+ole32 | HRESULT | DoDragDrop | LPDATAOBJECT data, LPDROPSOURCE source, DWORD allowed, LPDWORD effect | E_NOTIMPL
+ole32 | HRESULT | OleSetClipboard | LPDATAOBJECT data | E_NOTIMPL
+ole32 | HRESULT | OleGetClipboard | LPDATAOBJECT *data | *data = NULL; E_NOTIMPL
+ole32 | HRESULT | OleFlushClipboard | void | E_NOTIMPL
+ole32 | HRESULT | OleIsCurrentClipboard | LPDATAOBJECT data | S_FALSE
+ole32 | void | ReleaseStgMedium | LPSTGMEDIUM medium |
+ole32 | HRESULT | CreateStreamOnHGlobal | HGLOBAL memory, BOOL deleteOnRelease, LPSTREAM *stream | *stream = NULL; E_NOTIMPL
+ole32 | HRESULT | GetHGlobalFromStream | LPSTREAM stream, HGLOBAL *memory | E_NOTIMPL
+# The string and VARIANT functions have own code for a system without
+# oleaut32.dll: src/nt31_winapi_bstr.c.
+oleaut32 | BSTR | SysAllocString | const OLECHAR *text | nt31_bstr_alloc(text)
+oleaut32 | BSTR | SysAllocStringLen | const OLECHAR *text, UINT length | nt31_bstr_alloc_bytes((const char *)text, length * sizeof(OLECHAR))
+oleaut32 | BSTR | SysAllocStringByteLen | LPCSTR text, UINT length | nt31_bstr_alloc_bytes(text, length)
+oleaut32 | INT | SysReAllocStringLen | BSTR *text, const OLECHAR *from, UINT length | nt31_bstr_reallocate(text, from, length)
+oleaut32 | void | SysFreeString | BSTR text | nt31_bstr_free(text)
+oleaut32 | UINT | SysStringLen | BSTR text | nt31_bstr_bytes(text) / sizeof(OLECHAR)
+oleaut32 | UINT | SysStringByteLen | BSTR text | nt31_bstr_bytes(text)
+oleaut32 | void | VariantInit | VARIANTARG *variant | variant->vt = VT_EMPTY
+oleaut32 | HRESULT | VariantClear | VARIANTARG *variant | nt31_variant_clear(variant)
+oleaut32 | HRESULT | VariantCopy | VARIANTARG *to, const VARIANTARG *from | nt31_variant_copy(to, from)
+ole32 | HANDLE | OleDuplicateData | HANDLE source, CLIPFORMAT format, UINT flags | NULL
+ole32 | HRESULT | OleQueryLinkFromData | IDataObject *data | S_FALSE
+oleaut32 | HRESULT | VarDateFromStr | const OLECHAR *text, LCID locale, ULONG flags, DATE *date | E_NOTIMPL
+oleaut32 | INT | VariantTimeToSystemTime | DOUBLE time, LPSYSTEMTIME result | nt31_variant_time_to_system_time(time, result)
+# Monikers and error information: the system has them if it has OLE 2.
+ole32 | HRESULT | GetRunningObjectTable | DWORD reserved, LPRUNNINGOBJECTTABLE *table | *table = NULL; E_NOTIMPL
+ole32 | HRESULT | CreateBindCtx | DWORD reserved, LPBC *context | *context = NULL; E_NOTIMPL
+ole32 | HRESULT | CreateFileMoniker | LPCOLESTR path, LPMONIKER *moniker | *moniker = NULL; E_NOTIMPL
+ole32 | HRESULT | CreateItemMoniker | LPCOLESTR delimiter, LPCOLESTR item, LPMONIKER *moniker | *moniker = NULL; E_NOTIMPL
+oleaut32 | HRESULT | CreateErrorInfo | ICreateErrorInfo **information | *information = NULL; E_NOTIMPL
+oleaut32 | HRESULT | SetErrorInfo | ULONG reserved, IErrorInfo *information | E_NOTIMPL
+oleaut32 | HRESULT | GetErrorInfo | ULONG reserved, IErrorInfo **information | *information = NULL; S_FALSE
+oleaut32 | HRESULT | VariantChangeType | VARIANTARG *to, VARIANTARG *from, USHORT flags, VARTYPE type | nt31_variant_change_type(to, from, flags, type)

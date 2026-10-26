@@ -1,0 +1,29 @@
+# Visual style functions (uxtheme.dll of Windows XP and later) for ported
+# sources; see gen_shims.py for the format and include/uxtheme.h.
+#
+# dll | return type | name | parameters | fallback
+
+uxtheme | HTHEME | OpenThemeData | HWND window, LPCWSTR classes | NULL
+uxtheme | HRESULT | CloseThemeData | HTHEME theme | E_HANDLE
+uxtheme | BOOL | IsAppThemed | void | FALSE
+uxtheme | BOOL | IsThemeActive | void | FALSE
+uxtheme | DWORD | GetThemeAppProperties | void | 0
+uxtheme | HRESULT | SetWindowTheme | HWND window, LPCWSTR application, LPCWSTR ids | E_NOTIMPL
+uxtheme | HRESULT | DrawThemeBackground | HTHEME theme, HDC dc, int part, int state, const RECT *rect, const RECT *clip | E_HANDLE
+uxtheme | HRESULT | DrawThemeBackgroundEx | HTHEME theme, HDC dc, int part, int state, const RECT *rect, const DTBGOPTS *options | E_HANDLE
+uxtheme | HRESULT | DrawThemeEdge | HTHEME theme, HDC dc, int part, int state, const RECT *rect, UINT edge, UINT flags, RECT *content | E_HANDLE
+uxtheme | HRESULT | GetThemeBackgroundContentRect | HTHEME theme, HDC dc, int part, int state, const RECT *bounds, RECT *content | E_HANDLE
+uxtheme | HRESULT | GetThemeBackgroundRegion | HTHEME theme, HDC dc, int part, int state, const RECT *rect, HRGN *region | E_HANDLE
+uxtheme | HRESULT | GetThemePartSize | HTHEME theme, HDC dc, int part, int state, const RECT *rect, THEMESIZE which, SIZE *size | E_HANDLE
+uxtheme | HRESULT | GetThemeMargins | HTHEME theme, HDC dc, int part, int state, int property, const RECT *rect, MARGINS *margins | E_HANDLE
+uxtheme | HRESULT | GetThemeColor | HTHEME theme, int part, int state, int property, COLORREF *color | E_HANDLE
+uxtheme | HRESULT | GetThemeInt | HTHEME theme, int part, int state, int property, int *value | E_HANDLE
+uxtheme | HRESULT | GetThemeEnumValue | HTHEME theme, int part, int state, int property, int *value | E_HANDLE
+uxtheme | HRESULT | GetThemeMetric | HTHEME theme, HDC dc, int part, int state, int property, int *value | E_HANDLE
+uxtheme | HRESULT | GetThemeFont | HTHEME theme, HDC dc, int part, int state, int property, LOGFONTW *font | E_HANDLE
+uxtheme | HRESULT | GetThemeSysFont | HTHEME theme, int font_id, LOGFONTW *font | E_HANDLE
+uxtheme | COLORREF | GetThemeSysColor | HTHEME theme, int color_id | GetSysColor(color_id)
+uxtheme | BOOL | IsThemeBackgroundPartiallyTransparent | HTHEME theme, int part, int state | FALSE
+uxtheme | BOOL | IsThemePartDefined | HTHEME theme, int part, int state | FALSE
+uxtheme | HRESULT | GetCurrentThemeName | LPWSTR file, int file_size, LPWSTR color, int color_size, LPWSTR size, int size_size | E_NOTIMPL
+uxtheme | HRESULT | EnableThemeDialogTexture | HWND window, DWORD flags | E_NOTIMPL

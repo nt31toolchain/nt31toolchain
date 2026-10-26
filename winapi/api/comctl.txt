@@ -1,0 +1,47 @@
+# Functions of comctl32.dll of Windows NT 3.51 and later; see gen_shims.py for
+# the format and include/commctrl.h. The import library of the Windows
+# NT 3.1 SDK is for the DLL of that system, which has other controls.
+#
+# dll | return type | name | parameters | fallback
+
+comctl32 | HIMAGELIST | ImageList_Create | int width, int height, UINT flags, int initial, int grow | NULL
+comctl32 | BOOL | ImageList_Destroy | HIMAGELIST list | FALSE
+comctl32 | int | ImageList_Add | HIMAGELIST list, HBITMAP image, HBITMAP mask | -1
+comctl32 | int | ImageList_AddMasked | HIMAGELIST list, HBITMAP image, COLORREF mask | -1
+comctl32 | int | ImageList_ReplaceIcon | HIMAGELIST list, int index, HICON icon | -1
+comctl32 | int | ImageList_GetImageCount | HIMAGELIST list | 0
+comctl32 | void | InitCommonControls | void |
+comctl32 | HWND | CreateToolbarEx | HWND parent, DWORD style, UINT id, int bitmaps, HINSTANCE bitmapInstance, UINT_PTR bitmapId, LPCTBBUTTON buttons, int count, int buttonWidth, int buttonHeight, int bitmapWidth, int bitmapHeight, UINT structSize | NULL
+comctl32 | HBITMAP | CreateMappedBitmap | HINSTANCE instance, INT_PTR bitmapId, UINT flags, LPCOLORMAP map, int count | NULL
+comctl32 | HWND | CreateStatusWindowA | LONG style, LPCSTR text, HWND parent, UINT id | NULL
+comctl32 | HWND | CreateStatusWindowW | LONG style, LPCWSTR text, HWND parent, UINT id | NULL
+comctl32 | void | DrawStatusTextA | HDC dc, LPRECT rectangle, LPCSTR text, UINT flags |
+comctl32 | void | DrawStatusTextW | HDC dc, LPRECT rectangle, LPCWSTR text, UINT flags |
+comctl32 | void | MenuHelp | UINT message, WPARAM wParam, LPARAM lParam, HMENU menu, HINSTANCE instance, HWND status, UINT *ids |
+comctl32 | BOOL | ShowHideMenuCtl | HWND window, UINT_PTR flags, LPINT information | FALSE
+comctl32 | void | GetEffectiveClientRect | HWND window, LPRECT rectangle, LPINT information | GetClientRect(window, rectangle)
+comctl32 | HWND | CreateUpDownControl | DWORD style, int x, int y, int width, int height, HWND parent, int id, HINSTANCE instance, HWND buddy, int upper, int lower, int position | NULL
+comctl32 | BOOL | MakeDragList | HWND list | FALSE
+comctl32 | int | LBItemFromPt | HWND list, POINT point, BOOL scroll | -1
+comctl32 | void | DrawInsert | HWND parent, HWND list, int item |
+# Without it (comctl32.dll before 4.70): the classes of the system and an own
+# ComboBoxEx32 (src/nt31_winapi_comctl.c).
+comctl32 | BOOL | InitCommonControlsEx | const INITCOMMONCONTROLSEX *classes | nt31_init_common_controls_ex(classes)
+comctl32 | BOOL | ImageList_Remove | HIMAGELIST list, int index | FALSE
+comctl32 | BOOL | ImageList_Replace | HIMAGELIST list, int index, HBITMAP image, HBITMAP mask | FALSE
+comctl32 | HICON | ImageList_GetIcon | HIMAGELIST list, int index, UINT flags | NULL
+comctl32 | BOOL | ImageList_GetIconSize | HIMAGELIST list, int *width, int *height | FALSE
+comctl32 | BOOL | ImageList_SetIconSize | HIMAGELIST list, int width, int height | FALSE
+comctl32 | BOOL | ImageList_GetImageInfo | HIMAGELIST list, int index, IMAGEINFO *information | FALSE
+comctl32 | COLORREF | ImageList_SetBkColor | HIMAGELIST list, COLORREF colour | CLR_NONE
+comctl32 | COLORREF | ImageList_GetBkColor | HIMAGELIST list | CLR_NONE
+comctl32 | BOOL | ImageList_SetOverlayImage | HIMAGELIST list, int image, int overlay | FALSE
+comctl32 | BOOL | ImageList_Draw | HIMAGELIST list, int index, HDC dc, int x, int y, UINT style | FALSE
+comctl32 | BOOL | ImageList_DrawEx | HIMAGELIST list, int index, HDC dc, int x, int y, int width, int height, COLORREF background, COLORREF foreground, UINT style | FALSE
+comctl32 | HIMAGELIST | ImageList_LoadImageA | HINSTANCE instance, LPCSTR name, int width, int grow, COLORREF mask, UINT type, UINT flags | NULL
+comctl32 | HIMAGELIST | ImageList_LoadImageW | HINSTANCE instance, LPCWSTR name, int width, int grow, COLORREF mask, UINT type, UINT flags | NULL
+comctl32 | INT_PTR | PropertySheetA | LPCPROPSHEETHEADERA header | error(ERROR_CALL_NOT_IMPLEMENTED); -1
+comctl32 | INT_PTR | PropertySheetW | LPCPROPSHEETHEADERW header | error(ERROR_CALL_NOT_IMPLEMENTED); -1
+comctl32 | HPROPSHEETPAGE | CreatePropertySheetPageA | LPCPROPSHEETPAGEA page | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
+comctl32 | HPROPSHEETPAGE | CreatePropertySheetPageW | LPCPROPSHEETPAGEW page | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
+comctl32 | BOOL | DestroyPropertySheetPage | HPROPSHEETPAGE page | FALSE

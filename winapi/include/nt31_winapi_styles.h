@@ -1,0 +1,120 @@
+#ifndef NT31_WINAPI_STYLES_H
+#define NT31_WINAPI_STYLES_H
+/* Window, dialog and control styles of Windows 95 that the headers of the
+   Windows NT 3.1 SDK do not have. Only numbers: a resource script gets
+   this file too (see windows.h). */
+#ifndef DS_3DLOOK
+#define DS_3DLOOK 0x0004L
+#define DS_FIXEDSYS 0x0008L
+#define DS_NOFAILCREATE 0x0010L
+#define DS_CONTROL 0x0400L
+#define DS_CENTER 0x0800L
+#define DS_CENTERMOUSE 0x1000L
+#define DS_CONTEXTHELP 0x2000L
+#endif
+#ifndef DS_SETFOREGROUND
+#define DS_SETFOREGROUND 0x0200L
+#endif
+#ifndef DS_SHELLFONT
+#define DS_SHELLFONT (DS_SETFONT | DS_FIXEDSYS)
+#endif
+#ifndef WS_EX_CLIENTEDGE
+#define WS_EX_MDICHILD 0x00000040L
+#define WS_EX_TOOLWINDOW 0x00000080L
+#define WS_EX_WINDOWEDGE 0x00000100L
+#define WS_EX_CLIENTEDGE 0x00000200L
+#define WS_EX_CONTEXTHELP 0x00000400L
+#endif
+#ifndef WS_EX_CONTROLPARENT
+#define WS_EX_RIGHT 0x00001000L
+#define WS_EX_LEFT 0x00000000L
+#define WS_EX_RTLREADING 0x00002000L
+#define WS_EX_LEFTSCROLLBAR 0x00004000L
+#define WS_EX_CONTROLPARENT 0x00010000L
+#define WS_EX_STATICEDGE 0x00020000L
+#define WS_EX_APPWINDOW 0x00040000L
+#endif
+#ifndef SS_BITMAP
+#define SS_OWNERDRAW 0x0000000DL
+#define SS_BITMAP 0x0000000EL
+#define SS_ENHMETAFILE 0x0000000FL
+#define SS_ETCHEDHORZ 0x00000010L
+#define SS_ETCHEDVERT 0x00000011L
+#define SS_ETCHEDFRAME 0x00000012L
+#define SS_NOTIFY 0x00000100L
+#define SS_CENTERIMAGE 0x00000200L
+#define SS_RIGHTJUST 0x00000400L
+#define SS_REALSIZEIMAGE 0x00000800L
+#define SS_SUNKEN 0x00001000L
+#endif
+#ifndef SS_TYPEMASK
+#define SS_TYPEMASK 0x0000001FL
+#endif
+#ifndef BS_FLAT
+#define BS_TEXT 0x00000000L
+#define BS_ICON 0x00000040L
+#define BS_BITMAP 0x00000080L
+#define BS_LEFT 0x00000100L
+#define BS_RIGHT 0x00000200L
+#define BS_CENTER 0x00000300L
+#define BS_TOP 0x00000400L
+#define BS_BOTTOM 0x00000800L
+#define BS_VCENTER 0x00000C00L
+#define BS_PUSHLIKE 0x00001000L
+#define BS_MULTILINE 0x00002000L
+#define BS_NOTIFY 0x00004000L
+#define BS_FLAT 0x00008000L
+#endif
+#ifndef ES_NUMBER
+#define ES_NUMBER 0x2000L
+#endif
+#ifndef LBS_NOSEL
+#define LBS_NOSEL 0x4000L
+#endif
+/* Layout from right to left (Windows 2000). */
+#ifndef WS_EX_LAYOUTRTL
+#define WS_EX_NOINHERITLAYOUT 0x00100000L
+#define WS_EX_LAYOUTRTL 0x00400000L
+#endif
+/* Virtual keys of later systems, for accelerator tables. */
+#ifndef VK_APPS
+#define VK_APPS 0x5D
+#endif
+#ifndef VK_BROWSER_BACK
+#define VK_BROWSER_BACK 0xA6
+#endif
+#ifndef VK_BROWSER_FORWARD
+#define VK_BROWSER_FORWARD 0xA7
+#endif
+#ifndef VK_BROWSER_REFRESH
+#define VK_BROWSER_REFRESH 0xA8
+#endif
+/* Menu item types and states (also for MENUEX in a resource script). */
+#ifndef MFT_STRING
+#define MFT_STRING 0x00000000L
+#define MFT_BITMAP 0x00000004L
+#define MFT_MENUBARBREAK 0x00000020L
+#define MFT_MENUBREAK 0x00000040L
+#define MFT_OWNERDRAW 0x00000100L
+#define MFT_RADIOCHECK 0x00000200L
+#define MFT_SEPARATOR 0x00000800L
+#define MFT_RIGHTORDER 0x00002000L
+#define MFT_RIGHTJUSTIFY 0x00004000L
+#define MFS_GRAYED 0x00000003L
+#define MFS_DISABLED MFS_GRAYED
+#define MFS_CHECKED 0x00000008L
+#define MFS_HILITE 0x00000080L
+#define MFS_ENABLED 0x00000000L
+#define MFS_UNCHECKED 0x00000000L
+#define MFS_DEFAULT 0x00001000L
+#endif
+/* Dialog button identifiers of Windows 95. */
+#ifndef IDCLOSE
+#define IDCLOSE 8
+#define IDHELP 9
+#endif
+#ifndef IDTRYAGAIN
+#define IDTRYAGAIN 10
+#define IDCONTINUE 11
+#endif
+#endif

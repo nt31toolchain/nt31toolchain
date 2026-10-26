@@ -1,0 +1,20 @@
+# Programs of the LLVM test-suite (SingleSource) that do not give the
+# reference output on mipsel (Windows NT 3.51 for MIPS), with the cause. No
+# entry is a defect of the toolchain.
+
+# Rules of the Microsoft ABI that differ from the ABI of the reference
+# output: a bit-field with an enumeration type has a sign; an empty
+# structure has a size that is not 0; no object is made for a catch
+# parameter without a name; a dynamic exception specification is not
+# enforced.
+GCC-C-execute-20000914-1
+GCC-C-execute-20030714-1
+2006-01-23-UnionInit
+Regression-C++-ctor_dtor_count-2
+Regression-C++-exception_spec_test
+
+# The R4000 has the NaN encoding before IEEE 754-2008 (a quiet NaN has the
+# high bit of the fraction clear). __builtin_nan gives a quiet NaN of that
+# encoding, but LLVM decides __builtin_issignaling with the rule of IEEE
+# 754-2008, also upstream for this encoding.
+classify

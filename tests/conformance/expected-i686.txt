@@ -1,0 +1,34 @@
+# Programs of the LLVM test-suite (SingleSource) that do not give the
+# reference output on i686, with the cause. No entry is a defect of the
+# toolchain.
+
+# Floating-point arithmetic of the 80387 coprocessor (the target has no
+# SSE): intermediate results have more precision than float or double, and a
+# signalling NaN in a register becomes a quiet NaN.
+linpack-pc
+GCC-C-execute-ieee-20030331-1
+GCC-C-execute-ieee-pr67218
+classify
+Vector-constpool
+Vector-sumarray
+
+# Rules of the Microsoft ABI that differ from the ABI of the reference
+# output: a bit-field with an enumeration type has a sign; an empty
+# structure has a size that is not 0; no object is made for a catch
+# parameter without a name; a dynamic exception specification is not
+# enforced.
+GCC-C-execute-20000914-1
+GCC-C-execute-20030714-1
+2006-01-23-UnionInit
+Regression-C++-ctor_dtor_count-2
+Regression-C++-exception_spec_test
+
+# The test expects the structure sizes of a 64-bit target.
+ms_struct-bitfield-1
+
+# Inline assembly that loads the register which the compiler uses as the
+# base pointer of the function (ESI) in a function with a dynamic stack
+# allocation and a realigned stack. The programs pass without those
+# assembly statements.
+x86-dyn_stack_alloc_realign
+x86-dyn_stack_alloc_realign2

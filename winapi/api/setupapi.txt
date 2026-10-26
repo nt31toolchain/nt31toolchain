@@ -1,0 +1,13 @@
+# Device installation functions (setupapi.dll of Windows NT 4.0 and later)
+# for ported programs; see gen_shims.py for the format and
+# include/setupapi.h.
+#
+# dll | return type | name | parameters | fallback
+
+setupapi | HDEVINFO | SetupDiGetClassDevsW | const GUID *class_guid, LPCWSTR enumerator, HWND parent, DWORD flags | error(ERROR_CALL_NOT_IMPLEMENTED); INVALID_HANDLE_VALUE
+setupapi | BOOL | SetupDiEnumDeviceInfo | HDEVINFO set, DWORD index, PSP_DEVINFO_DATA data | error(ERROR_NO_MORE_ITEMS); FALSE
+setupapi | BOOL | SetupDiGetDeviceRegistryPropertyW | HDEVINFO set, PSP_DEVINFO_DATA data, DWORD property, PDWORD type, PBYTE buffer, DWORD size, PDWORD required | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+setupapi | BOOL | SetupDiDestroyDeviceInfoList | HDEVINFO set | FALSE
+setupapi | HDEVINFO | SetupDiGetClassDevsA | const GUID *class_guid, LPCSTR enumerator, HWND parent, DWORD flags | error(ERROR_CALL_NOT_IMPLEMENTED); INVALID_HANDLE_VALUE
+setupapi | BOOL | SetupDiGetDeviceInstanceIdA | HDEVINFO set, PSP_DEVINFO_DATA data, PSTR id, DWORD size, PDWORD required | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+setupapi | BOOL | SetupDiGetDeviceInstanceIdW | HDEVINFO set, PSP_DEVINFO_DATA data, PWSTR id, DWORD size, PDWORD required | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE

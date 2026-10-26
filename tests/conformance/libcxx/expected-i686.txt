@@ -1,0 +1,9 @@
+# libc++ tests that fail on i686 for a known cause that is not a defect of
+# the toolchain (see report.py).
+
+# fwrite of the C runtime of 1993 does not set errno for a stream that is
+# open only for reading; std::print reports another error text.
+std/input.output/iostream.format/print.fun/print.file.pass.cpp
+std/input.output/iostream.format/print.fun/println.file.pass.cpp
+std/input.output/iostream.format/print.fun/vprint_nonunicode.file.pass.cpp
+std/input.output/iostream.format/print.fun/vprint_unicode.file.pass.cpp
