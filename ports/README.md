@@ -33,6 +33,18 @@ other programs.
 
 Each directory has a `README.md` with the details and the limits.
 
+## Windows NT 3.1 and FAT
+
+Windows NT 3.1 takes only 8.3 names on a FAT drive (Windows NT 3.5 and
+later have long names also there). Install the ports, and put the home
+directory and `TEMP`/`TMP`, on an NTFS or HPFS drive. On FAT:
+
+- Old Moon cannot make its profile; it shows a message and ends.
+- Python cannot make temporary files (`tempfile`, `python -m venv`,
+  `pip`).
+- NSIS installers must not install files with long names there (see
+  `apps/nsis/README.md`).
+
 ## Build
 
 The ports are a CMake project for an installed toolchain (with the imported
@@ -48,7 +60,7 @@ cmake --build build-ports
 | Option | Meaning |
 | --- | --- |
 | `NT31_SDK` | The directory of the toolchain. |
-| `NT31_TARGET` | `i686`, `mipsel` or `powerpcle`. On `powerpcle` all ports but Pale Moon build (see its README); the installers, 7-Zip, curl, CPython with `ctypes`, Vim and gVim, OpenSSH (`ssh`, `scp`, `sshd`) and the NSIS plug-in test ran on Windows NT 3.51 for PowerPC. |
+| `NT31_TARGET` | `i686`, `mipsel` or `powerpcle`. On `powerpcle` every port builds; the installers, 7-Zip, curl, CPython with `ctypes`, Vim and gVim, OpenSSH (`ssh`, `scp`, `sshd`) and the NSIS plug-in test ran on Windows NT 3.51 for PowerPC. The Pale Moon browser started there and loaded a page (see its README). |
 | `NT31_PORTS` | The ports to build. What a port needs is added. The default is all ports but `nsis` and `palemoon`; the applications add `nsis` for their installers. |
 | `CMAKE_C_COMPILER_LAUNCHER` | The usual CMake variable (or environment variable) for ccache: all ports then compile through it. |
 
