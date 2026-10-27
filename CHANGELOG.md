@@ -1,9 +1,15 @@
-# Changes
+# Changelog
 
-## Unreleased
+All notable changes to this project are in this file. The format is that
+of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
+project follows [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
 
 - clang and lld (LLVM 19) build programs for Windows NT 3.1 and 3.51 on
-  three processors: Intel 386 and later, MIPS R4000 and PowerPC (Windows
+  three processors: Intel 486 and later, MIPS R4000 and PowerPC (Windows
   NT 3.51), with the Microsoft Windows NT 3.1 SDK of 1993.
 - C17 and C++ up to C++23 with libc++, C++ exceptions, RTTI, threads,
   structured exception handling, resources and debug information for the
@@ -11,8 +17,8 @@
 - C++ objects and libraries of Visual C++ 4.x can be linked with the code
   of the toolchain on all three processors; exceptions pass between both.
 - `nt31-sdk-import` takes the Windows NT 3.1 SDK, the Win32 SDK for
-  Windows NT 3.51 and Visual C++ 4.0 RISC Edition for PowerPC, from a
-  directory, a CD-ROM image or archive.org.
+  Windows NT 3.51 and Visual C++ 4.0 RISC Edition for PowerPC from a
+  directory or a CD-ROM image, and the SDKs also from archive.org.
 - Functions of later Windows versions for programs on Windows NT 3.x
   (`winapi/`), and the parts of the C runtime that the runtime of 1993
   does not have.
@@ -24,5 +30,4 @@
 - Ports with installers for the target systems: OpenSSL, curl, CPython,
   OpenSSH (client and server), SQLite, SDL 3, 7-Zip with its File Manager,
   Vim and gVim, the Windows File Manager, a VNC server, NSIS, LEGO Island
-  (isle-portable) and the Pale Moon browser ("Old Moon"; not for
-  PowerPC).
+  (isle-portable) and the Pale Moon browser ("Old Moon"; not for PowerPC).

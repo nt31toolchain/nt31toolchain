@@ -42,7 +42,8 @@ Without a launcher for a target, its tests are built and not run.
 Wine does not behave as Windows NT 3.x in all cases. `sigsegv` with the DLL
 C runtime fails under Wine and passes on Windows NT 3.51; other defects are
 visible only on the real system (see `docs/internals.md`, "Known
-limits"). Run the tests on Windows NT 3.51 before a release.
+limits"). [CONTRIBUTING.md](../CONTRIBUTING.md#tests) gives the system
+for each target before a release.
 
 The tests are a normal CMake project for the installed SDK, and can be
 built alone:
