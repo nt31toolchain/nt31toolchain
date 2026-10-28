@@ -1,7 +1,7 @@
 #ifndef NT31_WINAPI_MMREG_H
 #define NT31_WINAPI_MMREG_H
 /* Header of later SDK versions: wave format structures after
-   <mmsystem.h> of the SDK. */
+   <mmsystem.h> (WAVEFORMATEX is there, as in later SDK versions). */
 #include <windows.h>
 #include <mmsystem.h>
 #include <guiddef.h>

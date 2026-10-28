@@ -47,7 +47,6 @@ NT31_CRT_WEAK void *__cdecl __RTtypeid(void *ptr) {
 /* Address of the base class subobject that `bcd` describes. */
 static void *adjust_to_base(void *completeBase, NT31BaseClassDescriptor *bcd) {
     if (bcd->pdisp == -1) {
-        /* Not reached via a virtual base: mdisp alone locates it. */
         return (char *)completeBase + bcd->mdisp;
     } else {
         /* Reached via a virtual base: completeBase+pdisp holds a

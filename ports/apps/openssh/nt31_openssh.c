@@ -1,7 +1,7 @@
 /*
- * Implementations for the port header nt31_openssh.h: what the Windows
- * layer of OpenSSH uses of later Windows versions and has no equivalent
- * for in the compatibility layer of the toolchain.
+ * The functions of this port that the changed places of the Windows layer
+ * of OpenSSH call (see nt31_openssh.h), and the telemetry functions, which
+ * do nothing here.
  */
 
 #include <windows.h>
@@ -116,11 +116,10 @@ BOOL WINAPI AttachConsole(DWORD process)
 /* --- job objects --- */
 
 /*
- * Windows NT 3.x has no job objects. OpenSSH puts the command of a session
- * into a job so that all its processes end with the session. Here each
- * process of sshd-session keeps a list of the processes that it started
- * (nt31_job_add, called in spawn_child_internal) and ends them, with all
- * processes that they started, when it ends (nt31_end_jobs).
+ * Before Windows 2000 a job is a list of the Windows API layer: the system
+ * does not end its processes ("kill on job close") when sshd-session ends.
+ * do_exec_windows gives the jobs to nt31_session_job; cleanup_exit, which
+ * skips the exit functions, calls nt31_end_session_jobs.
  */
 
 #define MAX_JOB_PROCESSES 32

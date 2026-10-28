@@ -1,12 +1,8 @@
 /*
- * Port header of OpenSSH (PowerShell/openssh-portable) for Windows NT 3.x:
- * included ahead of every source file (-include). It declares what the
- * Windows layer of that project expects from Windows 7 and the Universal C
- * runtime and what the NT 3.1 SDK and its C runtime of 1993 do not have.
- * The implementations are in nt31_openssh.c. The declarations that need
- * <windows.h> are in nt31_openssh_win.h, which the wrapper include/windows.h
- * adds to that header.
- *
+ * Port header of OpenSSH for Windows NT 3.x, included before each source file
+ * (-include): what the Windows layer of OpenSSH expects from Windows 7 and the
+ * Universal C runtime, and the NT 3.1 SDK of 1993 does not have. Functions of
+ * later systems come from winapi/ and runtime/; nt31_openssh.c has the rest.
  */
 #ifndef NT31_OPENSSH_H
 #define NT31_OPENSSH_H

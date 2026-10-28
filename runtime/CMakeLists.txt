@@ -3,8 +3,9 @@
 #   nt31_crt[_dll].lib      the C level: start-up and exception support, the
 #                           functions that the C runtime of 1993 does not
 #                           have, the math functions from OpenLibm
-#   nt31_runtime[_dll].lib  the same and the C++ level: exceptions, RTTI,
-#                           operator new, the support functions of libc++
+#   nt31_runtime[_dll].lib  the C++ level: exceptions, RTTI, operator new,
+#                           the support functions of libc++; always linked
+#                           together with nt31_crt[_dll].lib (nt31_sdk.h)
 # The top-level build configures this project once for each combination
 # (cmake/Runtime.cmake); it is not for direct use.
 #
@@ -140,16 +141,10 @@ set_source_files_properties(${S}/nt31_exception_ptr.cpp
 set_source_files_properties(${S}/nt31_rtti_throw.cpp PROPERTIES COMPILE_OPTIONS
   "${crt_options};-std=c++20;-D_LIBCPP_NO_VCRUNTIME;--include=${CMAKE_CURRENT_SOURCE_DIR}/include/nt31_runtime.h;-nostdinc++;-I${NT31_LIBCXX_INCLUDE};${sdk_includes}")
 
-# OpenLibm: the C99 math functions that the C runtime of 1993 does not have
-# (rint, lrint, round, trunc, fma, log1p, expm1, log2, exp2, cbrt, the
-# inverse hyperbolic functions, erf, ilogb, fmin, fmax, fdim, remainder,
-# lgamma, tgamma, and their float variants), and atan2 and hypot, which in
-# the runtime have not the special values of C99 (zeros, infinities; see
-# nt31_runtime.h), and pow for subnormal results (below). The functions that
-# the runtime has (sin, exp, pow, sqrt, floor, ...) stay with the runtime;
-# nt31_math.c gives them their C99 names. long double has the format of double here:
-# the long double files of OpenLibm are not used, and each function gets its
-# long double name as a second name (nt31_openlibm_config.h).
+# OpenLibm: the C99 math functions that the runtime of 1993 does not have,
+# and atan2, hypot and pow, whose results differ from C99 for special values.
+# long double is double: each function gets its long double name as an
+# alias (nt31_openlibm_config.h).
 set(openlibm_double
   s_round s_trunc s_fma s_log1p s_expm1 e_log2 s_exp2 s_cbrt s_asinh e_acosh e_atanh s_erf
   s_rint s_nearbyint s_lrint s_llrint s_lround s_llround s_ilogb s_fmin s_fmax s_fdim

@@ -1,7 +1,8 @@
 /*
  * Implementations for the port header nt31_python.h: what only CPython
- * needs on Windows NT 3.x. The functions of later Windows versions and C
- * runtimes are in the run-time library and in winapi/ of the toolchain.
+ * needs on Windows NT 3.x (its application data directories). The
+ * functions of later Windows versions and C runtimes are in the run-time
+ * library and in winapi/ of the toolchain.
  */
 
 #include "nt31_python.h"
@@ -85,12 +86,10 @@ BOOL WINAPI nt31_python_CreateProcessW(LPCWSTR application, LPWSTR commandLine,
 /* --- functions of later Windows versions for ctypes callers --- */
 
 /*
- * The application data directories of later Windows versions; Windows NT
- * 3.x has none. The directories of the user are below the home directory,
- * %HOMEDRIVE%%HOMEPATH%, which the logon process sets from the user
- * account (the home directory of NetUserGetInfo, or the default of the
- * system). The directory for all users is below the directory of
- * python.exe: it holds the configuration of this installation.
+ * SHGetFolderPathW for ctypes: Windows NT 3.x has no application data
+ * directories, and pip keeps its configuration and caches in them. The ones
+ * of the user are below %HOMEDRIVE%%HOMEPATH% (set at logon from the user
+ * account); the one for all users is below python.exe.
  */
 static LONG WINAPI shim_SHGetFolderPathW(HWND owner, int folder, HANDLE token,
                                          DWORD flags, LPWSTR path)

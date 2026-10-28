@@ -1,5 +1,6 @@
 // <filesystem> and <fstream>. Works in the current directory, which must be
-// writable.
+// writable. Names are compared without letter case: the FAT file system of
+// Windows NT 3.1 keeps them in capital letters.
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>

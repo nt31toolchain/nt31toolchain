@@ -9,9 +9,8 @@
  *
  * The service has the name "sshd", starts with the system and runs with
  * the system account. With a path, start, stop and remove do nothing if
- * the service is that of another installation (another program path). Exit status: 0 for success, 1 for an error (with a
- * message), 2 for a wrong command line.
- *
+ * the service is that of another installation. Exit status: 0 for
+ * success, 1 for an error, 2 for a wrong command line.
  */
 #include <windows.h>
 #include <stdio.h>

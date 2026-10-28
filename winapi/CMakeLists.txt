@@ -1,15 +1,8 @@
 # The library with the functions of Windows 95 and later systems for
-# programs on Windows NT 3.x (see README.md in this directory):
-#   api/*.txt   one line for each function that is looked up in the system at
-#               run time, with a fallback; gen_shims.py makes the code
-#   src/        replacements with own code
-#   include/    the headers
-# A project for the finished SDK; the top-level build configures it for
-# each target (NT31_BUILD_WINAPI) and installs the result into the SDK:
-#   lib/nt31/<triple>/nt31_winapi.lib and, in the directory winapi beside it,
-#   import libraries without imports (shlwapi.lib, userenv.lib, imm32.lib,
-#   bcrypt.lib, crypt32.lib, setupapi.lib, cfgmgr32.lib)
-#   include/nt31/winapi (the headers and the generated declarations)
+# programs on Windows NT 3.x (see README.md). A project for the finished
+# SDK: the top-level build configures it for each target
+# (NT31_BUILD_WINAPI) and installs nt31_winapi.lib, import libraries
+# without imports and the headers into the SDK.
 cmake_minimum_required(VERSION 3.20)
 project(nt31-winapi C CXX)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
