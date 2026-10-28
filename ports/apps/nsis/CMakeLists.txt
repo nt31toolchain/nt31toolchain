@@ -1,17 +1,8 @@
-# The parts of NSIS (https://nsis.sourceforge.io) that run on the target
-# system, for one target: the installer stubs, the plug-ins nsDialogs,
-# nsExec and System, the plug-in ProgMan of this port, and the programs with
-# the dialogs of the user interfaces. port.cmake builds the compiler
-# makensis for the build host and puts all parts together; see README.md.
-#
-# The submodule src has these changes: the targets mips-unicode and
-# ppc-unicode in makensis; the section of the variables for clang in the
-# stub; on MIPS and PowerPC the system corrects accesses that are not
-# aligned; System::Call for MIPS and PowerPC in C, without callbacks.
-#
-# Variables: NSIS_SOURCE (the NSIS source), NSIS_CONFIG (the directory with
-# nsis-sconf.h and nsis-version.h, which the build of makensis makes),
-# NSIS_ROOT (the NSIS directory to install into).
+# The parts of NSIS that run on the target system: the installer stubs, the
+# plug-ins and the dialogs. port.cmake builds makensis for the build host;
+# see README.md.
+# Variables: NSIS_SOURCE, NSIS_CONFIG (nsis-sconf.h and nsis-version.h of
+# the makensis build), NSIS_ROOT (the directory to install into).
 cmake_minimum_required(VERSION 3.20)
 project(nt31-nsis C ASM RC)
 include(NT31WinAPI)

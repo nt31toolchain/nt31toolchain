@@ -1,7 +1,8 @@
 /*
  * Implementations for the port header nt31_python.h: what only CPython
- * needs on Windows NT 3.x. The functions of later Windows versions and C
- * runtimes are in the run-time library and in winapi/ of the toolchain.
+ * needs on Windows NT 3.x (its application data directories). The
+ * functions of later Windows versions and C runtimes are in the run-time
+ * library and in winapi/ of the toolchain.
  *
  */
 
@@ -87,7 +88,10 @@ BOOL WINAPI nt31_python_CreateProcessW(LPCWSTR application, LPWSTR commandLine,
 
 /*
  * The application data directories of later Windows versions; Windows NT
- * 3.x has none. The directories of the user are below the home directory,
+ * 3.x has none, and the Windows API layer gives the home directory for
+ * each of them. pip and other packages keep configuration and caches
+ * there, so this port gives each one its own directory, for callers by
+ * name (ctypes). The directories of the user are below the home directory,
  * %HOMEDRIVE%%HOMEPATH%, which the logon process sets from the user
  * account (the home directory of NetUserGetInfo, or the default of the
  * system). The directory for all users is below the directory of

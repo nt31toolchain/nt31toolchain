@@ -1,23 +1,15 @@
 /*
  * ssh-shellhost.exe for Windows NT 3.x: the pseudo terminal of sshd.
  *
- * The program of OpenSSH (contrib/win32/win32compat/shell-host.c) gets the
- * changes of a console from window events, which this system does not
- * have. This program reads the console again and again instead:
+ * The program of OpenSSH gets the changes of a console from window events,
+ * which Windows NT 3.x does not have; this one reads the console again and
+ * again.
  *
  *   ssh-shellhost.exe ---pty <command line>
- *       standard input:  keys of the client, as a terminal sends them
+ *       standard input:  keys of the client
  *       standard output: the console window as terminal sequences (UTF-8)
- *       standard error:  control channel of sshd (window size of the client)
+ *       standard error:  control channel of sshd (window size)
  *   ssh-shellhost.exe -c "<command line>"
- *       runs the command line with the standard handles of this program
- *
- * The command runs in the console of this program (sshd starts it with a
- * hidden one). The console has a screen buffer of BUFFER_ROWS rows, as a
- * command prompt window with a scroll bar. The client shows the window of
- * that buffer; each row that leaves the window at the top goes into the
- * scroll-back store of the client terminal.
- *
  */
 
 #include <windows.h>

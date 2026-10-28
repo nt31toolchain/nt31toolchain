@@ -3,9 +3,9 @@
  * included ahead of every source file (-include). It declares what the
  * Windows layer of that project expects from Windows 7 and the Universal C
  * runtime and what the NT 3.1 SDK and its C runtime of 1993 do not have.
- * The implementations are in nt31_openssh.c. The declarations that need
- * <windows.h> are in nt31_openssh_win.h, which the wrapper include/windows.h
- * adds to that header.
+ * The functions of later Windows versions and C runtimes come from the
+ * toolchain (winapi/, runtime/); nt31_openssh.c has only what is specific
+ * to this port.
  *
  */
 #ifndef NT31_OPENSSH_H

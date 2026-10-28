@@ -1,68 +1,10 @@
 #!/usr/bin/env python3
-"""Generates corrected copies of SDK headers into an overlay directory.
+"""Writes corrected copies of SDK headers into an overlay directory.
 
 Usage: overlay.py <mstools/h> <output directory>
 
-The SDK itself stays unmodified. The overlay directory must come before
-the SDK directory in the include search order.
-
-winnt.h: the SDK compiler had no 64-bit integer type, so LONGLONG and
-DWORDLONG are `double` (a placeholder with the right size and alignment).
-Code written for later SDKs does integer arithmetic on
-LARGE_INTEGER::QuadPart and uses the named member `u`. The overlay uses
-`long long` / `unsigned long long` (same size and alignment, so the binary
-layout does not change) and adds `u` next to the anonymous struct.
-
-winnt.h also: the import descriptor and the import thunk get the member
-types and names of later SDK versions (relative addresses as numbers,
-OriginalFirstThunk).
-
-winuser.h: the SDK gives the numbers of the standard icons and cursors
-(IDI_APPLICATION, IDC_ARROW, ...) as MAKEINTRESOURCE casts for the resource
-compiler too. A resource statement needs the plain number, as in later
-SDKs; the SDK resource compiler ignored the C text of a header.
-
-winbase.h: SYSTEM_INFO gets the member names of later SDK versions
-(wProcessorArchitecture, wProcessorLevel, wProcessorRevision) for the same
-bytes. Windows NT 3.51 fills them; for Windows NT 3.1 the run-time library
-does (GetSystemInfo in its winbase.h).
-
-C runtime headers: the SDK gives the non-ANSI function names (write,
-strdup, stricmp, ...) as macros (`#define write _write`), and only in C.
-A macro also renames unrelated identifiers, for example a structure
-member or a token that a program pastes into another name, and C++ gets
-no name at all. The overlay declares each such name as a function that
-refers to the symbol of the underscore function (NT31_OLDNAME). Names of
-constants, variables and structures stay macros. hypot is declared
-without the symbol of _hypot: the run-time library gives it its own
-function (with the special values of C99).
-
-wcsftime: the runtime of 1993 takes a narrow format. The overlay declares
-the function of the run-time library with the wide format of C95.
-
-assert: the SDK declares _assert with pointers to void, to which C++ does
-not convert a string literal. The overlay declares pointers to const void.
-
-tmpfile, tmpnam: the runtime of 1993 makes the names in the root
-directory of the current drive. The overlay declares the functions of the
-run-time library, which use the directory for temporary files, and gives
-L_tmpnam the length of a path.
-
-wingdi.h: DEVMODE gets the display members of later SDK versions
-(dmPosition, dmDisplayOrientation, dmDisplayFixedOutput) in a union with
-the printer members of the same bytes, as later SDK versions have them.
-
-PowerPC: the SDK of 1993 has no declarations for Windows NT on PowerPC.
-The overlay adds them: CONTEXT and STACK_FRAME_HEADER of winnt.h, the jump
-buffer of setjmp.h (the register layouts of the system). The
-declarations for MIPS that apply to PowerPC as well (UNALIGNED, the
-structured exception handling of excpt.h, the floating-point control word
-of float.h) also apply to _PPC_.
-
-Pointers to const: some prototypes of the SDK take a pointer to data that
-the function only reads without const (WriteProcessMemory,
-WNetAddConnection2). C++ does not convert a pointer to const data to them;
-the overlay gives these parameters the types of later SDK versions.
+The SDK stays unchanged; the overlay directory comes before it in the
+include search order. Each fix_* function corrects one header.
 """
 import os
 import re
@@ -199,6 +141,8 @@ def fix_oldnames(text):
 
 
 def fix_winnt(text):
+    """LONGLONG as long long (the SDK compiler had no 64-bit integer) and
+    LARGE_INTEGER::u."""
     text, n1 = re.subn(r"typedef double LONGLONG;", "typedef long long LONGLONG;", text)
     text, n2 = re.subn(r"typedef double DWORDLONG;",
                        "typedef unsigned long long DWORDLONG;", text)
@@ -256,6 +200,7 @@ def fix_import_tables(text):
 
 
 def fix_winuser(text):
+    """Plain numbers for the standard icons and cursors in resource scripts."""
     pattern = re.compile(r"^#define (ID[IC]_\w+)(\s+)MAKEINTRESOURCE\((\d+)\)(.*)$", re.M)
     text, count = pattern.subn(
         lambda m: "#ifdef RC_INVOKED\n#define %s%s%s\n#else\n%s\n#endif"
@@ -267,6 +212,7 @@ def fix_winuser(text):
 
 
 def fix_winbase(text):
+    """SYSTEM_INFO with the member names of later SDK versions."""
     old = re.compile(r"typedef struct _SYSTEM_INFO \{\s*DWORD dwOemId;(.*?)DWORD dwReserved;\s*\} SYSTEM_INFO",
                      re.S)
     text, count = old.subn(

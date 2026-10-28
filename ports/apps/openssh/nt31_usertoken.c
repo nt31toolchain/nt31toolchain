@@ -1,19 +1,8 @@
 /*
- * User logon for the OpenSSH server on Windows NT 3.x. This file replaces
- * contrib/win32/win32compat/win32_usertoken_utils.c, which uses logon
- * without a password (S4U), virtual accounts and user profiles of later
- * Windows versions.
- *
- * What the server can do here:
- * - A session for the user that runs sshd, with every authentication
- *   method: the session gets the token of the sshd process.
- * - A session for another user with password authentication: LogonUser
- *   (Windows NT 3.51 and later) gives the token. The caller needs the
- *   privilege "Act as part of the operating system", which a service of
- *   the LocalSystem account has.
- * - A session for another local user with public key authentication, if
- *   sshd is a service of the LocalSystem account: see nt31_createtoken.c.
- *
+ * User logon for the OpenSSH server on Windows NT 3.x, in place of
+ * win32_usertoken_utils.c (S4U logon, virtual accounts and profiles of later
+ * systems). Another user needs password authentication (LogonUser), or a
+ * server that runs as LocalSystem (nt31_createtoken.c).
  */
 
 #include <windows.h>

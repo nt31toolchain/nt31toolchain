@@ -364,7 +364,7 @@ unsigned __int64 _wcstoui64(const wchar_t *text, wchar_t **end, int base);
 #define _CALL_REPORTFAULT 0x2
 #define _set_abort_behavior(flags, mask) 0u
 /* The runtime of 1993 has no parameter checks and thus no handler for
-   them, and no recovery from a stack overflow. */
+   them. */
 typedef void (*_invalid_parameter_handler)(const wchar_t *, const wchar_t *, const wchar_t *, unsigned int,
                                            uintptr_t);
 #define _set_invalid_parameter_handler(handler) ((void)(handler), (_invalid_parameter_handler)0)

@@ -8,7 +8,7 @@
 # each target (NT31_BUILD_WINAPI) and installs the result into the SDK:
 #   lib/nt31/<triple>/nt31_winapi.lib and, in the directory winapi beside it,
 #   import libraries without imports (shlwapi.lib, userenv.lib, imm32.lib,
-#   bcrypt.lib, crypt32.lib, setupapi.lib, cfgmgr32.lib)
+#   bcrypt.lib, crypt32.lib, setupapi.lib, cfgmgr32.lib, iphlpapi.lib)
 #   include/nt31/winapi (the headers and the generated declarations)
 cmake_minimum_required(VERSION 3.20)
 project(nt31-winapi C CXX)

@@ -114,7 +114,7 @@ typedef struct NT31FuncInfo {
     NT31TryBlockMapEntry *pTryBlockMap;
     uint32_t IPMapEntries; /* always 0 on x86 */
     void *pIPToStateMap; /* always null on x86 */
-    int32_t *pESTypeList; /* always null -- no dynamic exception specs emitted */
+    int32_t *pESTypeList; /* clang emits no exception specifications */
     int32_t EHFlags; /* bit0 sync-only (always set), bit2 noexcept */
 } NT31FuncInfo;
 
