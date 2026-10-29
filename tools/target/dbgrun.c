@@ -8,7 +8,14 @@
    The exit code is that of the program.
    With the environment variable DBGRUN_SNAPSHOT=<seconds> it also prints,
    once, the position and stack of each thread of a program that still
-   runs after that time (to find where a program waits). */
+   runs after that time (to find where a program waits).
+   On x86, DBGRUN_WATCH=<hex address> stops at each write to the 4 bytes
+   at that address (a debug register of the main thread) and prints the
+   new value, the position and the stack (to find what overwrites data).
+   DBGRUN_FIRST=<hex code> also reports each first-chance exception with
+   that code (to find an exception that a handler catches and replaces).
+   DBGRUN_DLLS=1 also prints each DLL when it is loaded and the exit code of
+   the program (to find the DLL whose initialization fails, 0xc0000142). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -134,6 +141,30 @@ static void skip_breakpoint(HANDLE thread)
 #endif
 }
 
+#if defined(_M_IX86)
+static DWORD watch_address;
+
+static void set_watch(HANDLE thread)
+{
+    CONTEXT context;
+    memset(&context, 0, sizeof(context));
+    context.ContextFlags = CONTEXT_DEBUG_REGISTERS;
+    context.Dr0 = watch_address;
+    context.Dr7 = 0x000D0001; /* L0, write, 4 bytes */
+    if (!SetThreadContext(thread, &context))
+        printf("##WATCH not set: error %lu\n", GetLastError());
+}
+
+static void report_watch(HANDLE process, HANDLE thread)
+{
+    DWORD value = 0, got;
+    ReadProcessMemory(process, (LPCVOID)watch_address, &value, sizeof(value), &got);
+    printf("\n##WATCH %08lx = %08lx\n", watch_address, value);
+    print_stack(process, thread, 1);
+    fflush(stdout);
+}
+#endif
+
 int main(void)
 {
     STARTUPINFOA startup;
@@ -144,7 +175,14 @@ int main(void)
     int thread_count = 0, i, reported = 0, seen_loader_breakpoint = 0;
     char *command = GetCommandLineA();
     const char *snapshot_after = getenv("DBGRUN_SNAPSHOT");
+    const char *first = getenv("DBGRUN_FIRST");
+    const char *dlls = getenv("DBGRUN_DLLS");
+    DWORD first_code = first ? strtoul(first, NULL, 16) : 0;
     DWORD snapshot_time = snapshot_after ? GetTickCount() + 1000 * strtoul(snapshot_after, NULL, 10) : 0;
+#if defined(_M_IX86)
+    const char *watch = getenv("DBGRUN_WATCH");
+    watch_address = watch ? strtoul(watch, NULL, 16) : 0;
+#endif
 
     if (*command == '"') {
         command = strchr(command + 1, '"');
@@ -194,6 +232,10 @@ int main(void)
             break;
         case LOAD_DLL_DEBUG_EVENT:
             add_module(process.hProcess, (DWORD)event.u.LoadDll.lpBaseOfDll);
+            if (dlls) {
+                printf("##DLL %08lx %s\n", (DWORD)event.u.LoadDll.lpBaseOfDll, modules[module_count - 1].name);
+                fflush(stdout);
+            }
             break;
         case EXCEPTION_DEBUG_EVENT:
             if (event.u.Exception.ExceptionRecord.ExceptionCode == EXCEPTION_BREAKPOINT &&
@@ -201,9 +243,30 @@ int main(void)
                 /* The breakpoint of the loader at the start of the process. */
                 seen_loader_breakpoint = 1;
                 skip_breakpoint(threads[0]);
+#if defined(_M_IX86)
+                if (watch_address)
+                    set_watch(threads[0]);
+#endif
                 break;
             }
+#if defined(_M_IX86)
+            if (watch_address && event.u.Exception.ExceptionRecord.ExceptionCode == EXCEPTION_SINGLE_STEP) {
+                for (i = 0; i < thread_count; ++i)
+                    if (thread_ids[i] == event.dwThreadId)
+                        report_watch(process.hProcess, threads[i]);
+                break;
+            }
+#endif
             status = DBG_EXCEPTION_NOT_HANDLED;
+            if (first && event.u.Exception.dwFirstChance &&
+                event.u.Exception.ExceptionRecord.ExceptionCode == first_code) {
+                for (i = 0; i < thread_count; ++i)
+                    if (thread_ids[i] == event.dwThreadId) {
+                        printf("##FIRST CHANCE, thread %lu\n", event.dwThreadId);
+                        report(process.hProcess, threads[i], &event.u.Exception.ExceptionRecord);
+                        fflush(stdout);
+                    }
+            }
             if (!event.u.Exception.dwFirstChance && !reported) {
                 HANDLE thread = NULL;
                 for (i = 0; i < thread_count; ++i)
@@ -218,6 +281,8 @@ int main(void)
         case EXIT_PROCESS_DEBUG_EVENT:
             if (event.dwProcessId == main_process) {
                 code = event.u.ExitProcess.dwExitCode;
+                if (dlls)
+                    printf("##EXIT %08lx\n", code);
                 ContinueDebugEvent(event.dwProcessId, event.dwThreadId, DBG_CONTINUE);
                 return (int)code;
             }
