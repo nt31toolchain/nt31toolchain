@@ -156,7 +156,10 @@ For `mipsel-windows-msvc`:
   calls of its own, because the probe call in the prologue overwrites it).
 - A function table entry (`.pdata`) for each function, sorted by the
   linker, and a prologue that the unwinder of the system can read.
-  Windows NT for MIPS needs this for each stack walk.
+  Windows NT for MIPS needs this for each stack walk. A register move in
+  the prologue is `or rd, rs, zero` (Microsoft: `or rd, zero, rs`); the
+  unwinder of Windows NT 3.51 reads both (`tests/alloca.c` unwinds through
+  `move $fp, $sp`).
 - Code for the R4000 as the default: processor `mips32` without the
   conditional moves of MIPS IV. The default of LLVM (`mips32r2`) has
   instructions that the R4000 does not have. `-march` or `-mcpu` changes
@@ -173,10 +176,17 @@ For `mipsel-windows-msvc`:
 
 For all targets:
 
+- The attributes of the Microsoft C++ ABI (`__declspec(empty_bases)`,
+  `novtable`, `layout_version`, `[[msvc::no_unique_address]]`); upstream
+  clang has them only for x86 and ARM.
 - `lld-link /debugtype:coff`: the COFF symbol table and line numbers that
   the debuggers of Windows NT 3.x read.
-- `lld-link` aligns the export tables (the loader of Windows NT for MIPS
-  reads them with instructions for aligned data).
+- `lld-link` aligns the export tables on MIPS and PowerPC (the loaders
+  read them with instructions for aligned data).
+- `lld-link` gives images for Intel 386, MIPS and PowerPC the subsystem
+  and OS version 3.10 if the command line does not give a version; other
+  machines keep 6.0. This default is not for upstream LLVM: it changes
+  all 32-bit x86 images.
 - `lld-link` finds a library or object file whose name differs only in
   letter case (on a host with case-sensitive file names), as the linker
   of Windows does.
@@ -232,7 +242,7 @@ little-endian):
   a function table entry for each function, CodeView output, and
   `llvm-dlltool -m ppc`, `llvm-rc` and `llvm-windres` for PowerPC.
 - `_PPC_=1` and `_M_PPC=601` are predefined; the default processor is
-  the 601. `long double` is `double`.
+  the 601. `long double` is `double`, and there is no `__ibm128`.
 - The Microsoft C++ ABI and C++ exception handling with funclets, with
   the tables of Visual C++ for RISC processors (see C++ exceptions).
 - The unwinder of the system reverses the prologue from the `r1` of the
