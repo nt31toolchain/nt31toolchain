@@ -349,6 +349,14 @@ EXCEPTION_DISPOSITION CXX_FRAME_HANDLER(EXCEPTION_RECORD *rec, void *establisher
 #endif
 }
 
+/* With LTO the bitcode names __CxxFrameHandler3, the personality of the
+   Microsoft ABI; the code names the handler above. Weak: a library that
+   has the name wins (Visual C++ 4.x for these processors has none). */
+__attribute__((weak)) EXCEPTION_DISPOSITION __CxxFrameHandler3(EXCEPTION_RECORD *rec, void *establisherFrame, CONTEXT *context,
+                                         NT31DispatcherContext *dispatcher) {
+    return CXX_FRAME_HANDLER(rec, establisherFrame, context, dispatcher);
+}
+
 #if defined(_M_PPC)
 EXCEPTION_DISPOSITION __nt31_CxxFuncletHandler(EXCEPTION_RECORD *rec, void *establisherFrame, CONTEXT *context,
                                                NT31DispatcherContext *dispatcher) {

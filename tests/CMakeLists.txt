@@ -93,6 +93,12 @@ foreach(name msabi_vtable msabi_layout cxx20 cxx23 hypot rtti rtti_vbase rtti_am
              eh_edge eh_uncaught iostream filesystem threads thread_local static_init operator_new operator_new_replace)
   nt31_test(${name} ${name}.cpp)
 endforeach()
+# C++ exceptions with LTO: the bitcode names the personality
+# __CxxFrameHandler3, also on the processors whose code names another
+# handler.
+if(NT31_HAVE_CXX_EXCEPTIONS)
+  nt31_test(eh_lto eh_basic.cpp LEVELS O2 OPTIONS -flto=thin)
+endif()
 
 # C++ exceptions between the code of clang and of Visual C++ 4.x: with the
 # object of vc4/eh_vc4_part.cpp that its compiler made for the processor.
