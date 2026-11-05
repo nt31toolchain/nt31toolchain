@@ -215,6 +215,14 @@ More of later systems and runtimes, in the run-time library:
   (`nt31_atomic.c`).
 - `_endthreadex`, and `thread_local` / `__declspec(thread)` in C
   programs.
+- `thread_local`, `__declspec(thread)` and the thread-safe start of
+  static variables in C++ functions use static thread-local storage.
+  Windows before Vista sets it up for a DLL only when a program imports
+  the DLL, not when `LoadLibrary` loads it: such a DLL then uses the
+  storage of another module or stops with an access violation. The linker
+  gives a warning for such a DLL. Compile a DLL that `LoadLibrary` loads
+  with `-fno-threadsafe-statics` (the static variables of functions are
+  then not safe for threads), and without `thread_local`.
 - `WSASocket` (as `socket`), and the IPv6 address types so that code
   compiles; the system has no IPv6.
 - `QueueUserAPC`, `OpenThread`, `CancelIo` and waitable timers
@@ -422,7 +430,7 @@ handler of the run-time library reads the tables of both compilers
 (`__CxxFrameHandler`, `__CxxFrameHandler3`). So C++ objects and
 libraries of Visual C++ 4.x can be linked into a program of the
 toolchain, and exceptions pass between the code of both compilers.
-Tested on all three processors (`tests/eh_vc4.cpp`).
+Tested on i386, MIPS and PowerPC (`tests/eh_vc4.cpp`).
 
 ### Programs without the C runtime
 

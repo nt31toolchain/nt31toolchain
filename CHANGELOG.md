@@ -16,6 +16,11 @@ project follows [Semantic Versioning](https://semver.org/).
   debuggers of the system.
 - C++ objects and libraries of Visual C++ 4.x can be linked with the code
   of the toolchain on all three processors; exceptions pass between both.
+- PowerPC: large programs with `-mcmodel=large`, whose data do not fit the
+  64 KB TOC, and branches of more than 32 MB.
+- The linker warns when a DLL for a Windows version before Vista has
+  static thread-local storage, which these versions set up only for a DLL
+  that a program imports.
 - `nt31-sdk-import` takes the Windows NT 3.1 SDK, the Win32 SDK for
   Windows NT 3.51 and Visual C++ 4.0 RISC Edition for PowerPC from a
   directory or a CD-ROM image, and the SDKs also from archive.org.

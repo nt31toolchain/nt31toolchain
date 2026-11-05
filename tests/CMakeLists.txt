@@ -149,6 +149,61 @@ if(CMAKE_SYSTEM_PROCESSOR STREQUAL "mips" OR CMAKE_SYSTEM_PROCESSOR STREQUAL "pp
   add_dependencies(unwind_walk_O2 ntdll_lib)
 endif()
 
+# The large code model (PowerPC only): a module whose own globals and
+# taken function addresses do not fit the 64 KB TOC. See the comment at
+# the top of large_code_model.c and large_code_model_gen.py.
+if(CMAKE_SYSTEM_PROCESSOR STREQUAL "ppc")
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(lcm_globals ${CMAKE_CURRENT_BINARY_DIR}/lcm_globals.c)
+  add_custom_command(OUTPUT ${lcm_globals}
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/large_code_model_gen.py ${lcm_globals}
+    DEPENDS large_code_model_gen.py
+    VERBATIM)
+  nt31_test(large_code_model large_code_model.c ${lcm_globals} OPTIONS -mcmodel=large)
+  # thread_local.cpp and static_init.cpp with the large code model: Windows
+  # TLS (_tls_index) has its own path past the small-model TOC.
+  nt31_test(thread_local_large thread_local.cpp OPTIONS -mcmodel=large)
+  nt31_test(static_init_large static_init.cpp OPTIONS -mcmodel=large)
+  # The reloc test with large code model DLLs: their REFHI/REFLO
+  # addresses need base relocations when the system moves a DLL.
+  foreach(number 1 2)
+    add_library(relocl${number} SHARED reloc_dll.c)
+    target_compile_options(relocl${number} PRIVATE -O2 -mcmodel=large)
+    target_compile_definitions(relocl${number} PRIVATE RELOC_DLL="RELOCL")
+    set_target_properties(relocl${number} PROPERTIES OUTPUT_NAME RELOCL${number} PREFIX "" SUFFIX .DLL
+                          LINK_DEPENDS "${NT31_SDK_LIBRARIES}")
+  endforeach()
+  nt31_test(reloc_large reloc.c LEVELS O2 OPTIONS -mcmodel=large)
+  target_compile_definitions(reloc_large_O2 PRIVATE RELOC_DLL="RELOCL")
+  add_dependencies(reloc_large_O2 relocl1 relocl2)
+
+  # The invoke mechanism of xptcall for PowerPC (xptcppc_nt.h of the
+  # palemoon port) without XPCOM. Needs the palemoon submodule.
+  set(xptc_ppc_dir ${CMAKE_CURRENT_SOURCE_DIR}/../ports/apps/palemoon/src/platform/xpcom/reflect/xptcall/md/win32)
+  if(EXISTS ${xptc_ppc_dir}/xptcinvoke_asm_ppc_nt.s)
+    nt31_test(xptc_ppc_invoke xptc_ppc_invoke.cpp
+              ${xptc_ppc_dir}/xptcinvoke_asm_ppc_nt.s
+              OPTIONS -I${xptc_ppc_dir})
+    nt31_test(xptc_ppc_stubs xptc_ppc_stubs.cpp
+              ${xptc_ppc_dir}/xptcstubs_asm_ppc_nt.s
+              OPTIONS -I${xptc_ppc_dir})
+  else()
+    message(STATUS "xptc_ppc_invoke/xptc_ppc_stubs tests skipped: palemoon submodule not initialized")
+  endif()
+endif()
+
+# ports/libs/libffi: a standalone check of ffi_call and ffi_closure, for
+# every target (i386, MIPS, PowerPC), independent of CPython or Pale
+# Moon, both of which use this port. Needs the libffi submodule
+# (docs/building.md does not init it; skip gracefully without it).
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../ports/libs/libffi/src/configure.ac)
+  add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../ports/libs/libffi libffi-build)
+  nt31_test(libffi libffi.c LIBRARIES ffi
+            OPTIONS -I${CMAKE_CURRENT_BINARY_DIR}/libffi-build/include -DFFI_STATIC_BUILD)
+else()
+  message(STATUS "libffi test skipped: ports/libs/libffi/src submodule not initialized")
+endif()
+
 # The tests of the libraries of the toolchain are in the directories of the
 # libraries. The Windows API layer is for the DLL C runtime.
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../runtime/tests runtime-tests)
