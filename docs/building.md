@@ -46,6 +46,7 @@ The steps of the build, each a target:
 | `header-map` | the list of the header names, for the header search without letter case |
 | `libs` | the optional libraries of `NT31_PACKAGE_LIBS`, built with the finished toolchain |
 | `api-coverage` | `docs/api-coverage.md` (with `NT31_WIN32JSON_DIR`) |
+| `conformance` | The conformance tests (`tests/conformance`, with the C torture tests of GCC) for each target in `conformance-<target>/stage`, ready for `runtests.exe` on a target system; not part of the default build, needs `third_party/llvm-test-suite` |
 | `examples`, `check` | with `NT31_BUILD_EXAMPLES` and `NT31_BUILD_TESTS` |
 | `package` | the installer for this host |
 | `package-windows` | the installer for a Windows host (with `NT31_HOST_WINDOWS`) |
@@ -65,6 +66,7 @@ The steps of the build, each a target:
 | `NT31_PACKAGE_LIBS` | `zlib;bzip2;xz;zstd;libpng;libjpeg;tcl;openssl;sqlite;libffi;sdl3` (`tcl` includes Tk) | Library ports that a package offers as optional parts. Empty: none. |
 | `NT31_HOST_WINDOWS` | `OFF` | Build the programs for a Windows host too. |
 | `NT31_WIN32JSON_DIR` | empty | A copy of <https://github.com/marlersoft/win32json>, for the target `api-coverage`. |
+| `NT31_TEST_SUITE_DIR` | `third_party/llvm-test-suite` | The LLVM test-suite, for the target `conformance`. |
 | `CMAKE_C_COMPILER_LAUNCHER` | empty | The usual CMake variable for ccache; the build of LLVM and of the libraries uses it. |
 | `NT31_TEST_LAUNCHER_<target>` | Wine for `i686` | The program that runs a test on a target system; see `tests/README.md`. |
 
