@@ -14,6 +14,11 @@
 # <program>.exe.test with its command and its check; conformance.py reads
 # them. See README.md.
 cmake_minimum_required(VERSION 3.20)
+# Before project(): it would make the default Debug, as for the Microsoft
+# compiler.
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "The build type")
+endif()
 project(nt31-conformance C CXX)
 include(CheckSymbolExists)
 
@@ -22,9 +27,6 @@ set(NT31_TEST_SUITE ${default_suite} CACHE PATH "The LLVM test-suite (with the d
 if(NOT EXISTS ${NT31_TEST_SUITE}/SingleSource/CMakeLists.txt)
   message(FATAL_ERROR "NT31_TEST_SUITE: ${NT31_TEST_SUITE} has no directory SingleSource. Run:\n"
     "  git submodule update --init --depth 1 third_party/llvm-test-suite")
-endif()
-if(NOT CMAKE_BUILD_TYPE)
-  set(CMAKE_BUILD_TYPE Release)
 endif()
 
 # The settings that the top-level file of the test-suite makes.

@@ -33,6 +33,9 @@ cmake --build build-conformance -- -k 0
 tests/conformance/conformance.py stage build-conformance stage
 ```
 
+In the build of the toolchain, the target `conformance` does these steps
+for each target (`conformance-<target>/stage`).
+
 `CMakeLists.txt` is in the place of the top-level file of the test-suite
 and uses its modules and directory lists as they are. For PowerPC
 (`nt31-powerpcle.cmake`) it adds the C torture tests of GCC, which the

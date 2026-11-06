@@ -32,6 +32,8 @@ project follows [Semantic Versioning](https://semver.org/).
 - Packages: a self-extracting installer for Linux hosts and an installer
   for Windows hosts (x86-64); both can take the Microsoft SDKs from
   archive.org.
+- Conformance tests for each target: the LLVM test-suite with the C
+  torture tests of GCC, and the known failures (`tests/conformance`).
 - Ports with installers for the target systems: OpenSSL, curl, CPython,
   OpenSSH (client and server), SQLite, SDL 3, 7-Zip with its File Manager,
   Vim and gVim, the Windows File Manager, a VNC server, NSIS, LEGO Island

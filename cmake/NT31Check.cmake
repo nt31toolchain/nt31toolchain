@@ -3,6 +3,11 @@
 #   NT31_BUILD_TESTS     tests/ for each target and C runtime; the target
 #                        "check" runs them with CTest
 #   NT31_BUILD_EXAMPLES  examples/
+# The target "conformance" (not part of "all") builds tests/conformance, the
+# programs of the LLVM test-suite with the C torture tests of GCC, for each
+# target in conformance-<target>/stage, ready for runtests.exe on a target
+# system (see tests/conformance/README.md). It needs the submodule
+# third_party/llvm-test-suite.
 # A test runs on a target system. NT31_TEST_LAUNCHER_<target> is the program
 # that does this (see tools/test-launcher-*.sh); without it the tests of
 # that target are built and not run.
@@ -54,6 +59,34 @@ if(NT31_BUILD_TESTS)
   endforeach()
   # One after the other: a target system runs one test at a time.
   add_custom_target(check ${check_commands} DEPENDS ${test_projects} USES_TERMINAL VERBATIM)
+endif()
+
+set(NT31_TEST_SUITE_DIR "${CMAKE_SOURCE_DIR}/third_party/llvm-test-suite" CACHE PATH
+  "The LLVM test-suite (with the directory SingleSource), for the target conformance")
+if(EXISTS ${NT31_TEST_SUITE_DIR}/SingleSource)
+  set(conformance_projects)
+  foreach(target ${NT31_TARGETS})
+    set(crt dll)
+    if(target IN_LIST NT31_STATIC_CRT_TARGETS)
+      set(crt static)
+    endif()
+    ExternalProject_Add(conformance-${target}
+      DEPENDS ${NT31_SDK_COMPLETE}
+      SOURCE_DIR ${CMAKE_SOURCE_DIR}/tests/conformance
+      BINARY_DIR ${CMAKE_BINARY_DIR}/conformance-${target}
+      CMAKE_ARGS
+        -DCMAKE_TOOLCHAIN_FILE=${NT31_STAGE}/share/nt31/cmake/nt31-${target}.cmake
+        -DNT31_CRT=${crt}
+        -DNT31_TEST_SUITE=${NT31_TEST_SUITE_DIR}
+      BUILD_COMMAND ${CMAKE_COMMAND} -DBUILD=<BINARY_DIR> -DPYTHON=${Python3_EXECUTABLE}
+                    -DSCRIPT=${CMAKE_SOURCE_DIR}/tests/conformance/conformance.py
+                    -P ${CMAKE_SOURCE_DIR}/cmake/NT31Conformance.cmake
+      INSTALL_COMMAND ""
+      EXCLUDE_FROM_ALL ON
+      BUILD_ALWAYS ON)
+    list(APPEND conformance_projects conformance-${target})
+  endforeach()
+  add_custom_target(conformance DEPENDS ${conformance_projects})
 endif()
 
 if(NT31_BUILD_EXAMPLES)
