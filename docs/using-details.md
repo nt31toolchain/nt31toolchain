@@ -93,9 +93,10 @@ and link without changes to the SDK:
 
 The `printf` functions (`printf`, `fprintf`, `sprintf`, `snprintf` and
 their `v` forms) are those of the run-time library: they know the length
-modifiers of C99 and of Microsoft for 64-bit integers (`%lld`, `%I64d`,
-`%zu`). `scanf` and the names with an underscore (`_snprintf`) are those
-of the SDK runtime, without these modifiers. `wcsftime` takes a wide
+modifiers of C99 and of Microsoft (`%lld`, `%zu`, `%I64d`, `%I32d`, and
+`%Iu` for the size of a pointer). `scanf` and the names with an
+underscore (`_snprintf`) are those of the SDK runtime, without these
+modifiers. `wcsftime` takes a wide
 format, as C95 says (the function of the SDK runtime takes a narrow
 one).
 
