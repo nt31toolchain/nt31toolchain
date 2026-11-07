@@ -1,18 +1,6 @@
-/* Structured exception handling (__try/__except/__finally) for
-   mipsel-windows-msvc and powerpcle-windows-msvc.
-
-   clang names __nt31_C_specific_handler in the function table entry of a
-   function with a __try block. The handler data is the table that
-   MipsAsmPrinter.cpp and PPCAsmPrinter.cpp (llvm-project submodule) emit;
-   its layout is private to this toolchain.
-
-   Search pass: the handler calls the filter functions of the __try blocks
-   around the control PC, innermost first. If a filter accepts the
-   exception, the handler calls RtlUnwind with the __except block as target.
-   Unwind pass: the handler calls the __finally funclets of the __try blocks
-   that the unwind leaves.
-
-   This file has no C runtime dependencies. */
+/* __nt31_C_specific_handler: structured exception handling for MIPS and
+   PowerPC. The handler data is the table of MipsAsmPrinter.cpp and
+   PPCAsmPrinter.cpp; its layout is private to this toolchain. */
 
 #if !defined(_M_IX86)
 

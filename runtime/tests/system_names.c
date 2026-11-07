@@ -1,6 +1,7 @@
 /* Functions of later Windows versions that the run-time library has for
    Windows NT 3.x: system information, locks, one-time initialization,
-   fiber-local storage, files, UTF-8 and security identifiers. */
+   fiber-local storage, files, UTF-8, security identifiers and access
+   control lists. */
 #include <windows.h>
 #include <aclapi.h>
 #include <nt31_utf8.h>
@@ -119,7 +120,7 @@ TEST(files)
     ULARGE_INTEGER available, total;
     WCHAR path[MAX_PATH];
     DWORD written, flags;
-    HANDLE file = CreateFileW(L"system_names.tmp", GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
+    HANDLE file = CreateFileW(L"sysnames.tmp", GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
                               FILE_ATTRIBUTE_NORMAL, NULL);
 
     munit_assert_true(file != INVALID_HANDLE_VALUE);
@@ -132,13 +133,13 @@ TEST(files)
     munit_assert_true(GetHandleInformation(file, &flags));
     CloseHandle(file);
 
-    munit_assert_true(GetFileAttributesExW(L"system_names.tmp", GetFileExInfoStandard, &attributes));
+    munit_assert_true(GetFileAttributesExW(L"sysnames.tmp", GetFileExInfoStandard, &attributes));
     munit_assert_true(attributes.nFileSizeLow == 10 && !(attributes.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY));
     munit_assert_false(GetFileAttributesExW(L"no such file.tmp", GetFileExInfoStandard, &attributes));
-    munit_assert_true(GetLongPathNameW(L"system_names.tmp", path, MAX_PATH) > 0);
+    munit_assert_true(GetLongPathNameW(L"sysnames.tmp", path, MAX_PATH) > 0);
     munit_assert_true(GetDiskFreeSpaceExW(NULL, &available, &total, NULL));
     munit_assert_true(total.QuadPart >= available.QuadPart && total.QuadPart > 0);
-    DeleteFileW(L"system_names.tmp");
+    DeleteFileW(L"sysnames.tmp");
 }
 
 TEST(utf8)
@@ -199,6 +200,65 @@ TEST(security_identifiers)
                                                                             &descriptor, NULL));
 }
 
+/* SetEntriesInAcl, and the security of an object by its handle. */
+TEST(access_control_lists)
+{
+    BYTE world[SECURITY_MAX_SID_SIZE], network[SECURITY_MAX_SID_SIZE], administrators[SECURITY_MAX_SID_SIZE];
+    DWORD size = sizeof(world);
+    EXPLICIT_ACCESS_A entries[2];
+    PACL first = NULL, second = NULL, read = NULL;
+    PSECURITY_DESCRIPTOR descriptor = NULL;
+    ACE_HEADER *ace;
+    HANDLE event;
+
+    munit_assert_true(CreateWellKnownSid(WinWorldSid, NULL, world, &size));
+    size = sizeof(network);
+    munit_assert_true(CreateWellKnownSid(WinNetworkSid, NULL, network, &size));
+    size = sizeof(administrators);
+    munit_assert_true(CreateWellKnownSid(WinBuiltinAdministratorsSid, NULL, administrators, &size));
+    memset(entries, 0, sizeof(entries));
+    entries[0].grfAccessPermissions = GENERIC_READ;
+    entries[0].grfAccessMode = GRANT_ACCESS;
+    entries[0].Trustee.TrusteeForm = TRUSTEE_IS_SID;
+    entries[0].Trustee.ptstrName = (LPSTR)world;
+    entries[1].grfAccessPermissions = GENERIC_ALL;
+    entries[1].grfAccessMode = DENY_ACCESS;
+    entries[1].Trustee.TrusteeForm = TRUSTEE_IS_SID;
+    entries[1].Trustee.ptstrName = (LPSTR)network;
+    munit_assert_int(SetEntriesInAclA(2, entries, NULL, &first), ==, ERROR_SUCCESS);
+    /* Denying entries first. */
+    munit_assert_int(first->AceCount, ==, 2);
+    munit_assert_true(GetAce(first, 0, (LPVOID *)&ace) && ace->AceType == ACCESS_DENIED_ACE_TYPE);
+    munit_assert_true(GetAce(first, 1, (LPVOID *)&ace) && ace->AceType == ACCESS_ALLOWED_ACE_TYPE);
+
+    /* The old entries of a SID that is revoked go; the others stay. */
+    entries[0].grfAccessMode = REVOKE_ACCESS;
+    entries[1].grfAccessPermissions = GENERIC_ALL;
+    entries[1].grfAccessMode = SET_ACCESS;
+    entries[1].Trustee.ptstrName = (LPSTR)administrators;
+    munit_assert_int(SetEntriesInAclA(2, entries, first, &second), ==, ERROR_SUCCESS);
+    munit_assert_int(second->AceCount, ==, 2);
+    munit_assert_true(GetAce(second, 0, (LPVOID *)&ace) && ace->AceType == ACCESS_DENIED_ACE_TYPE &&
+                      EqualSid(&((ACCESS_DENIED_ACE *)ace)->SidStart, network));
+    munit_assert_true(GetAce(second, 1, (LPVOID *)&ace) && ace->AceType == ACCESS_ALLOWED_ACE_TYPE &&
+                      EqualSid(&((ACCESS_ALLOWED_ACE *)ace)->SidStart, administrators));
+
+    /* A named object: Windows NT 3.x keeps no security for one without
+       a name (ERROR_NO_SECURITY_ON_OBJECT). */
+    event = CreateEventA(NULL, FALSE, FALSE, "nt31_access_control_lists");
+    munit_assert_int(SetSecurityInfo(event, SE_KERNEL_OBJECT, DACL_SECURITY_INFORMATION, NULL, NULL, second, NULL),
+                     ==, ERROR_SUCCESS);
+    munit_assert_int(GetSecurityInfo(event, SE_KERNEL_OBJECT, DACL_SECURITY_INFORMATION, NULL, NULL, &read, NULL,
+                                     &descriptor),
+                     ==, ERROR_SUCCESS);
+    munit_assert_not_null(read);
+    munit_assert_int(read->AceCount, ==, 2);
+    LocalFree(descriptor);
+    CloseHandle(event);
+    LocalFree(first);
+    LocalFree(second);
+}
+
 /* A program can call an interlocked function of the run-time header through
    a pointer with the calling convention of the system functions (SQLite
    does); the values around the call show a stack that is not in order. */
@@ -228,6 +288,7 @@ static MunitTest tests[] = {
     NT31_TEST_ENTRY(files),
     NT31_TEST_ENTRY(utf8),
     NT31_TEST_ENTRY(security_identifiers),
+    NT31_TEST_ENTRY(access_control_lists),
     NT31_TEST_END};
 
 NT31_TEST_MAIN("/system_names", tests)

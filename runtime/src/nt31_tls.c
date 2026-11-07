@@ -1,13 +1,6 @@
-/* Run-time support for C++ thread_local variables (Microsoft C++ ABI).
-
-   The compiler puts the initializers of dynamically initialized
-   thread_local variables into the .CRT$XD* table and, before the first use
-   in a thread, calls __dyn_tls_on_demand_init() if __tls_guard is not set.
-   Destructors are registered with __tlregdtor() and run when the thread
-   ends (a thread that _beginthreadex started) or at exit() (main thread).
-
-   Windows NT 3.x does not have to call a TLS callback for this: the
-   initialization is on demand only. */
+/* thread_local of the Microsoft C++ ABI: the initializers run on demand
+   (__dyn_tls_on_demand_init), so no TLS callback is necessary;
+   __tlregdtor registers the destructors. */
 
 #include "nt31_runtime.h"
 
@@ -87,11 +80,9 @@ int __cdecl __tlregdtor(void(__cdecl *function)(void)) {
     return 0;
 }
 
-/* ---- thread-safe initialization of function-local statics ----
-   The compiler tests `guard > _Init_thread_epoch` (a thread-local value)
-   and calls _Init_thread_header() only for an object that this thread has
-   not seen initialized. Guard values: 0 = not initialized, -1 = a thread
-   is initializing it, other = the epoch in which it became ready. */
+/* Thread-safe initialization of static local variables. Guard values: 0
+   not initialized, -1 being initialized, else the epoch of the
+   initialization. */
 
 int _Init_global_epoch = (-2147483647 - 1);
 __declspec(thread) int _Init_thread_epoch = (-2147483647 - 1);

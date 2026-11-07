@@ -200,6 +200,9 @@ int nt31_eh_find_handler(NT31TryBlockMapEntry *tryBlocks, uint32_t tryBlockCount
    MIPS uses table-based unwinding; its handler is in nt31_cxxeh_mips.c. */
 #if defined(_M_IX86)
 
+/* RtlUnwind that keeps ebx, esi and edi (nt31_crt_i386_asm.s). */
+void __cdecl __nt31_unwind(void *frame, EXCEPTION_RECORD *record);
+
 /* The system gives the handler the address of SubRecord in the
    registration of the function. A funclet starts with "add $0xc, %ebp":
    it expects ebp at the end of {Next, Handler, TryLevel} and makes the
@@ -229,18 +232,10 @@ static void unwind_locals(NT31FuncInfo *fi, NT31EHRegistrationNode *frame, int32
     }
 }
 
-/* The frame handler.
-   Search pass, on a match:
-   1. RtlUnwind to this frame. The handlers of the frames between the throw
-      and this frame run their cleanups. On i386 RtlUnwind returns to its
-      caller; the stack is not cut back, so this code and the catch handler
-      run below the frames that were unwound.
-   2. Run the cleanups of this frame down to the state of the try block and
-      build the catch object.
-   3. Call the catch funclet. The frame is in the state after the try block
-      while it runs, so an exception that the handler throws is not caught
-      by the same try block again.
-   4. Continue in the function at the address that the funclet returned. */
+/* On a match in the search pass: unwind to this frame (on i386 the stack
+   is not cut back), run the cleanups down to the try block, call the
+   catch funclet in the state after the try block, and continue at the
+   address that it returns. */
 
 int32_t __cdecl __nt31_cxx_frame_handler3_impl(NT31FuncInfo *fi, EXCEPTION_RECORD *rec, NT31EHRegistrationNode *frame,
                                                 CONTEXT *ctx, void *dispatcherContext) {
@@ -275,7 +270,7 @@ int32_t __cdecl __nt31_cxx_frame_handler3_impl(NT31FuncInfo *fi, EXCEPTION_RECOR
                        (long)tryBlock->TryLow, (long)tryBlock->TryHigh, (void *)handler->Handler,
                        (long)handler->CatchObjOffset);
 #endif
-    RtlUnwind(frame, NULL, rec, NULL);
+    __nt31_unwind(frame, rec);
 
     /* The SavedESP slot has the stack pointer for code at the current
        nesting level: of the function, or of the catch funclet that is

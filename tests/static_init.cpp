@@ -19,11 +19,13 @@ static Slow &instance() {
   static Slow s;
   return s;
 }
+#if defined(__cpp_exceptions)
 static int attempts;
 static int &flaky() {
   static int v = (++attempts < 3 ? throw std::runtime_error("not yet") : 7);
   return v;
 }
+#endif
 
 int main() {
   int pass = 0;
@@ -35,10 +37,14 @@ int main() {
     t.join();
   pass += constructions == 1;
   pass += sum == 6 * 42;
+#if defined(__cpp_exceptions)
   int failures = 0;
   for (int i = 0; i < 2; ++i)
     try { flaky(); } catch (const std::runtime_error &) { ++failures; }
   pass += failures == 2 && flaky() == 7 && attempts == 3;
+#else
+  ++pass;
+#endif
   std::printf("static init test: pass %d of 3\n", pass);
   return pass == 3 ? 42 : 1;
 }

@@ -21,6 +21,18 @@
 
 #ifndef NT31_MATH_H
 #define NT31_MATH_H
+/* The classification macros of C99 (C++ has its functions in <cmath>). */
+#if !defined(__cplusplus) && !defined(signbit)
+#define signbit(x) __builtin_signbit(x)
+#define fpclassify(x) __builtin_fpclassify(FP_NAN, FP_INFINITE, FP_NORMAL, FP_SUBNORMAL, FP_ZERO, x)
+#define isnormal(x) __builtin_isnormal(x)
+#define isgreater(x, y) __builtin_isgreater(x, y)
+#define isgreaterequal(x, y) __builtin_isgreaterequal(x, y)
+#define isless(x, y) __builtin_isless(x, y)
+#define islessequal(x, y) __builtin_islessequal(x, y)
+#define islessgreater(x, y) __builtin_islessgreater(x, y)
+#define isunordered(x, y) __builtin_isunordered(x, y)
+#endif
 /* C99 functions that the C runtime of 1993 does not have. The float
    variants of the functions of the runtime calculate with the double
    function (nt31_math.c); the other functions are from OpenLibm

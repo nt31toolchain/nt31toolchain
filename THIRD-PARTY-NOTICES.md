@@ -16,6 +16,11 @@ libraries that are built from these components.
 | Python 3.13.7, embeddable package for x86-64 (python.org) | not in the repository: the configuration of the Windows host package downloads it and checks its SHA-256 checksum (`cmake/NT31WindowsHost.cmake`) | PSF License Agreement, with the licences of the components that it contains (OpenSSL, libffi, bzip2, xz, SQLite, the Microsoft Visual C++ run-time DLLs that python.org distributes with it): `python/LICENSE.txt` of the package | `python\` of the Windows host package only: the Python of the SDK import (`nt31-sdk-import.cmd`); no part of a program that the SDK builds |
 
 A package has the licence texts in `share/doc/nt31/licenses/`.
+`share/doc/nt31/runtime/THIRD-PARTY-NOTICES.txt` (from
+`runtime/THIRD-PARTY-NOTICES.txt`, made by `runtime/notices.py`) has the
+notices that a program which links the run-time library must carry: those
+of the OpenLibm files in `nt31_crt*.lib` and `nt31_runtime*.lib`. The
+installers of the ports put it beside the programs.
 
 ## Not in the repository and not in a package
 

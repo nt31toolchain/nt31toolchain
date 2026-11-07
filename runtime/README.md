@@ -33,6 +33,7 @@ functions of the Windows API.
 | `winsock2.h`, `ws2tcpip.h`, `mswsock.h`, `wspiapi.h` | Windows Sockets 2 on version 1.1 |
 | `sddl.h`, `aclapi.h`, `versionhelpers.h`, `sal.h`, `fibersapi.h`, `winapifamily.h` | Headers of later SDK versions |
 | `nt31_locale.h`, `nt31_utf8.h` | Locale functions for libc++; the UTF-8 code page |
+| `locale.h` | `struct lconv` with the wide fields of later runtimes (`_W_decimal_point`, ...): `localeconv` returns a copy of the structure of the runtime of 1993 with these fields |
 
 `src/`, the C level (in both libraries):
 
@@ -40,15 +41,16 @@ functions of the Windows API.
 | --- | --- |
 | `nt31_runtime.c` | C95 and C99 library functions, `GetSystemTimeAsFileTime` |
 | `nt31_math.c`, `nt31_openlibm_*` | C99 math: names for the functions of the C runtime, `<fenv.h>`, the build settings of OpenLibm (also for `atan2` with the special values of C99) |
+| `THIRD-PARTY-NOTICES.txt`, `notices.py` | The copyright notices of the OpenLibm files of the library, which a distributed program must carry; `notices.py` makes the file from the file list of `CMakeLists.txt` (the test `runtime_notices` checks it) |
 | `nt31_printf.c` | C99 `snprintf` |
 | `nt31_secure.c` | The bounds-checked functions (`strcpy_s`, ...), aligned memory, `tmpfile_s`, `tmpfile` and `tmpnam` in the directory for temporary files, `qsort_s`, `bsearch_s` |
-| `nt31_wide.c`, `nt31_file64.c` | Wide-character file functions, 64-bit file positions |
+| `nt31_wide.c`, `nt31_file64.c` | Wide-character file functions (also `_wsopen_s`, `_get_wpgmptr`), 64-bit file positions |
 | `nt31_locale.c` | `_locale_t` and the `_xxx_l` functions, the conversions and classes of `<wchar.h>`, `<wctype.h>` and `<uchar.h>`, the `v` forms of `scanf` |
 | `nt31_scanf.c` | `scanf`, `fscanf`, `sscanf` for the formats of C99 that the runtime cannot read (`hh`, `ll`, `j`, `z`, `t`, floating-point numbers) |
 | `nt31_errno.c` | `_errno()` for the C runtime that has `errno` as a variable |
 | `nt31_atomic.c` | 64-bit atomic operations |
 | `nt31_threads.c`, `nt31_apc.c`, `nt31_tls.c` | Thread functions of later systems, user APCs and waitable timers, `thread_local` |
-| `nt31_win32_compat.c`, `nt31_security.c`, `nt31_utf8.c` | File, security and code page functions of later systems |
+| `nt31_win32_compat.c`, `nt31_security.c`, `nt31_utf8.c` | File, security and code page functions of later systems; `_resetstkoflw` |
 | `nt31_winsock2.c` | Windows Sockets 2 |
 | `nt31_wmain.c`, `nt31_wwinmain.c` | Start-up for `wmain` and `wWinMain` |
 | `nt31_wargv.c` | The wide argument table `__wargv` |

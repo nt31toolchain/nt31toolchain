@@ -1,25 +1,16 @@
 #ifndef NT31_SDK_H
 #define NT31_SDK_H
-/* The prefix header of the NT 3.1 SDK toolchain: the clang configuration
-   files put it into every translation unit.
-
-   The C runtime of a translation unit is selected as with current
-   Microsoft tools: _DLL (from -fms-runtime-lib=dll, or from a build system
-   that asks for the DLL runtime, as CMake does by default) gives the DLL C
-   runtime of the system, crtdll.dll; without it the static runtime is
-   used. The SDK headers declare the runtime data differently for each, so
-   all objects of a program or DLL must agree: the linker refuses a mix
-   (detect_mismatch).
-
-   The libraries are named here and not by the compiler driver, in an order
-   that does not depend on the order of the object files. The runtime names
-   that the compiler puts into an object file (libcmt.lib, msvcrt.lib) are
-   empty libraries; see sdk-import/nt31_sdk_import.py.
-
-   nt31_msdk.h of the SDK import tells what the imported SDK has for the
-   target: without a static runtime, the DLL runtime is selected; without
-   the start-up code in crtdll.lib, the one of the toolchain is linked. */
+/* The prefix header that the clang configuration files put into each
+   translation unit. _DLL selects crtdll.dll, else the static runtime; the
+   libraries are named here so that their order does not depend on the
+   object files. nt31_msdk.h of the SDK import tells what the imported SDK
+   has for the target. */
 #if !defined(__ASSEMBLER__) && !defined(RC_INVOKED)
+/* The libc++ library of the C runtime is named below; the one that libc++
+   names itself (libc++.lib) is the one of the static runtime. */
+#ifndef _LIBCPP_NO_AUTO_LINK
+#define _LIBCPP_NO_AUTO_LINK
+#endif
 #if __has_include(<nt31_msdk.h>)
 #include <nt31_msdk.h>
 #endif
@@ -28,6 +19,9 @@
 #endif
 #ifdef _DLL
 #pragma detect_mismatch("nt31_c_runtime", "crtdll")
+/* nt31_runtime_dll.lib adds only the C++ level on top of
+   nt31_crt_dll.lib (see runtime/CMakeLists.txt): both are always named
+   together for a C++ translation unit, never one without the other. */
 #ifdef __cplusplus
 #pragma comment(lib, "nt31_runtime_dll.lib")
 #pragma comment(lib, "libc++_dll.lib")
@@ -51,6 +45,23 @@ extern unsigned short *__mb_cur_max_dll;
 #endif
 #pragma comment(lib, "nt31_libcmt.lib")
 #pragma comment(lib, "nt31_crt.lib")
+/* The start-up code for main is in each program (sdk-import/convert_lib.py):
+   its reference to main goes to the fallback of nt31_runtime.c. */
+#if defined(_M_IX86)
+#pragma comment(linker, "/alternatename:_main=___nt31_main_fallback")
+#else
+#pragma comment(linker, "/alternatename:main=__nt31_main_fallback")
+#endif
+#ifdef _M_PPC
+#pragma comment(linker, "/alternatename:..main=..__nt31_main_fallback")
+#endif
+#endif
+/* Resources in several languages on Windows NT 3.1, in each program and
+   DLL (nt31_resource_languages.c). */
+#if defined(_M_IX86)
+#pragma comment(linker, "/include:___nt31_resource_languages")
+#else
+#pragma comment(linker, "/include:__nt31_resource_languages")
 #endif
 #endif
 /* The SDK headers select the declarations of the multithread runtime with

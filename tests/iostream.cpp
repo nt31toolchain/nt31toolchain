@@ -56,6 +56,7 @@ int main() {
   CHECK(classic.name() == "C");
   CHECK(std::toupper('q', classic) == 'Q' && std::isdigit('7', classic) && !std::isalpha('7', classic));
   CHECK(std::use_facet<std::numpunct<char>>(classic).decimal_point() == '.');
+#if defined(__cpp_exceptions)
   try {
     std::locale named("C");
     CHECK(named == classic);
@@ -68,6 +69,10 @@ int main() {
   } catch (const std::runtime_error &) {
     CHECK(1);
   }
+#else
+  CHECK(std::locale("C") == classic);
+  pass += 1;
+#endif
 
   std::regex re("([a-z]+)-(\\d+)");
   std::smatch m;

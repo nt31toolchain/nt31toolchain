@@ -1,17 +1,6 @@
-/* operator new and operator delete.
-
-   They use the process heap, not malloc: they also work before the C
-   runtime is initialized and in a program without the start-up code of the
-   C runtime. If there is no memory, operator new calls the new-handler of
-   the program, and throws std::bad_alloc without one.
-
-   A program can replace each of these functions with its own. Thus each
-   function is in an object file of its own: this file is compiled once for
-   each value of NT31_NEW_PART (1 to NT31_NEW_PARTS in CMakeLists.txt), and
-   the linker takes only the functions that the program does not have. As
-   the standard says, the array forms and the forms with std::nothrow_t
-   call the simple forms, so that a program that replaces only those gets
-   all of them. */
+/* operator new and operator delete on the process heap, so that they work
+   before the C runtime is initialized. Each function is a separate object
+   (NT31_NEW_PART), so that a program can replace any of them. */
 #include <windows.h>
 #include <stddef.h>
 

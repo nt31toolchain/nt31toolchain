@@ -15,6 +15,40 @@
 #include <wchar.h>
 #include <wctype.h>
 
+/* localeconv with the wide fields of later runtimes; see <locale.h>. */
+#if defined(_M_IX86)
+#define NT31_CRT_NAME(name) __asm__("_" name)
+#else
+#define NT31_CRT_NAME(name) __asm__(name)
+#endif
+struct nt31_crt_lconv {
+    char *strings[10];
+    char numbers[8];
+};
+struct nt31_crt_lconv *__cdecl nt31_crt_localeconv(void) NT31_CRT_NAME("localeconv");
+#undef NT31_CRT_NAME
+
+/* The narrow fields that later runtimes also have as wide strings, by
+   their index in struct nt31_crt_lconv. */
+static const int wide_fields[8] = {0, 1, 3, 4, 5, 6, 8, 9};
+
+struct lconv *__cdecl __nt31_localeconv(void) {
+    static struct lconv result;
+    static wchar_t wide[8][16];
+    struct nt31_crt_lconv *crt = nt31_crt_localeconv();
+    wchar_t **targets = &result._W_decimal_point;
+    int i;
+
+    memcpy(&result, crt, sizeof(*crt));
+    for (i = 0; i < 8; i++) {
+        const char *text = crt->strings[wide_fields[i]];
+        if (text == NULL || MultiByteToWideChar(CP_ACP, 0, text, -1, wide[i], 16) == 0)
+            wide[i][0] = 0;
+        targets[i] = wide[i];
+    }
+    return &result;
+}
+
 struct nt31_locale {
     char *name; /* result of setlocale(LC_ALL, NULL) with this locale active */
 };

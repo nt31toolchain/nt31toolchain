@@ -449,26 +449,11 @@ BOOL WINAPI ConvertStringSecurityDescriptorToSecurityDescriptorA(LPCSTR text, DW
 
 /* Security information of a named object: files only. The caller frees
    *descriptor with LocalFree; the other pointers point into it. */
-DWORD WINAPI GetNamedSecurityInfoW(LPCWSTR name, SE_OBJECT_TYPE type, SECURITY_INFORMATION information,
-                                   PSID *owner, PSID *group, PACL *dacl, PACL *sacl,
-                                   PSECURITY_DESCRIPTOR *descriptor) {
-    PSECURITY_DESCRIPTOR buffer;
-    DWORD needed = 0;
+/* The parts of a self-relative descriptor that the caller asked for; the
+   caller gets the descriptor, or it is freed. */
+static DWORD give_parts(PSECURITY_DESCRIPTOR buffer, PSID *owner, PSID *group, PACL *dacl, PACL *sacl,
+                        PSECURITY_DESCRIPTOR *descriptor) {
     BOOL present, defaulted;
-
-    if (type != SE_FILE_OBJECT)
-        return ERROR_NOT_SUPPORTED;
-    GetFileSecurityW(name, information, NULL, 0, &needed);
-    if (needed == 0)
-        return GetLastError();
-    buffer = LocalAlloc(LMEM_FIXED, needed);
-    if (!buffer)
-        return ERROR_NOT_ENOUGH_MEMORY;
-    if (!GetFileSecurityW(name, information, buffer, needed, &needed)) {
-        DWORD error = GetLastError();
-        LocalFree(buffer);
-        return error;
-    }
     if (owner)
         GetSecurityDescriptorOwner(buffer, owner, &defaulted);
     if (group)
@@ -488,24 +473,277 @@ DWORD WINAPI GetNamedSecurityInfoW(LPCWSTR name, SE_OBJECT_TYPE type, SECURITY_I
     return ERROR_SUCCESS;
 }
 
-DWORD WINAPI SetNamedSecurityInfoW(LPWSTR name, SE_OBJECT_TYPE type, SECURITY_INFORMATION information, PSID owner,
-                                   PSID group, PACL dacl, PACL sacl) {
-    SECURITY_DESCRIPTOR descriptor;
+/* An absolute descriptor with the parts of `information`; the system knows
+   these four parts only, so the flags of later versions are removed. */
+static DWORD make_descriptor(SECURITY_DESCRIPTOR *descriptor, SECURITY_INFORMATION *information, PSID owner,
+                             PSID group, PACL dacl, PACL sacl) {
+    if (!InitializeSecurityDescriptor(descriptor, SECURITY_DESCRIPTOR_REVISION))
+        return GetLastError();
+    if ((*information & OWNER_SECURITY_INFORMATION) && !SetSecurityDescriptorOwner(descriptor, owner, FALSE))
+        return GetLastError();
+    if ((*information & GROUP_SECURITY_INFORMATION) && !SetSecurityDescriptorGroup(descriptor, group, FALSE))
+        return GetLastError();
+    if ((*information & DACL_SECURITY_INFORMATION) && !SetSecurityDescriptorDacl(descriptor, TRUE, dacl, FALSE))
+        return GetLastError();
+    if ((*information & SACL_SECURITY_INFORMATION) && !SetSecurityDescriptorSacl(descriptor, TRUE, sacl, FALSE))
+        return GetLastError();
+    *information &= OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION |
+                    SACL_SECURITY_INFORMATION;
+    return ERROR_SUCCESS;
+}
+
+DWORD WINAPI GetNamedSecurityInfoW(LPCWSTR name, SE_OBJECT_TYPE type, SECURITY_INFORMATION information,
+                                   PSID *owner, PSID *group, PACL *dacl, PACL *sacl,
+                                   PSECURITY_DESCRIPTOR *descriptor) {
+    PSECURITY_DESCRIPTOR buffer;
+    DWORD needed = 0;
 
     if (type != SE_FILE_OBJECT)
         return ERROR_NOT_SUPPORTED;
-    if (!InitializeSecurityDescriptor(&descriptor, SECURITY_DESCRIPTOR_REVISION))
+    GetFileSecurityW(name, information, NULL, 0, &needed);
+    if (needed == 0)
         return GetLastError();
-    if ((information & OWNER_SECURITY_INFORMATION) && !SetSecurityDescriptorOwner(&descriptor, owner, FALSE))
-        return GetLastError();
-    if ((information & GROUP_SECURITY_INFORMATION) && !SetSecurityDescriptorGroup(&descriptor, group, FALSE))
-        return GetLastError();
-    if ((information & DACL_SECURITY_INFORMATION) && !SetSecurityDescriptorDacl(&descriptor, TRUE, dacl, FALSE))
-        return GetLastError();
-    if ((information & SACL_SECURITY_INFORMATION) && !SetSecurityDescriptorSacl(&descriptor, TRUE, sacl, FALSE))
-        return GetLastError();
-    /* The system knows these four parts only. */
+    buffer = LocalAlloc(LMEM_FIXED, needed);
+    if (!buffer)
+        return ERROR_NOT_ENOUGH_MEMORY;
+    if (!GetFileSecurityW(name, information, buffer, needed, &needed)) {
+        DWORD error = GetLastError();
+        LocalFree(buffer);
+        return error;
+    }
+    return give_parts(buffer, owner, group, dacl, sacl, descriptor);
+}
+
+DWORD WINAPI SetNamedSecurityInfoW(LPWSTR name, SE_OBJECT_TYPE type, SECURITY_INFORMATION information, PSID owner,
+                                   PSID group, PACL dacl, PACL sacl) {
+    SECURITY_DESCRIPTOR descriptor;
+    DWORD error;
+
+    if (type != SE_FILE_OBJECT)
+        return ERROR_NOT_SUPPORTED;
+    if ((error = make_descriptor(&descriptor, &information, owner, group, dacl, sacl)) != ERROR_SUCCESS)
+        return error;
+    return SetFileSecurityW(name, information, &descriptor) ? ERROR_SUCCESS : GetLastError();
+}
+
+/* The security of an object by its handle: files and the other objects of
+   the kernel, window stations and desktops, registry keys, services. */
+static BOOL get_object_security(HANDLE handle, SE_OBJECT_TYPE type, SECURITY_INFORMATION information,
+                                PSECURITY_DESCRIPTOR buffer, DWORD size, DWORD *needed) {
+    LONG error;
+    switch (type) {
+    case SE_FILE_OBJECT:
+    case SE_KERNEL_OBJECT:
+        return GetKernelObjectSecurity(handle, information, buffer, size, needed);
+    case SE_WINDOW_OBJECT:
+        return GetUserObjectSecurity(handle, &information, buffer, size, needed);
+    case SE_SERVICE:
+        return QueryServiceObjectSecurity((SC_HANDLE)handle, information, buffer, size, needed);
+    case SE_REGISTRY_KEY:
+        *needed = size;
+        error = RegGetKeySecurity((HKEY)handle, information, buffer, needed);
+        return error == ERROR_SUCCESS ? TRUE : fail((DWORD)error);
+    default:
+        return fail(ERROR_NOT_SUPPORTED);
+    }
+}
+
+DWORD WINAPI GetSecurityInfo(HANDLE handle, SE_OBJECT_TYPE type, SECURITY_INFORMATION information, PSID *owner,
+                             PSID *group, PACL *dacl, PACL *sacl, PSECURITY_DESCRIPTOR *descriptor) {
+    PSECURITY_DESCRIPTOR buffer;
+    DWORD needed = 0;
+
     information &= OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION |
                    SACL_SECURITY_INFORMATION;
-    return SetFileSecurityW(name, information, &descriptor) ? ERROR_SUCCESS : GetLastError();
+    if (get_object_security(handle, type, information, NULL, 0, &needed) || needed == 0) {
+        DWORD error = GetLastError();
+        return error == ERROR_SUCCESS ? ERROR_INVALID_PARAMETER : error;
+    }
+    buffer = LocalAlloc(LMEM_FIXED, needed);
+    if (!buffer)
+        return ERROR_NOT_ENOUGH_MEMORY;
+    if (!get_object_security(handle, type, information, buffer, needed, &needed)) {
+        DWORD error = GetLastError();
+        LocalFree(buffer);
+        return error;
+    }
+    return give_parts(buffer, owner, group, dacl, sacl, descriptor);
+}
+
+DWORD WINAPI SetSecurityInfo(HANDLE handle, SE_OBJECT_TYPE type, SECURITY_INFORMATION information, PSID owner,
+                             PSID group, PACL dacl, PACL sacl) {
+    SECURITY_DESCRIPTOR descriptor;
+    DWORD error;
+    BOOL done;
+
+    if ((error = make_descriptor(&descriptor, &information, owner, group, dacl, sacl)) != ERROR_SUCCESS)
+        return error;
+    switch (type) {
+    case SE_FILE_OBJECT:
+    case SE_KERNEL_OBJECT:
+        done = SetKernelObjectSecurity(handle, information, &descriptor);
+        break;
+    case SE_WINDOW_OBJECT:
+        done = SetUserObjectSecurity(handle, &information, &descriptor);
+        break;
+    case SE_SERVICE:
+        done = SetServiceObjectSecurity((SC_HANDLE)handle, information, &descriptor);
+        break;
+    case SE_REGISTRY_KEY:
+        return (DWORD)RegSetKeySecurity((HKEY)handle, information, &descriptor);
+    default:
+        return ERROR_NOT_SUPPORTED;
+    }
+    return done ? ERROR_SUCCESS : GetLastError();
+}
+
+/* SetEntriesInAcl: the entries with a SID or an account name as trustee.
+   The new ACL has the denying entries first, then the entries of the old
+   ACL that the new entries do not replace, then the granting entries. */
+typedef struct {
+    PSID Sid;
+    BOOL Allocated;
+} Trustee;
+
+static DWORD trustee_sid(TRUSTEE_FORM form, const void *name, BOOL wide, Trustee *trustee) {
+    BYTE sid[SECURITY_MAX_SID_SIZE];
+    WCHAR domain[256];
+    DWORD sidSize = sizeof(sid), domainSize = 256;
+    SID_NAME_USE use;
+    BOOL found;
+
+    trustee->Allocated = FALSE;
+    if (form == TRUSTEE_IS_SID) {
+        trustee->Sid = (PSID)name;
+        return IsValidSid(trustee->Sid) ? ERROR_SUCCESS : ERROR_INVALID_SID;
+    }
+    if (form != TRUSTEE_IS_NAME)
+        return ERROR_NOT_SUPPORTED;
+    found = wide ? LookupAccountNameW(NULL, (LPCWSTR)name, sid, &sidSize, domain, &domainSize, &use)
+                 : LookupAccountNameA(NULL, (LPCSTR)name, sid, &sidSize, (LPSTR)domain, &domainSize, &use);
+    if (!found)
+        return GetLastError();
+    trustee->Sid = LocalAlloc(LMEM_FIXED, GetLengthSid(sid));
+    if (!trustee->Sid)
+        return ERROR_NOT_ENOUGH_MEMORY;
+    CopySid(GetLengthSid(sid), trustee->Sid, sid);
+    trustee->Allocated = TRUE;
+    return ERROR_SUCCESS;
+}
+
+static BOOL add_ace(PACL acl, BYTE type, BYTE flags, DWORD mask, PSID sid) {
+    BYTE buffer[sizeof(ACCESS_ALLOWED_ACE) + SECURITY_MAX_SID_SIZE];
+    ACCESS_ALLOWED_ACE *ace = (ACCESS_ALLOWED_ACE *)buffer;
+    DWORD size = sizeof(ACCESS_ALLOWED_ACE) - sizeof(DWORD) + GetLengthSid(sid);
+    ace->Header.AceType = type;
+    ace->Header.AceFlags = flags;
+    ace->Header.AceSize = (WORD)size;
+    ace->Mask = mask;
+    CopySid(GetLengthSid(sid), &ace->SidStart, sid);
+    return AddAce(acl, ACL_REVISION, MAXDWORD, ace, size);
+}
+
+/* The new entries, of either character width. */
+typedef struct {
+    DWORD Permissions;
+    ACCESS_MODE Mode;
+    DWORD Inheritance;
+    TRUSTEE_FORM Form;
+    const void *Name;
+} Entry;
+
+static DWORD set_entries(ULONG count, const Entry *entries, BOOL wide, PACL old, PACL *result) {
+    Trustee *trustees;
+    DWORD error = ERROR_SUCCESS, size = sizeof(ACL);
+    ULONG i, j;
+    PACL acl;
+    WORD index;
+
+    *result = NULL;
+    trustees = (Trustee *)LocalAlloc(LMEM_FIXED | LMEM_ZEROINIT, (count ? count : 1) * sizeof(Trustee));
+    if (!trustees)
+        return ERROR_NOT_ENOUGH_MEMORY;
+    for (i = 0; i < count && error == ERROR_SUCCESS; ++i) {
+        error = trustee_sid(entries[i].Form, entries[i].Name, wide, &trustees[i]);
+        size += sizeof(ACCESS_ALLOWED_ACE) + SECURITY_MAX_SID_SIZE;
+    }
+    if (old)
+        size += old->AclSize;
+    acl = error == ERROR_SUCCESS ? (PACL)LocalAlloc(LMEM_FIXED, size) : NULL;
+    if (error == ERROR_SUCCESS && !acl)
+        error = ERROR_NOT_ENOUGH_MEMORY;
+    if (error == ERROR_SUCCESS && !InitializeAcl(acl, size, ACL_REVISION))
+        error = GetLastError();
+    for (i = 0; i < count && error == ERROR_SUCCESS; ++i)
+        if (entries[i].Mode == DENY_ACCESS &&
+            !add_ace(acl, ACCESS_DENIED_ACE_TYPE, (BYTE)entries[i].Inheritance, entries[i].Permissions,
+                     trustees[i].Sid))
+            error = GetLastError();
+    for (index = 0; old && error == ERROR_SUCCESS && index < old->AceCount; ++index) {
+        ACE_HEADER *header;
+        BOOL replaced = FALSE;
+        if (!GetAce(old, index, (LPVOID *)&header))
+            continue;
+        if (header->AceType == ACCESS_ALLOWED_ACE_TYPE || header->AceType == ACCESS_DENIED_ACE_TYPE) {
+            PSID sid = &((ACCESS_ALLOWED_ACE *)header)->SidStart;
+            for (j = 0; j < count && !replaced; ++j)
+                replaced = (entries[j].Mode == REVOKE_ACCESS ||
+                            (entries[j].Mode == SET_ACCESS && header->AceType == ACCESS_ALLOWED_ACE_TYPE)) &&
+                           EqualSid(sid, trustees[j].Sid);
+        }
+        if (!replaced && !AddAce(acl, ACL_REVISION, MAXDWORD, header, header->AceSize))
+            error = GetLastError();
+    }
+    for (i = 0; i < count && error == ERROR_SUCCESS; ++i)
+        if ((entries[i].Mode == GRANT_ACCESS || entries[i].Mode == SET_ACCESS) &&
+            !add_ace(acl, ACCESS_ALLOWED_ACE_TYPE, (BYTE)entries[i].Inheritance, entries[i].Permissions,
+                     trustees[i].Sid))
+            error = GetLastError();
+    for (i = 0; i < count; ++i)
+        if (trustees[i].Allocated)
+            LocalFree(trustees[i].Sid);
+    LocalFree(trustees);
+    if (error != ERROR_SUCCESS) {
+        if (acl)
+            LocalFree(acl);
+        return error;
+    }
+    *result = acl;
+    return ERROR_SUCCESS;
+}
+
+DWORD WINAPI SetEntriesInAclW(ULONG count, PEXPLICIT_ACCESS_W access, PACL old, PACL *result) {
+    Entry *entries = (Entry *)LocalAlloc(LMEM_FIXED, (count ? count : 1) * sizeof(Entry));
+    DWORD error;
+    ULONG i;
+    if (!entries)
+        return ERROR_NOT_ENOUGH_MEMORY;
+    for (i = 0; i < count; ++i) {
+        entries[i].Permissions = access[i].grfAccessPermissions;
+        entries[i].Mode = access[i].grfAccessMode;
+        entries[i].Inheritance = access[i].grfInheritance;
+        entries[i].Form = access[i].Trustee.TrusteeForm;
+        entries[i].Name = access[i].Trustee.ptstrName;
+    }
+    error = set_entries(count, entries, TRUE, old, result);
+    LocalFree(entries);
+    return error;
+}
+
+DWORD WINAPI SetEntriesInAclA(ULONG count, PEXPLICIT_ACCESS_A access, PACL old, PACL *result) {
+    Entry *entries = (Entry *)LocalAlloc(LMEM_FIXED, (count ? count : 1) * sizeof(Entry));
+    DWORD error;
+    ULONG i;
+    if (!entries)
+        return ERROR_NOT_ENOUGH_MEMORY;
+    for (i = 0; i < count; ++i) {
+        entries[i].Permissions = access[i].grfAccessPermissions;
+        entries[i].Mode = access[i].grfAccessMode;
+        entries[i].Inheritance = access[i].grfInheritance;
+        entries[i].Form = access[i].Trustee.TrusteeForm;
+        entries[i].Name = access[i].Trustee.ptstrName;
+    }
+    error = set_entries(count, entries, FALSE, old, result);
+    LocalFree(entries);
+    return error;
 }

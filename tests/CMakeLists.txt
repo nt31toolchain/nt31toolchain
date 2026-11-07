@@ -17,6 +17,7 @@
 # that to the result that CTest expects.
 cmake_minimum_required(VERSION 3.20)
 project(nt31-tests C CXX RC)
+enable_language(ASM)
 enable_testing()
 
 set(NT31_TEST_LAUNCHER "" CACHE STRING
@@ -84,7 +85,7 @@ function(nt31_test name)
 endfunction()
 
 # The C runtime and the compiler.
-foreach(name setjmp sigsegv unhandled_filter jump_table alloca int64 seh destructor_attribute)
+foreach(name setjmp sigsegv unhandled_filter jump_table alloca int64 seh stack_overflow destructor_attribute)
   nt31_test(${name} ${name}.c)
 endforeach()
 

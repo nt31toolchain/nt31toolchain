@@ -1,15 +1,7 @@
 #ifndef NT31_WINSOCK2_H
 #define NT31_WINSOCK2_H
-/* Windows NT 3.x has Windows Sockets 1.1 (wsock32.dll), not version 2.
-   This header gives the version 1.1 interface to a program that includes
-   <winsock2.h>; ws2_32.lib of this toolchain is the wsock32 import
-   library.
-
-   A part of version 2 is emulated on top of version 1.1 (nt31_winsock2.c):
-   name resolution (getaddrinfo, getnameinfo; IPv4 only), inet_pton and
-   inet_ntop, and the event functions (WSAEventSelect and related; see the
-   limits in nt31_winsock2.c). The other functions that only version 2 has
-   (WSASocket, WSAIoctl, WSAPoll, overlapped I/O) do not exist. */
+/* Windows Sockets 1.1 (wsock32.dll; ws2_32.lib is its import library) with
+   a part of version 2 on top of it (nt31_winsock2.c). */
 #include <winsock.h>
 #ifndef _WINSOCK2API_
 #define _WINSOCK2API_
@@ -32,6 +24,10 @@ typedef int socklen_t;
 #define AF_INET6 23
 #define PF_INET6 AF_INET6
 #endif
+#ifndef IPPROTO_IPV6
+#define IPPROTO_IPV6 41
+#endif
+#define IPV6_V6ONLY 27
 #define INET_ADDRSTRLEN 22
 #define INET6_ADDRSTRLEN 65
 struct in6_addr {
@@ -53,6 +49,8 @@ typedef struct sockaddr_in6 SOCKADDR_IN6, *PSOCKADDR_IN6, *LPSOCKADDR_IN6;
 
 extern const struct in6_addr in6addr_any;
 extern const struct in6_addr in6addr_loopback;
+#define IN6ADDR_ANY_INIT {0}
+#define IN6ADDR_LOOPBACK_INIT {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1}
 #define IN6_ADDR_EQUAL(a, b) (memcmp((a), (b), sizeof(struct in6_addr)) == 0)
 #define IN6_ARE_ADDR_EQUAL IN6_ADDR_EQUAL
 #define IN6_IS_ADDR_UNSPECIFIED(a) IN6_ADDR_EQUAL((a), &in6addr_any)
@@ -129,6 +127,7 @@ typedef struct _WSAPROTOCOL_INFOW {
     int iProtocol;
     char reserved[608];
 } WSAPROTOCOL_INFOW, *LPWSAPROTOCOL_INFOW, WSAPROTOCOL_INFOA, *LPWSAPROTOCOL_INFOA;
+typedef WSAPROTOCOL_INFOW WSAPROTOCOL_INFO, *LPWSAPROTOCOL_INFO;
 typedef unsigned int GROUP;
 
 /* Overlapped socket I/O. On Windows NT a socket is a file handle: WSARecv
@@ -149,6 +148,36 @@ typedef void(CALLBACK *LPWSAOVERLAPPED_COMPLETION_ROUTINE)(DWORD error, DWORD tr
 #define WSA_NOT_ENOUGH_MEMORY ERROR_NOT_ENOUGH_MEMORY
 /* WSAIoctl knows this request for the functions of <mswsock.h>. */
 #define SIO_GET_EXTENSION_FUNCTION_POINTER 0xC8000006
+/* WSAIoctl fails for this request: the system has no list of its
+   interfaces for programs. */
+#define SIO_GET_INTERFACE_LIST 0x4004747F
+#ifndef SO_EXCLUSIVEADDRUSE
+#define SO_EXCLUSIVEADDRUSE ((int)(~SO_REUSEADDR))
+#endif
+
+/* The list of SIO_GET_INTERFACE_LIST (ws2ipdef.h of later SDK versions). */
+struct sockaddr_in6_old {
+    short sin6_family;
+    unsigned short sin6_port;
+    unsigned long sin6_flowinfo;
+    struct in6_addr sin6_addr;
+};
+typedef union sockaddr_gen {
+    struct sockaddr Address;
+    struct sockaddr_in AddressIn;
+    struct sockaddr_in6_old AddressIn6;
+} sockaddr_gen;
+typedef struct _INTERFACE_INFO {
+    unsigned long iiFlags;
+    sockaddr_gen iiAddress;
+    sockaddr_gen iiBroadcastAddress;
+    sockaddr_gen iiNetmask;
+} INTERFACE_INFO, *LPINTERFACE_INFO;
+#define IFF_UP 0x00000001
+#define IFF_BROADCAST 0x00000002
+#define IFF_LOOPBACK 0x00000004
+#define IFF_POINTTOPOINT 0x00000008
+#define IFF_MULTICAST 0x00000010
 
 typedef struct addrinfoW {
     int ai_flags;
@@ -224,6 +253,17 @@ const char *WSAAPI inet_ntop(int family, const void *address, char *text,
 int WSAAPI __nt31_WSAStartup(WORD requested, LPWSADATA data);
 #define WSAStartup __nt31_WSAStartup
 
+/* Windows NT 3.1 reports the socket of a non-blocking connect as writable
+   some time before getpeername knows the connection: a call of
+   getpeername goes to __nt31_getpeername of nt31_winsock2.c. A symbol
+   name, not a macro: structures of programs have members with this name
+   (the I/O methods of NSPR). */
+#if defined(_M_IX86)
+int WSAAPI getpeername(SOCKET socket, struct sockaddr *name, int *length) __asm__("___nt31_getpeername@12");
+#else
+int WSAAPI getpeername(SOCKET socket, struct sockaddr *name, int *length) __asm__("__nt31_getpeername");
+#endif
+
 int WSAAPI WSAIoctl(SOCKET socket, DWORD code, void *input, DWORD inputSize,
                     void *output, DWORD outputSize, DWORD *returned,
                     void *overlapped, void *completionRoutine);
@@ -267,6 +307,16 @@ INT WSAAPI WSAStringToAddressW(LPWSTR text, INT family, LPWSAPROTOCOL_INFOW info
 #define WSAStringToAddress WSAStringToAddressW
 #else
 #define WSAStringToAddress WSAStringToAddressA
+#endif
+/* IPv4 only (the system has no other family). */
+INT WSAAPI WSAAddressToStringA(struct sockaddr *address, DWORD length, LPWSAPROTOCOL_INFOA info, LPSTR text,
+                               LPDWORD size);
+INT WSAAPI WSAAddressToStringW(struct sockaddr *address, DWORD length, LPWSAPROTOCOL_INFOW info, LPWSTR text,
+                               LPDWORD size);
+#ifdef UNICODE
+#define WSAAddressToString WSAAddressToStringW
+#else
+#define WSAAddressToString WSAAddressToStringA
 #endif
 #ifndef ERROR_PORT_UNREACHABLE
 #define ERROR_PORT_UNREACHABLE 1234L

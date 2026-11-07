@@ -522,17 +522,21 @@ decorated names are equal, so a type works across DLLs.
 
 ## Known limits
 
-- i386 programs ran under Wine, not on Windows NT 3.1 or 3.51 for i386.
-  Wine does not show an instruction that a processor or system of that
-  time does not have.
-- The DLL C runtime for i386 ran with the `crtdll.dll` of Wine. The test
-  `sigsegv` fails there (the handler of `signal(SIGSEGV, ...)` is not
-  called); it passes on Windows NT 3.51 for MIPS.
+- i386 code is for a 486 or later processor (`-march=i486`): LLVM uses
+  instructions that the 386 does not have also for `-march=i386`.
+- Under Wine the test `sigsegv` fails with the DLL C runtime (the handler
+  of `signal(SIGSEGV, ...)` is not called); it passes on Windows NT 3.1
+  and Windows 11.
+- Windows NT 3.1 gives a program no stack overflow exception: the stack
+  grows to its last page, and the access violation there ends the
+  program. `_resetstkoflw` and a `__try` block for
+  `EXCEPTION_STACK_OVERFLOW` work from Windows NT 3.51 on.
 - MIPS: no delay-load imports, no range-extension thunks for very large
   images. A funclet frame must be smaller than 32 KB.
 - PowerPC: the tests ran on Windows NT 3.51 for PowerPC in QEMU (machine
   `40p`, PowerPC 604), not on real hardware. The TOC of an image is at
-  most 64 KB (about 16000 global symbols). A function with a
+  most 64 KB (about 16000 global symbols); a larger program needs
+  `-mcmodel=large`. A function with a
   `[[clang::musttail]]` call to a function of another DLL must be
   called through a pointer: after a direct call to it, `r2` holds the
   TOC of the other DLL. Code of Visual C++ 4.0 throws the exceptions

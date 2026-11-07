@@ -1,7 +1,8 @@
 /* C-level run-time support for i686-pc-windows-msvc that the SDK C runtime
    does not have: the 64-bit integer helpers that clang calls by their
-   Visual C++ names. Part of nt31_crt.lib, which every i386 link uses (C and
-   C++); MIPS gets the equivalent functions from the compiler-rt builtins.
+   Visual C++ names, and the unwind function of setjmp in C++. Part of
+   nt31_crt.lib, which every i386 link uses (C and C++); MIPS gets the
+   equivalent functions from the compiler-rt builtins.
 
    The prototypes with their assembler names are in nt31_runtime.h. */
 
@@ -65,3 +66,9 @@ long long __stdcall _allmul(long long a, long long b) {
     unsigned long long cross = (unsigned long long)a_lo * b_hi + (unsigned long long)a_hi * b_lo;
     return (long long)(lo_lo + (cross << 32));
 }
+
+/* The unwind function that clang passes to _setjmp3 for a C++ function with
+   objects that have destructors. longjmp of the SDK C runtime does not call
+   it: a jump does not run the destructors of the frames that it leaves, as
+   with the C runtime of Visual C++ 4.0 and as in C. */
+void __stdcall __CxxLongjmpUnwind(void *jump_buffer) { (void)jump_buffer; }

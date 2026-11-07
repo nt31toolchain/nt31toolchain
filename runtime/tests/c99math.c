@@ -87,6 +87,18 @@ TEST(special_functions)
     CHECK(fabs(pow(10.0 * two / 2.0, -310.0) / 1e-310 - 1.0) < 1e-10 && pow(two, -1060.5) > 0.0);
 }
 
+TEST(classification)
+{
+    volatile double negative_zero = -0.0, tiny = 1e-310, nan = NAN;
+    CHECK(signbit(negative_zero) && !signbit(0.0) && signbit(-2.0f));
+    CHECK(fpclassify(tiny) == FP_SUBNORMAL && fpclassify(1.0) == FP_NORMAL && fpclassify(nan) == FP_NAN &&
+          fpclassify(0.0) == FP_ZERO && fpclassify(INFINITY) == FP_INFINITE);
+    CHECK(isnormal(1.0) && !isnormal(tiny));
+    CHECK(isunordered(nan, 1.0) && !isgreater(nan, 1.0) && isless(1.0, 2.0) && islessgreater(1.0, 2.0));
+    /* An annotation of the code analysis of Visual C++ compiles. */
+    __analysis_assume(tiny > 0);
+}
+
 TEST(environment)
 {
     volatile double two = 2.0, half = 0.5, tiny = 1e-10, zero = 0.0;
@@ -109,6 +121,7 @@ static MunitTest tests[] = {
     NT31_TEST_ENTRY(parts_of_a_number),
     NT31_TEST_ENTRY(arithmetic),
     NT31_TEST_ENTRY(special_functions),
+    NT31_TEST_ENTRY(classification),
     NT31_TEST_ENTRY(environment),
     NT31_TEST_END};
 

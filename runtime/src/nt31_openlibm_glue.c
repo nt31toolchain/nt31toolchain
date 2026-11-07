@@ -1,14 +1,6 @@
-/* What the OpenLibm functions of the run-time library use for themselves
-   (see CMakeLists.txt).
-
-   The floating-point environment functions: nt31_openlibm_config.h gives them
-   names with the prefix __olm_. They are not the <fenv.h> of this
-   toolchain, which is in nt31_math.c.
-
-   i386: OpenLibm reads and writes the SSE control register if the
-   processor has SSE. Windows NT 3.x does not enable SSE: such an
-   instruction is an illegal instruction there, on each processor. The
-   test result is fixed to "no SSE". */
+/* What the OpenLibm functions of the runtime use: the floating-point
+   environment (as __olm_*), and on i386 "no SSE", because Windows NT 3.x
+   does not enable SSE. */
 #include <openlibm_fenv.h>
 
 #if defined(__i386__) || defined(_M_IX86)

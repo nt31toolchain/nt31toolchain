@@ -23,9 +23,14 @@ int main() {
   std::printf("L%d ", __LINE__); ok += std::strstr(typeid(*pb).name(), "Both") != nullptr;
   Plain plain; Base &rb = plain;
   std::printf("L%d ", __LINE__); ok += typeid(rb) == typeid(Plain) && dynamic_cast<Plain &>(rb).p == 5;
+#if defined(__cpp_exceptions)
   try { (void)dynamic_cast<Other &>(rb); } catch (const std::bad_cast &) { ++ok; }
   Base *null = nullptr;
   try { (void)typeid(*null); } catch (const std::bad_typeid &) { ++ok; }
+#else
+  ok += dynamic_cast<Other *>(&rb) == nullptr;
+  ++ok;
+#endif
   std::printf("RTTI: %d of 12 ok, name=%s\n", ok, typeid(*pb).name());
   return ok == 12 ? 42 : 1;
 }

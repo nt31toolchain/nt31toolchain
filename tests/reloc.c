@@ -4,6 +4,9 @@
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
+#ifndef RELOC_DLL
+#define RELOC_DLL "RELOC"   /* RELOC1.DLL and RELOC2.DLL */
+#endif
 typedef int (__cdecl *check_fn)(int, void *);
 typedef const char *(__cdecl *name_fn)(int);
 static LONG WINAPI report(EXCEPTION_POINTERS *e)
@@ -21,8 +24,8 @@ int main(void)
     HMODULE modules[2];
     SetUnhandledExceptionFilter(report);
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
-    one = LoadLibraryA("RELOC1.DLL");
-    two = LoadLibraryA("RELOC2.DLL");
+    one = LoadLibraryA(RELOC_DLL "1.DLL");
+    two = LoadLibraryA(RELOC_DLL "2.DLL");
     modules[0] = one; modules[1] = two;
     printf("modules at %p and %p\n", (void *)one, (void *)two);
     if (one == NULL || two == NULL) { printf("load failed, error %lu\n", GetLastError()); return 1; }

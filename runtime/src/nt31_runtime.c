@@ -257,6 +257,37 @@ errno_t gmtime_s(struct tm *result, const time_t *time) {
     return 0;
 }
 
+/* _mkgmtime of later runtimes: mktime for a time in UTC. The fields can be
+   out of their ranges (as for mktime); the result is -1 for a time before
+   1970 or after 2038 (time_t of this runtime has 32 bits). */
+time_t _mkgmtime(struct tm *time) {
+    static const int before_month[12] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+    long long year, month, days, seconds;
+    time_t result;
+    struct tm *normal;
+
+    month = time->tm_mon % 12;
+    year = time->tm_year + 1900LL + time->tm_mon / 12;
+    if (month < 0) {
+        month += 12;
+        --year;
+    }
+    /* Days from 1970-01-01 to the first day of the year, then of the month. */
+    days = 365 * (year - 1970) + (year - 1969) / 4 - (year - 1901) / 100 + (year - 1601) / 400;
+    days += before_month[month] + time->tm_mday - 1;
+    if (month > 1 && (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)))
+        ++days;
+    seconds = days * 86400 + time->tm_hour * 3600LL + time->tm_min * 60LL + time->tm_sec;
+    if (seconds < 0 || seconds > 0x7FFFFFFF)
+        return -1;
+    result = (time_t)seconds;
+    normal = gmtime(&result);
+    if (normal == NULL)
+        return -1;
+    *time = *normal;
+    return result;
+}
+
 errno_t localtime_s(struct tm *result, const time_t *time) {
     struct tm *value = result && time ? localtime(time) : NULL;
     if (!value)
@@ -312,11 +343,7 @@ static long long __nt31_days_from_civil(long long y, int m, int d) {
     return era * 146097 + (long long)doe - 719468;
 }
 
-/* GetSystemTimeAsFileTime postdates this SDK (checked directly: absent
-   from both winbase.h and kernel32's exports). Built on GetSystemTime(),
-   which this SDK does have, converting its calendar SYSTEMTIME to the
-   100ns-tick count FILETIME uses, relative to the same 1601-01-01 epoch
-   the real Win32 API defines. */
+/* GetSystemTimeAsFileTime is newer than the SDK. */
 NT31_CRT_WEAK VOID WINAPI GetSystemTimeAsFileTime(LPFILETIME lpFileTime) {
     SYSTEMTIME st;
     long long days, ticks;
@@ -332,15 +359,21 @@ NT31_CRT_WEAK VOID WINAPI GetSystemTimeAsFileTime(LPFILETIME lpFileTime) {
 }
 
 /* The start-up object of the C runtime refers to main, also in a program
-   whose entry point is another function. This fallback is used if the
+   whose entry point is another function (with the static runtime the
+   start-up code for main is in each program). This fallback is used if the
    program has no main; it is called only for a program with wmain:
-   nt31_wmain.c sets the hook to the function that calls wmain. i386 only:
-   on MIPS nt31_wmain.c has a linker directive of its own. */
+   nt31_wmain.c sets the hook to the function that calls wmain. nt31_sdk.h
+   has the same directive for the programs of the static runtime. */
 #if defined(_M_IX86)
 #pragma comment(linker, "/alternatename:_main=___nt31_main_fallback")
+#else
+#pragma comment(linker, "/alternatename:main=__nt31_main_fallback")
+#endif
+#ifdef _M_PPC
+#pragma comment(linker, "/alternatename:..main=..__nt31_main_fallback")
+#endif
 int (*__nt31_main_hook)(void);
 int __nt31_main_fallback(void) { return __nt31_main_hook != NULL ? __nt31_main_hook() : 0; }
-#endif
 
 long long llabs(long long value) { return value < 0 ? -value : value; }
 
