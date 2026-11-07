@@ -41,6 +41,7 @@ TEST(integers)
     FORMATS("   42|42   |00042|+42| 42|007", "%5d|%-5d|%05d|%+d|% d|%.3d", 42, 42, 42, 42, 42, 7);
     FORMATS("0xff 010 FF 10 4000000000", "%#x %#o %X %o %u", 255, 8, 255, 8, 4000000000u);
     FORMATS("ok % 99 -3    7 1.24", "%c%c %% %zu %hd %*d %.*f", 'o', 'k', (size_t)99, (short)-3, 4, 7, 2, 1.239);
+    FORMATS("4000000000 ff -7 x", "%Iu %Ix %I32d %c", (size_t)4000000000u, (size_t)255, -7, 'x');
 }
 
 TEST(strings)

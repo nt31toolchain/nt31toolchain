@@ -396,6 +396,8 @@ int vsnprintf(char *buf, size_t size, const char *format, va_list ap) {
             else if (*f == 'j') is64 = 1;
             else if (*f == 'z' || *f == 't') ; /* 32 bits, as int */
             else if (*f == 'I' && f[1] == '6' && f[2] == '4') { is64 = 1; f += 2; }
+            else if (*f == 'I' && f[1] == '3' && f[2] == '2') f += 2;
+            else if (*f == 'I') ; /* the size of a pointer: 32 bits */
             else break;
         }
         if (longCount >= 2)
