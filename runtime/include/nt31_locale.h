@@ -1,14 +1,8 @@
 #ifndef NT31_LOCALE_H
 #define NT31_LOCALE_H
-/* Locale-specific C runtime functions that libc++'s localization layer
-   (<locale>, <iostream>, <regex>) expects from a Visual C++ 2005 or later
-   C runtime. Included by nt31_runtime.h; implemented in
-   nt31_locale.c on top of the SDK's setlocale().
-
-   The SDK C runtime has one process-wide locale. A _locale_t here is the
-   setlocale() name of a locale; each *_l function selects that locale,
-   calls the plain function and restores the previous locale. That is
-   correct because this runtime is single-threaded. */
+/* The _l functions of later C runtimes that libc++ uses. A _locale_t is the
+   setlocale name of a locale; each function selects it, calls the plain
+   function and restores the locale before. */
 
 #include <stdarg.h>
 #include <stddef.h>

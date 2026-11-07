@@ -66,10 +66,10 @@ endif()
 # The C level: in both libraries.
 add_library(c_level OBJECT
   ${S}/nt31_runtime.c ${S}/nt31_locale.c ${S}/nt31_win32_compat.c ${S}/nt31_threads.c
-  ${S}/nt31_errno.c ${S}/nt31_printf.c ${S}/nt31_tls.c ${S}/nt31_winsock2.c
+  ${S}/nt31_errno.c ${S}/nt31_printf.c ${S}/nt31_positional.c ${S}/nt31_tls.c ${S}/nt31_winsock2.c ${S}/nt31_in6addr.c
   ${S}/nt31_file64.c ${S}/nt31_math.c ${S}/nt31_atomic.c ${S}/nt31_secure.c
   ${S}/nt31_utf8.c ${S}/nt31_apc.c ${S}/nt31_wide.c ${S}/nt31_wargv.c ${S}/nt31_strtod.c ${S}/nt31_strftime.c ${S}/nt31_scanf.c
-  ${S}/nt31_security.c)
+  ${S}/nt31_security.c ${S}/nt31_process.c ${S}/nt31_resource_languages.c)
 # Start-up code for wmain and wWinMain. The static C runtime of Visual C++
 # 4.0 (PowerPC) has its own; there these functions are weak.
 target_sources(c_level PRIVATE ${S}/nt31_wmain.c ${S}/nt31_wwinmain.c)
@@ -194,12 +194,17 @@ target_compile_options(ryu PRIVATE ${ryu_options})
 
 add_library(nt31_crt${suffix} STATIC
   $<TARGET_OBJECTS:crt_only> $<TARGET_OBJECTS:c_level> $<TARGET_OBJECTS:openlibm> $<TARGET_OBJECTS:ryu>)
+# Without c_level: a C++ link always has nt31_crt[_dll].lib too, and a
+# second copy of its objects gives duplicate symbols.
 add_library(nt31_runtime${suffix} STATIC
-  $<TARGET_OBJECTS:c_level> $<TARGET_OBJECTS:cxx_level> ${new_objects} $<TARGET_OBJECTS:openlibm>
+  $<TARGET_OBJECTS:cxx_level> ${new_objects} $<TARGET_OBJECTS:openlibm>
   $<TARGET_OBJECTS:ryu>)
 set_target_properties(nt31_crt${suffix} nt31_runtime${suffix} PROPERTIES LINKER_LANGUAGE C PREFIX "" SUFFIX ".lib")
 
 install(TARGETS nt31_crt${suffix} nt31_runtime${suffix} ARCHIVE DESTINATION lib/nt31/${NT31_TRIPLE})
+# The notices that a program which links these libraries carries; also in
+# the SDK of the build tree, for the installers of the ports.
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/THIRD-PARTY-NOTICES.txt DESTINATION share/doc/nt31/runtime)
 
 # The math functions are in the C runtime and in nt31_runtime: a library
 # without content for build definitions that name the math library of POSIX

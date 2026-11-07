@@ -15,11 +15,8 @@ static NT31CompleteObjectLocator *locator_from_object(void *ptr) {
     return ((NT31CompleteObjectLocator **)vftable)[-1];
 }
 
-/* `locator->offset` is how far the vftable pointer used to find it sits
-   from the true, most-derived object's own base address -- so
-   subtracting it out of wherever we found that vftable recovers that
-   base, regardless of which (possibly non-primary) base subobject `ptr`
-   pointed at. */
+/* locator->offset is the offset of the vftable pointer in the complete
+   object. */
 static void *complete_object_base(void *vftableHolder, NT31CompleteObjectLocator *locator) {
     if (!locator)
         return NULL;
@@ -49,11 +46,8 @@ static void *adjust_to_base(void *completeBase, NT31BaseClassDescriptor *bcd) {
     if (bcd->pdisp == -1) {
         return (char *)completeBase + bcd->mdisp;
     } else {
-        /* Reached via a virtual base: completeBase+pdisp holds a
-           pointer to that base's vbtable; vbtable[vdisp] (as a 32-bit
-           displacement, not a pointer) gives the virtual base's offset
-           from the vbtable pointer's own location; mdisp further
-           adjusts within that base for a non-virtual base of it. */
+        /* Through a virtual base: vbtable[vdisp] is the offset of the
+           virtual base from the vbtable pointer. */
         char *vbtablePtrLoc = (char *)completeBase + bcd->pdisp;
         char *vbtable = *(char **)vbtablePtrLoc;
         int32_t vbaseOffset = *(int32_t *)(vbtable + bcd->vdisp);

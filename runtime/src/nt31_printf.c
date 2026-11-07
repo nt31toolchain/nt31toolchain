@@ -174,14 +174,8 @@ static void put_native(Output *out, const char *format, size_t capacity, int isD
         HeapFree(GetProcessHeap(), 0, buffer);
 }
 
-/* Floating-point conversions (e, f, g, a) as C99 has them: the exact decimal
-   value with correct rounding, an exponent of two digits, "inf" and "nan".
-   The functions of the runtime of 1993 give 17 significant digits, three
-   exponent digits and other texts.
-
-   The decimal digits come from the library Ryu (third_party/ryu, in the
-   run-time library with the names below); this file does the flags, the
-   width, the form of "%g" and the hexadecimal form. */
+/* The floating-point conversions of C99 (exact decimal value, two exponent
+   digits, "inf", "nan"); the digits come from Ryu. */
 int __nt31_ryu_d2fixed_buffered_n(double value, unsigned precision, char *result);
 int __nt31_ryu_d2exp_buffered_n(double value, unsigned precision, char *result);
 

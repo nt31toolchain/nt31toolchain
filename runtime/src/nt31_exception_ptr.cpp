@@ -1,25 +1,6 @@
-/* std::exception_ptr's backing functions (__ExceptionPtr*). Compiled as
-   C++, deliberately *not* wrapped in extern "C": libc++ itself declares
-   these the same way (see llvm-project/libcxx/include/__exception/
-   exception_ptr.h and src/support/runtime/exception_pointer_msvc.ipp --
-   no extern "C" around them, unlike set_terminate/__uncaught_exceptions
-   and friends in nt31_cxxeh.c, which libc++ does wrap in extern "C").
-   That means they're C++-name-mangled on both sides; matching that
-   mangling is the only reason this is its own .cpp file instead of
-   living in nt31_cxxeh.c alongside everything else -- get this wrong
-   (e.g. compile as plain C, or add extern "C") and these silently
-   produce the wrong symbol name and fail to link, even though a human
-   reading the undefined-symbol list would see the right-looking
-   demangled name and assume they match.
-
-   All ten reuse nt31_cxxeh.c's copy_exception_object/
-   release_exception_object/raise_cxx_exception/g_activeExceptions
-   (declared extern "C" in nt31_eh_abi.h) rather than a second, parallel
-   exception-object ownership scheme. libc++'s _LIBCPP_ABI_MICROSOFT
-   exception_ptr is two raw pointer-sized slots (__ptr1_/__ptr2_) that
-   only these functions ever touch, so their meaning is entirely ours to
-   define: slot 0 holds an NT31ActiveException* (NULL = empty), slot 1
-   is unused/reserved. */
+/* The functions behind std::exception_ptr of libc++ (__ExceptionPtr*).
+   libc++ declares them without extern "C", so this file is C++. Slot 0 of
+   an exception_ptr holds an NT31ActiveException (NULL: empty). */
 
 #include "nt31_eh_abi.h"
 
@@ -70,10 +51,7 @@ void __cdecl __ExceptionPtrCopyException(void *thisPtr, const void *exceptObject
     ((void **)thisPtr)[1] = NULL;
 }
 
-/* The exception currently being handled -- i.e. the top of the active
-   stack _CxxThrowException pushes onto and a completed catch pops off
-   of (see __nt31_cxx_frame_handler3_impl's catch-funclet call site in
-   nt31_cxxeh.c). */
+/* The exception of the innermost running catch handler. */
 void __cdecl __ExceptionPtrCurrentException(void *thisPtr) {
     NT31ActiveException *ex = g_activeExceptions;
     ((void **)thisPtr)[0] = ex ? nt31_eh_lasting_exception(ex) : NULL;
@@ -86,7 +64,7 @@ __declspec(noreturn) void __cdecl __ExceptionPtrRethrow(const void *thisPtr) {
     NT31ActiveException *ex = *(NT31ActiveException *const *)thisPtr;
     NT31ActiveException *thrown;
     if (!ex)
-        __std_terminate(); /* rethrow_exception(nullptr) -- real semantics: terminate */
+        __std_terminate();
     thrown = copy_exception_object(ex->object, ex->throwInfo);
     nt31_copy_construct(thrown->object, ex->object, ex->throwInfo->pCatchableTypeArray->CatchableTypes[0]);
     thrown->next = g_activeExceptions;

@@ -385,8 +385,6 @@ extern "C++" {
 /* Later SDK versions declare the address as a pointer to const. */
 inline BOOL UnmapViewOfFile(const void *address) { return UnmapViewOfFile(const_cast<void *>(address)); }
 /* Later SDK versions declare the target as a pointer to volatile. */
-inline LONG InterlockedIncrement(volatile LONG *target) { return InterlockedIncrement(const_cast<LONG *>(target)); }
-inline LONG InterlockedDecrement(volatile LONG *target) { return InterlockedDecrement(const_cast<LONG *>(target)); }
 inline LONG InterlockedExchange(volatile LONG *target, LONG value) {
     return InterlockedExchange(const_cast<LONG *>(target), value);
 }

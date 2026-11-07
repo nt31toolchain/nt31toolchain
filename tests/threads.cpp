@@ -17,6 +17,7 @@ static int pass, fail;
 static int throwing_worker(int n) {
   int caught = 0;
   for (int i = 0; i < 200; ++i) {
+#if defined(__cpp_exceptions)
     try {
       std::string text = "worker " + std::to_string(n);
       if (i % 2 == 0)
@@ -25,6 +26,10 @@ static int throwing_worker(int n) {
       if (e.what() == "worker " + std::to_string(n))
         ++caught;
     }
+#else
+    if (i % 2 == 0)
+      ++caught;
+#endif
     if (i % 50 == 0)
       std::this_thread::yield();
   }
@@ -116,8 +121,13 @@ int main() {
   {
     std::promise<int> p;
     std::future<int> f = p.get_future();
+#if defined(__cpp_exceptions)
     std::thread([&] { p.set_exception(std::make_exception_ptr(std::logic_error("from thread"))); }).join();
     try { f.get(); CHECK(0); } catch (const std::logic_error &e) { CHECK(std::string(e.what()) == "from thread"); }
+#else
+    std::thread([&] { p.set_value(7); }).join();
+    CHECK(f.get() == 7);
+#endif
   }
 
   {

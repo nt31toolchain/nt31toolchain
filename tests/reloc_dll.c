@@ -4,6 +4,9 @@
 #include <windows.h>
 #include <string.h>
 #include <stdio.h>
+#ifndef RELOC_DLL
+#define RELOC_DLL "RELOC"
+#endif
 
 static const char *const names[] = { "zero", "one", "two", "three" };
 static int counter = 40;
@@ -30,7 +33,7 @@ __declspec(dllexport) int __cdecl reldll_check(int id, void *module)
     if (big[69999] != (char)id || &big[69999] - &big[0] != 69999 || far_value != 1234567) errors |= 8;
     sprintf(text, "%s-%d", names[1], id);
     if (strcmp(text, id == 1 ? "one-1" : "one-2") != 0) errors |= 16;
-    if (GetModuleHandleA(id == 1 ? "RELOC1.DLL" : "RELOC2.DLL") != (HMODULE)module) errors |= 32;
+    if (GetModuleHandleA(id == 1 ? RELOC_DLL "1.DLL" : RELOC_DLL "2.DLL") != (HMODULE)module) errors |= 32;
     /* the code of this function is in the module */
     if ((char *)reldll_check < (char *)module || (char *)reldll_check > (char *)module + 0x200000) errors |= 64;
     return errors;

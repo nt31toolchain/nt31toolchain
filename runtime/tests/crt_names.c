@@ -4,12 +4,16 @@
    names of C99 and C11 (<stdlib.h>, <wchar.h>, <wctype.h>, <uchar.h>, the
    v forms of scanf). */
 #include <errno.h>
+#include <fcntl.h>
 #include <intrin.h>
+#include <io.h>
+#include <locale.h>
 #include <inttypes.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <share.h>
 #include <windows.h>
 
 #include <stddef.h>
@@ -71,6 +75,46 @@ TEST(tokens)
     munit_assert_null(wcstok_s(NULL, L",;", &context));
 }
 
+/* _mkgmtime: a time in UTC, also with fields out of their range. */
+TEST(time_in_utc)
+{
+    struct tm time = {0};
+    time.tm_year = 126; /* 2026 */
+    time.tm_mon = 1;
+    time.tm_mday = 29;  /* 2026-03-01 */
+    time.tm_hour = 12;
+    munit_assert_long(_mkgmtime(&time), ==, 1772366400L);
+    munit_assert_int(time.tm_mon, ==, 2);
+    munit_assert_int(time.tm_mday, ==, 1);
+    time.tm_year = 100; time.tm_mon = 1; time.tm_mday = 29; time.tm_hour = 0; /* 2000-02-29 */
+    munit_assert_long(_mkgmtime(&time), ==, 951782400L);
+    time.tm_year = 69;
+    munit_assert_long(_mkgmtime(&time), ==, -1L);
+}
+
+int old_name_fileno(void);
+int stat_of_file(const char *path, long *size);
+int sharing_mode_deny_none(void);
+
+/* POSIX names of the C runtime that a program defines as macros. */
+TEST(old_names_as_macros)
+{
+    munit_assert_int(old_name_fileno(), ==, 1);
+}
+
+/* struct stat before and after <sys/stat.h> (crt_stat.c). */
+TEST(stat_structure)
+{
+    FILE *file = fopen("crt_stat.tmp", "wb");
+    long size = 0;
+    munit_assert_not_null(file);
+    fputs("12345", file);
+    fclose(file);
+    munit_assert_int(stat_of_file("crt_stat.tmp", &size), ==, 0);
+    munit_assert_long(size, ==, 5);
+    remove("crt_stat.tmp");
+}
+
 TEST(numbers_of_64_bits)
 {
     char *end;
@@ -78,6 +122,7 @@ TEST(numbers_of_64_bits)
     munit_assert_true(strtoull("18446744073709551615", &end, 10) == 18446744073709551615ULL && *end == 0);
     munit_assert_true(strtoll("-9223372036854775807", NULL, 10) == -9223372036854775807LL);
     munit_assert_true(_strtoi64("0x100000000", NULL, 0) == 0x100000000LL);
+    munit_assert_true(_atoi64("-5000000000x") == -5000000000LL);
     munit_assert_true(_strtoui64("ffffffffffffffff", NULL, 16) == 0xffffffffffffffffULL);
     munit_assert_true(_wcstoi64(L"-5000000000", NULL, 10) == -5000000000LL);
     munit_assert_true(_byteswap_ushort(0x1234) == 0x3412 && _byteswap_ulong(0x12345678UL) == 0x78563412UL);
@@ -396,6 +441,78 @@ TEST(sizes_without_a_block)
     free(block);
 }
 
+/* struct lconv of later runtimes: the wide fields have the text of the
+   narrow ones. */
+TEST(locale_conventions_with_wide_fields)
+{
+    static const char *const locales[] = {"C", "", "German", NULL};
+    int i;
+
+    for (i = 0; locales[i] != NULL; i++) {
+        struct lconv *conventions;
+        wchar_t expected[16];
+
+        if (setlocale(LC_ALL, locales[i]) == NULL)
+            continue;
+        conventions = localeconv();
+        munit_assert_not_null(conventions);
+        munit_assert_not_null(conventions->_W_decimal_point);
+        mbstowcs(expected, conventions->decimal_point, 16);
+        munit_assert_true(wcscmp(conventions->_W_decimal_point, expected) == 0);
+        mbstowcs(expected, conventions->thousands_sep, 16);
+        munit_assert_true(wcscmp(conventions->_W_thousands_sep, expected) == 0);
+        mbstowcs(expected, conventions->currency_symbol, 16);
+        munit_assert_true(wcscmp(conventions->_W_currency_symbol, expected) == 0);
+        mbstowcs(expected, conventions->negative_sign, 16);
+        munit_assert_true(wcscmp(conventions->_W_negative_sign, expected) == 0);
+    }
+    setlocale(LC_ALL, "C");
+    munit_assert_true(wcscmp(localeconv()->_W_decimal_point, L".") == 0);
+    munit_assert_string_equal(localeconv()->decimal_point, ".");
+}
+
+TEST(wide_names_of_later_runtimes)
+{
+    wchar_t *program = NULL, module[MAX_PATH], path[MAX_PATH];
+    char text[8] = "";
+    int fd = 0;
+
+    munit_assert_int(_get_wpgmptr(&program), ==, 0);
+    GetModuleFileNameW(NULL, module, MAX_PATH);
+    munit_assert_true(program != NULL && wcscmp(program, module) == 0);
+    munit_assert_int(_get_wpgmptr(NULL), ==, EINVAL);
+
+    GetTempPathW(MAX_PATH, path);
+    wcscat(path, L"nt31wso.tmp");
+    munit_assert_int(_wsopen_s(&fd, path, _O_CREAT | _O_TRUNC | _O_RDWR | _O_BINARY, _SH_DENYNO,
+                               _S_IREAD | _S_IWRITE), ==, 0);
+    munit_assert_int(fd, >=, 0);
+    munit_assert_int(_write(fd, "wide", 4), ==, 4);
+    _close(fd);
+    munit_assert_int(_wsopen_s(&fd, path, _O_RDONLY | _O_BINARY, _SH_DENYNO, 0), ==, 0);
+    munit_assert_int(_read(fd, text, 4), ==, 4);
+    _close(fd);
+    munit_assert_string_equal(text, "wide");
+    {
+        /* A stream opened again with a wide name (miniz). */
+        FILE *stream = fopen("nt31wfr.tmp", "wb"), *again = NULL;
+        munit_assert_not_null(stream);
+        munit_assert_int(_wfreopen_s(&again, path, L"rb", stream), ==, 0);
+        munit_assert_true(again == stream && fread(text, 1, 4, again) == 4);
+        fclose(again);
+        remove("nt31wfr.tmp");
+    }
+    _wremove(path);
+    munit_assert_int(_wsopen_s(&fd, path, _O_RDONLY, _SH_DENYNO, 0), ==, ENOENT);
+    munit_assert_int(fd, ==, -1);
+    munit_assert_int(_wsopen_s(NULL, path, _O_RDONLY, _SH_DENYNO, 0), ==, EINVAL);
+    /* The sharing modes of <io.h> with an own share.h of the program (crt_own_share.c). */
+    munit_assert_int(sharing_mode_deny_none(), ==, _SH_DENYNO);
+
+    munit_assert_true(__ascii_iswalpha(L'a') && __ascii_iswalpha(L'Z'));
+    munit_assert_false(__ascii_iswalpha(L'1') || __ascii_iswalpha(0xE4) || __ascii_iswalpha(L'['));
+}
+
 TEST(path_parts)
 {
     wchar_t drive[4], directory[32], name[16], extension[8], full[260];
@@ -543,6 +660,8 @@ TEST(bit_scan_intrinsics)
 }
 
 static MunitTest tests[] = {
+    NT31_TEST_ENTRY(wide_names_of_later_runtimes),
+    NT31_TEST_ENTRY(locale_conventions_with_wide_fields),
     NT31_TEST_ENTRY(stdlib_of_c99_and_c11),
     NT31_TEST_ENTRY(wide_and_scan_functions),
     NT31_TEST_ENTRY(long_double_math),
@@ -566,6 +685,9 @@ static MunitTest tests[] = {
     NT31_TEST_ENTRY(aligned_memory),
     NT31_TEST_ENTRY(sizes_without_a_block),
     NT31_TEST_ENTRY(path_parts),
+    NT31_TEST_ENTRY(old_names_as_macros),
+    NT31_TEST_ENTRY(stat_structure),
+    NT31_TEST_ENTRY(time_in_utc),
     NT31_TEST_END};
 
 NT31_TEST_MAIN("/crt_names", tests)

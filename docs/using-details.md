@@ -164,12 +164,13 @@ More of later systems and runtimes, in the run-time library:
     `_controlfp`/`_statusfp`/`_clearfp`. The runtime can clear the
     exception flags only all together, so `feclearexcept` clears all
     flags.
-  - Licence note: the OpenLibm parts are under MIT, ISC and 2-clause
-    BSD licences. A program that uses one of these functions has that
-    code linked in, and the copyright notices of OpenLibm then apply to
-    copies of the program (text:
-    `<prefix>/share/doc/nt31/THIRD-PARTY-NOTICES.md`). The other parts
-    of the run-time library have no such condition.
+  - Licence note: the OpenLibm parts are under MIT and BSD licences and
+    the Sun Microsystems permission notice. A program that uses one of
+    these functions has that code linked in. A distributed program
+    MUST then carry the copyright notices of these files: give
+    `<prefix>/share/doc/nt31/runtime/THIRD-PARTY-NOTICES.txt` with each
+    copy (the installers of the ports do that). The other parts of the
+    run-time library have no such condition.
 - C99 and C11 `<stdlib.h>`: `lldiv`, `atoll`, `_Exit`, `quick_exit`,
   `at_quick_exit`; `abort`, `exit` and `_exit` are `noreturn`.
   `timespec_get` with `TIME_UTC`.
@@ -213,6 +214,17 @@ More of later systems and runtimes, in the run-time library:
   ones, ...), `MemoryBarrier`, and the `__atomic_*_8` helper functions
   for `<stdatomic.h>` and `std::atomic` with 64-bit values
   (`nt31_atomic.c`).
+- Corrections of system functions: `InterlockedIncrement` and
+  `InterlockedDecrement` give the new value (Windows NT 3.x for Intel
+  386 gives only its sign); `CreateProcess` starts a program whose name
+  is in quotes at the start of the command line (Windows NT 3.1 does not
+  find it).
+- Resources in several languages on Windows NT 3.1: the system finds a
+  resource with the neutral language (`LoadString`, `LoadMenu`, dialogs)
+  only if it has one language. At start, each program and DLL keeps one
+  language of each resource: that of the user interface of the system,
+  else the thread, the user, the system, English
+  (`nt31_resource_languages.c`).
 - `_endthreadex`, and `thread_local` / `__declspec(thread)` in C
   programs.
 - `thread_local`, `__declspec(thread)` and the thread-safe start of

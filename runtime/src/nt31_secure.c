@@ -344,6 +344,7 @@ int _vscwprintf(const wchar_t *format, va_list arguments)
 }
 
 __int64 _strtoi64(const char *text, char **end, int base) { return strtoll(text, end, base); }
+__int64 _atoi64(const char *text) { return strtoll(text, NULL, 10); }
 unsigned __int64 _strtoui64(const char *text, char **end, int base) { return strtoull(text, end, base); }
 
 int _controlfp_s(unsigned int *current, unsigned int value, unsigned int mask)

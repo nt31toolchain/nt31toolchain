@@ -3,9 +3,10 @@
    start-up code for main, and the main of this file calls wmain with the
    wide command line.
 
-   This main has another name, and a linker directive gives it to the
-   reference of the start-up code. With the name main in the library, the
-   linker would take every program that has WinMain for a console program. */
+   This main has another name and is called through a hook of the
+   fallback for main (nt31_runtime.c). With the name main in the library,
+   the linker would take every program that has WinMain for a console
+   program. */
 
 #include "nt31_runtime.h"
 
@@ -43,17 +44,9 @@ static wchar_t **wide_environment(void)
     return envp;
 }
 
-/* On i386 the library has such a directive for main already
-   (nt31_runtime.c): its function calls the hook. */
-#ifdef _M_IX86
+/* The library has such a directive for main already (nt31_runtime.c):
+   its function calls the hook. */
 extern int (*__nt31_main_hook)(void);
-#else
-#pragma comment(linker, "/alternatename:main=nt31_main_for_wmain")
-#endif
-#ifdef _M_PPC
-/* The code symbol; the line above is for the function descriptor. */
-#pragma comment(linker, "/alternatename:..main=..nt31_main_for_wmain")
-#endif
 
 int nt31_main_for_wmain(void)
 {
@@ -67,8 +60,6 @@ int nt31_main_for_wmain(void)
 
 NT31_CRT_WEAK void wmainCRTStartup(void)
 {
-#ifdef _M_IX86
     __nt31_main_hook = nt31_main_for_wmain;
-#endif
     mainCRTStartup();
 }

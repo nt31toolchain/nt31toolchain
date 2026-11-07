@@ -323,6 +323,28 @@ FILE *__cdecl fopen(const char *name, const char *mode) {
     return stream;
 }
 
+/* After the stack overflow exception the stack has no guard page, and the
+   next overflow is an access violation. The new guard is the page below
+   the page in use; two pages above the stack limit stay free. */
+NT31_CRT_WEAK int _resetstkoflw(void) {
+    MEMORY_BASIC_INFORMATION region;
+    SYSTEM_INFO system;
+    volatile char here = 0;
+    BYTE *guard, *lowest;
+    DWORD old;
+
+    if (VirtualQuery((void *)&here, &region, sizeof(region)) == 0)
+        return 0;
+    GetSystemInfo(&system);
+    guard = (BYTE *)((ULONG_PTR)&here & ~(ULONG_PTR)(system.dwPageSize - 1)) - system.dwPageSize;
+    lowest = (BYTE *)region.AllocationBase + 2 * system.dwPageSize;
+    if (guard < lowest)
+        return 0;
+    if (VirtualAlloc(guard, system.dwPageSize, MEM_COMMIT, PAGE_READWRITE) == NULL)
+        return 0;
+    return VirtualProtect(guard, system.dwPageSize, PAGE_READWRITE | PAGE_GUARD, &old) != 0;
+}
+
 NT31_CRT_WEAK FILE *_wfopen(const wchar_t *name, const wchar_t *mode) {
     char narrowName[MAX_PATH];
     char narrowMode[16];
@@ -385,6 +407,31 @@ NT31_CRT_WEAK BOOL WINAPI GetHandleInformation(HANDLE handle, LPDWORD flags)
     return TRUE;
 }
 
+/* Windows NT 3.1 cannot change the inheritance of a handle. The handle
+   gets a copy with the new inheritance at the same value: the system gives
+   the value of a closed handle to the next new handle. If an other thread
+   takes the value in between, the handle has an other value and the
+   function fails. */
+static BOOL set_handle_inheritance(HANDLE handle, BOOL inherit)
+{
+    HANDLE process = GetCurrentProcess(), copy, again;
+
+    if (!DuplicateHandle(process, handle, process, &copy, 0, FALSE, DUPLICATE_SAME_ACCESS))
+        return FALSE;
+    CloseHandle(handle);
+    /* Without DUPLICATE_CLOSE_SOURCE: that closes the copy first, and the
+       new handle gets the value of the copy. */
+    if (!DuplicateHandle(process, copy, process, &again, 0, inherit, DUPLICATE_SAME_ACCESS))
+        return FALSE;
+    CloseHandle(copy);
+    if (again != handle) {
+        CloseHandle(again);
+        SetLastError(ERROR_INVALID_HANDLE);
+        return FALSE;
+    }
+    return TRUE;
+}
+
 NT31_CRT_WEAK BOOL WINAPI SetHandleInformation(HANDLE handle, DWORD mask, DWORD flags)
 {
     typedef BOOL(WINAPI *function_type)(HANDLE, DWORD, DWORD);
@@ -393,7 +440,13 @@ NT31_CRT_WEAK BOOL WINAPI SetHandleInformation(HANDLE handle, DWORD mask, DWORD 
 
     if (function != NULL)
         return function(handle, mask, flags);
-    return TRUE;
+    if (mask & ~HANDLE_FLAG_INHERIT) {
+        SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
+        return FALSE;
+    }
+    if (!(mask & HANDLE_FLAG_INHERIT))
+        return TRUE;
+    return set_handle_inheritance(handle, (flags & HANDLE_FLAG_INHERIT) != 0);
 }
 
 BOOL WINAPI GetFileAttributesExW(LPCWSTR path, GET_FILEEX_INFO_LEVELS level,

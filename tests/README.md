@@ -14,7 +14,8 @@ in the directories of the libraries:
 (the LLVM test-suite, the tests of libc++): thousands of small programs for
 the breadth; they are built and run apart from this project.
 
-This project builds and runs all three. Each program prints its result and gives the exit
+This project builds and runs the tests of `tests/`, `runtime/tests` and
+`winapi/tests`. Each program prints its result and gives the exit
 code 42 if all checks passed. Each is built without and with optimization
 (`<name>_O0`, `<name>_O2`), for each target and for both C runtimes.
 

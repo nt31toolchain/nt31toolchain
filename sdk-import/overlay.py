@@ -69,6 +69,14 @@ def fix_const_parameters(name, text):
     return text
 
 
+def fix_utime(text):
+    """_utime only reads the file name: const char *, as in later runtimes."""
+    text, count = re.subn(r"\b_utime\(char \*", "_utime(const char *", text)
+    if count != 1:
+        sys.exit("overlay.py: sys/utime.h does not have the expected content (_utime)")
+    return text
+
+
 DEVMODE_PRINTER = re.compile(
     r"( +)short dmOrientation;\n"
     r"\s*short dmPaperSize;\n\s*short dmPaperLength;\n\s*short dmPaperWidth;\n"
@@ -102,6 +110,7 @@ def fix_oldnames(text):
     code = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
     out = []
     declarations = []
+    renamed_structs = {}
     depth = 0
     for line in lines:
         if depth == 0:
@@ -119,13 +128,32 @@ def fix_oldnames(text):
             prototype = re.search(
                 r"^[^\n#;{}()]*\b%s\s*\([^;{}#]*\)\s*;" % re.escape(target), code, re.M)
             is_struct = re.search(r"\bstruct\s+%s\b" % re.escape(target), code)
+            body = re.search(r"\bstruct\s+%s\s*(\{[^{}]*\})\s*;" % re.escape(target), code)
+            # A name for a structure and a function (stat): a structure of
+            # its own with the same members, as in the C runtime of Visual
+            # C++, so that "struct stat" means the same before and after
+            # the header.
+            if target == "_" + name and prototype and body:
+                declaration = prototype.group(0).rstrip()[:-1].rstrip()
+                declaration = re.sub(r"\b%s(\s*\()" % re.escape(target),
+                                     "(" + name + r")\1", declaration, count=1)
+                declaration = re.sub(r"\bstruct\s+%s\b" % re.escape(target),
+                                     "struct " + name, declaration)
+                declarations.append("struct %s %s;" % (name, body.group(1)))
+                declarations.append("%s NT31_OLDNAME(%s);" % (declaration, target))
+                renamed_structs[target] = name
+                continue
             # alloca stays a macro: _alloca is a built-in function of the
             # compiler, and a declaration with another name is not.
             if (target == "_" + name and prototype and not is_struct
                     and name != "alloca"):
                 declaration = prototype.group(0).rstrip()[:-1].rstrip()
+                # The name in parentheses: a program can define it as a
+                # macro (#define fileno _fileno, as for Visual C++), and
+                # the function-like macro of the underscore name (_fileno
+                # of stdio.h) is then not expanded here.
                 declaration = re.sub(r"\b%s(\s*\()" % re.escape(target),
-                                     name + r"\1", declaration, count=1)
+                                     "(" + name + r")\1", declaration, count=1)
                 if name in RUNTIME_NAMES:
                     declarations.append("%s;" % declaration)
                 else:
@@ -133,6 +161,11 @@ def fix_oldnames(text):
                 continue
         out.append(line)
         if depth == 0 and declarations:
+            for target, name in renamed_structs.items():
+                declarations = [re.sub(r"\bstruct\s+%s\b" % re.escape(target), "struct " + name, d)
+                                for d in declarations]
+            # The structures before the functions that use them.
+            declarations.sort(key=lambda d: not d.startswith("struct "))
             out.extend(declarations)
             declarations = []
     if out == lines:
@@ -358,6 +391,8 @@ def generate(src, out):
                     with_wcsftime = fix_ppc_mips_parts(with_wcsftime)
             if directory == "" and name == "wingdi.h":
                 with_wcsftime = fix_devmode(with_wcsftime)
+            if directory == "sys" and name == "utime.h":
+                with_wcsftime = fix_utime(with_wcsftime)
             fixed = fix_oldnames(with_wcsftime)
             if fixed is None:
                 if with_wcsftime == plain:

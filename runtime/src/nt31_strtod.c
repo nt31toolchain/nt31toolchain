@@ -1,14 +1,6 @@
-/* strtod, atof and wcstod as C99 has them: correct rounding, "inf", "nan",
-   hexadecimal numbers, and ERANGE for a result that is out of range. The
-   functions of the runtime of 1993 know decimal numbers only and do not
-   round correctly. nt31_runtime.h gives the names of the functions of this
-   file to strtod, atof and wcstod; strtof, strtold and their wide forms
-   (nt31_runtime.c) call them.
-
-   The decimal conversion is that of the library Ryu (third_party/ryu), which
-   takes 17 significant digits. A number with more digits is cut there: its
-   result can differ from the correctly rounded one by one unit in the last
-   place, if the digits that were cut decide a tie. */
+/* strtod, atof and wcstod of C99 with the decimal conversion of Ryu.
+   Ryu takes 17 significant digits: with more, a tie can round one unit
+   in the last place wrong. */
 #include "nt31_runtime.h"
 
 #include <windows.h>

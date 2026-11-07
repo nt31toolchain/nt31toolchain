@@ -1,17 +1,7 @@
-/* Structured exception handling (__try/__except/__finally) for
-   i686-pc-windows-msvc: _except_handler3, the handler that clang names in
-   the exception registration of a function with a __try block (the Visual
-   C++ 4.0 and later interface). The SDK C runtime has only the older
-   _except_handler2. Part of nt31_crt.lib.
-
-   The registration, as the code of the function builds it:
-     frame[-2]  saved stack pointer
-     frame[-1]  EXCEPTION_POINTERS of the exception in the search pass
-     frame      Next, Handler, ScopeTable, TryLevel
-   Filters, __finally funclets and __except blocks get the address after
-   the registration in ebp.
-
-   This file has no C runtime dependencies. */
+/* _except_handler3 for i386: the SDK C runtime has only _except_handler2.
+   The registration of a function: frame[-2] saved stack pointer,
+   frame[-1] EXCEPTION_POINTERS, frame {Next, Handler, ScopeTable,
+   TryLevel}. */
 
 #if defined(_M_IX86)
 
@@ -36,7 +26,7 @@ typedef struct NT31SehRegistration {
 /* nt31_crt_i386_asm.s */
 long __cdecl __nt31_seh_call(void *function, void *ebp);
 void __cdecl __nt31_seh_jump(void *target, void *ebp);
-void __cdecl __nt31_seh_global_unwind(void *frame);
+void __cdecl __nt31_unwind(void *frame, EXCEPTION_RECORD *record);
 
 static void local_unwind(NT31SehRegistration *frame, int stopLevel) {
     while (frame->TryLevel != NT31_TRYLEVEL_NONE && frame->TryLevel != stopLevel) {
@@ -72,7 +62,7 @@ EXCEPTION_DISPOSITION __cdecl _except_handler3(EXCEPTION_RECORD *record, NT31Seh
             return ExceptionContinueExecution;
         if (disposition == 0)
             continue;
-        __nt31_seh_global_unwind(frame);
+        __nt31_unwind(frame, NULL);
         local_unwind(frame, level);
         frame->TryLevel = entry->EnclosingLevel;
         __nt31_seh_jump(entry->Handler, frame + 1);

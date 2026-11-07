@@ -3,9 +3,6 @@
 #include <string.h>
 #include <windows.h>
 
-/* No <stdio.h>: the C library of the SDK has a function of the output
-   functions in both start-up objects, and a program with WinMain that
-   uses them does not link with the static runtime. */
 static void say(const char *text)
 {
     DWORD written;

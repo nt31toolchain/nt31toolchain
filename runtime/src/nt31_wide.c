@@ -35,6 +35,33 @@ static int to_ansi(const wchar_t *wide, char *narrow, int size)
     return 1;
 }
 
+NT31_CRT_WEAK int _wsopen_s(int *fd, const wchar_t *path, int flags, int share, int mode)
+{
+    char narrow[MAX_PATH * 2];
+
+    if (fd == NULL)
+        return EINVAL;
+    *fd = -1;
+    if (path == NULL)
+        return EINVAL;
+    if (!to_ansi(path, narrow, sizeof(narrow)))
+        return errno;
+    *fd = _sopen(narrow, flags, share, mode);
+    return *fd == -1 ? errno : 0;
+}
+
+NT31_CRT_WEAK int _get_wpgmptr(wchar_t **program)
+{
+    static wchar_t path[MAX_PATH];
+
+    if (program == NULL)
+        return EINVAL;
+    if (path[0] == 0 && GetModuleFileNameW(NULL, path, MAX_PATH) == 0)
+        return EINVAL;
+    *program = path;
+    return 0;
+}
+
 NT31_CRT_WEAK int _wstat(const wchar_t *path, struct _stat *status)
 {
     char narrow[MAX_PATH * 2];
@@ -303,6 +330,21 @@ NT31_CRT_WEAK wchar_t *_wfullpath(wchar_t *buffer, const wchar_t *path, size_t s
 int _wfopen_s(FILE **file, const wchar_t *name, const wchar_t *mode)
 {
     *file = _wfopen(name, mode);
+    return *file != NULL ? 0 : errno;
+}
+
+FILE *_wfreopen(const wchar_t *name, const wchar_t *mode, FILE *stream)
+{
+    char narrow_name[MAX_PATH * 2], narrow_mode[16];
+
+    if (!to_ansi(name, narrow_name, sizeof(narrow_name)) || !to_ansi(mode, narrow_mode, sizeof(narrow_mode)))
+        return NULL;
+    return freopen(narrow_name, narrow_mode, stream);
+}
+
+int _wfreopen_s(FILE **file, const wchar_t *name, const wchar_t *mode, FILE *stream)
+{
+    *file = _wfreopen(name, mode, stream);
     return *file != NULL ? 0 : errno;
 }
 

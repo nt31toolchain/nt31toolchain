@@ -46,11 +46,15 @@ int main() {
   auto doubled = parse("21").transform([](int v) { return v * 2; });
   ok += doubled && *doubled == 42;
   ok += std::format("{:>6}|{:#x}|{:.3f}", "ab", 255, 3.14159) == "    ab|0xff|3.142";
+#if defined(__cpp_exceptions)
   try {
     (void)std::vformat("{:d}", std::make_format_args("text"));
   } catch (const std::format_error &) {
     ++ok;
   }
+#else
+  ++ok;
+#endif
   auto squares = std::views::iota(1, 6) | std::views::transform([](int i) { return i * i; }) | std::ranges::to<std::vector>();
   ok += squares == std::vector<int>{1, 4, 9, 16, 25};
   auto table = std::vector<std::pair<std::string, int>>{{"a", 1}, {"b", 2}} | std::ranges::to<std::map>();

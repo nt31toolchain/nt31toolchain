@@ -20,6 +20,20 @@
         munit_assert_int(result, ==, (int)strlen(expected)); \
     } while (0)
 
+/* Positional arguments of _sprintf_p (Visual C++ 2005 and later). */
+TEST(positional_arguments)
+{
+    char buffer[64], small[6];
+    CHECK(_sprintf_p(buffer, sizeof(buffer), "%2$s %1$d %3$.2f %1$05d", 42, "text", 2.5) == 18);
+    CHECK(strcmp(buffer, "text 42 2.50 00042") == 0);
+    CHECK(_sprintf_p(buffer, sizeof(buffer), "%2$*1$d|%3$lld|100%%", 4, 7, 5000000000LL) > 0);
+    CHECK(strcmp(buffer, "   7|5000000000|100%") == 0);
+    CHECK(_sprintf_p(buffer, sizeof(buffer), "plain %d %s", 3, "x") == 9 && strcmp(buffer, "plain 3 x") == 0);
+    /* As vsnprintf of C99: the whole length, the text cut. */
+    CHECK(_sprintf_p(small, sizeof(small), "%1$s", "abcdefgh") == 8 && strcmp(small, "abcde") == 0);
+    CHECK(_sprintf_p(buffer, sizeof(buffer), "%1$d %d", 1, 2) == -1);
+}
+
 TEST(integers)
 {
     FORMATS("-1234567890123 11f71fb04cb 18446744073709551615", "%lld %llx %llu", -1234567890123LL, 0x11f71fb04cbULL,
@@ -141,6 +155,7 @@ TEST(wide_date_format)
 }
 
 static MunitTest tests[] = {
+    NT31_TEST_ENTRY(positional_arguments),
     NT31_TEST_ENTRY(integers),
     NT31_TEST_ENTRY(strings),
     NT31_TEST_ENTRY(floating_point),

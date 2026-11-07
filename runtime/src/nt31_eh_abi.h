@@ -1,19 +1,9 @@
 #ifndef NT31_EH_ABI_H
 #define NT31_EH_ABI_H
-/* The structures of the Microsoft C++ ABI for exceptions and run-time type
-   information, as clang emits them for 32-bit targets, and the internal
-   interface between the files of the C++ support (nt31_cxxeh*.c,
-   nt31_rtti.c, nt31_exception_ptr.cpp).
-
-   Sources of the layouts in llvm-project: clang/lib/CodeGen/
-   MicrosoftCXXABI.cpp (type information, throw information),
-   llvm/lib/CodeGen/AsmPrinter/WinException.cpp (function information),
-   llvm/lib/Target/X86/X86WinEHState.cpp (the registration of i386).
-
-   Each pointer is an absolute 32-bit address; the image-relative form is
-   for 64-bit targets only. On i386 the state of a function is the TryLevel
-   field of its registration; the function information has no table from
-   addresses to states. */
+/* The structures of the Microsoft C++ ABI for exceptions and RTTI as
+   clang emits them for 32-bit targets (MicrosoftCXXABI.cpp,
+   WinException.cpp, X86WinEHState.cpp), and the interface between the
+   files of the C++ support. */
 
 #include <windows.h>
 #include <stdint.h>

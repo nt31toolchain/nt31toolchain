@@ -1,11 +1,8 @@
 #ifndef NT31_RUNTIME_H
 #define NT31_RUNTIME_H
-/* Backfills what the 1993 NT 3.1 SDK predates but libc++ and current C
-   programs assume: C95/C99 library pieces, and the MSVC-ABI 64-bit
-   arithmetic runtime hooks the compiler itself emits calls to.
-   Forced-included (-include) into every C and C++ translation unit built
-   with this toolchain; see README's "libc++" section for what each piece
-   is for. Assembler sources and resource scripts get nothing from it. */
+/* The C95 and C99 parts that the runtime of 1993 does not have, and the
+   helpers that clang calls. nt31_sdk.h includes it in each C and C++
+   translation unit. */
 #if !defined(__ASSEMBLER__) && !defined(RC_INVOKED)
 
 #include <stdarg.h>
@@ -48,13 +45,8 @@ typedef __UINTPTR_TYPE__ uintptr_t;
 typedef __INTPTR_TYPE__ intptr_t;
 #endif
 
-/* This SDK predates the WINVER/_WIN32_WINNT feature-test scheme entirely
-   (no <sdkddkver.h>-style macros exist anywhere in it) -- left undefined,
-   libc++'s <chrono>/win32.h would treat every `#if _WIN32_WINNT >= ...`
-   check as `0 >= 0`, i.e. true, and reach for Windows 8+ entry points
-   (GetSystemTimePreciseAsFileTime) that don't exist here. Pin the target
-   to NT 3.10 so those checks correctly fall back to the dynamically
-   resolved-with-fallback path (see winbase.h's GetSystemTimeAsFileTime). */
+/* The SDK has no _WIN32_WINNT; libc++ would take an undefined one as a
+   later version. */
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0310
 #endif
@@ -65,17 +57,18 @@ typedef __INTPTR_TYPE__ intptr_t;
 #define _WIN32_WINNT_WIN10 0x0A00
 #endif
 
-/* winapifamily.h's own macros: chrono.cpp only #includes <winapifamily.h>
-   inside an `#if _WIN32_WINNT >= _WIN32_WINNT_WIN8` block, which the pin
-   above makes false, but it still references WINAPI_FAMILY_PARTITION(...)
-   textually outside that guard -- an undefined function-like macro there
-   is a hard preprocessor error even when short-circuited away by `&&`, so
-   these need to be visible unconditionally, not only via winapifamily.h. */
+/* chrono.cpp uses WINAPI_FAMILY_PARTITION outside of its version test. */
 #ifndef WINAPI_PARTITION_DESKTOP
 #define WINAPI_PARTITION_DESKTOP 1
 #endif
 #ifndef WINAPI_FAMILY_PARTITION
 #define WINAPI_FAMILY_PARTITION(x) (x)
+#endif
+
+/* The C runtime of Visual C++ gives this annotation of the code analysis
+   with each of its headers (sal.h); it has no effect. */
+#ifndef __analysis_assume
+#define __analysis_assume(expression)
 #endif
 
 #define FP_NAN       0
@@ -224,7 +217,13 @@ int __cdecl fscanf(struct _iobuf *file, const char *format, ...) NT31_RUNTIME_NA
 int __cdecl scanf(const char *format, ...) NT31_RUNTIME_NAME("scanf");
 #undef NT31_RUNTIME_NAME
 #pragma clang diagnostic pop
+/* As in <ctype.h> of later runtimes: the letters of ASCII, without the
+   locale. */
+static __inline int __ascii_iswalpha(int c) { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'); }
 int _wopen(const wchar_t *name, int flags, ...);
+errno_t _wsopen_s(int *fd, const wchar_t *name, int flags, int share, int mode);
+/* The path of the program, as the variable _wpgmptr of later runtimes. */
+errno_t _get_wpgmptr(wchar_t **program);
 #ifndef _OFF_T_DEFINED
 #define _OFF_T_DEFINED
 typedef long _off_t;
@@ -288,6 +287,14 @@ size_t __nt31_strftime(char *buffer, size_t size, const char *format, const stru
 #define strftime __nt31_strftime
 errno_t gmtime_s(struct tm *result, const time_t *time);
 errno_t localtime_s(struct tm *result, const time_t *time);
+/* mktime for a time in UTC (later runtimes). An own symbol: the static C
+   runtime of Visual C++ 4.0 for MIPS has the function too. */
+#if defined(_M_IX86)
+time_t _mkgmtime(struct tm *time) __asm__("___nt31_mkgmtime");
+#else
+time_t _mkgmtime(struct tm *time) __asm__("__nt31_mkgmtime");
+#endif
+#define _mkgmtime32 _mkgmtime
 
 /* The bounds-checked string functions of later runtimes; see
    nt31_secure.c. */
@@ -323,6 +330,7 @@ int getenv_s(size_t *required, char *buffer, size_t size, const char *name);
 int _vscprintf(const char *format, __builtin_va_list arguments);
 int _vscwprintf(const wchar_t *format, __builtin_va_list arguments);
 __int64 _strtoi64(const char *text, char **end, int base);
+__int64 _atoi64(const char *text);
 unsigned __int64 _strtoui64(const char *text, char **end, int base);
 int _controlfp_s(unsigned int *current, unsigned int value, unsigned int mask);
 /* The control words of the x87 unit and of SSE of later runtimes: the x87
@@ -362,13 +370,23 @@ unsigned __int64 _wcstoui64(const wchar_t *text, wchar_t **end, int base);
 #define _WRITE_ABORT_MSG 0x1
 #define _CALL_REPORTFAULT 0x2
 #define _set_abort_behavior(flags, mask) 0u
+/* Where the C runtime of 1993 writes the message of a failed assertion: it
+   has one place only, so the mode does not change; the result is the mode
+   of that runtime (_OUT_TO_DEFAULT). */
+#define _OUT_TO_DEFAULT 0
+#define _OUT_TO_STDERR 1
+#define _OUT_TO_MSGBOX 2
+#define _REPORT_ERRMODE 3
+#define _set_error_mode(mode) ((void)(mode), _OUT_TO_DEFAULT)
 /* The runtime of 1993 has no parameter checks and thus no handler for
    them. */
 typedef void (*_invalid_parameter_handler)(const wchar_t *, const wchar_t *, const wchar_t *, unsigned int,
                                            uintptr_t);
 #define _set_invalid_parameter_handler(handler) ((void)(handler), (_invalid_parameter_handler)0)
 #define _set_thread_local_invalid_parameter_handler(handler) ((void)(handler), (_invalid_parameter_handler)0)
-#define _resetstkoflw() 0
+/* After a stack overflow that the program caught: makes the guard page
+   of the stack again (nt31_win32_compat.c). 0 if that is not possible. */
+int _resetstkoflw(void);
 /* <limits.h> of later runtimes. */
 #ifndef _I64_MAX
 #define _I64_MIN (-9223372036854775807LL - 1)
@@ -442,6 +460,12 @@ int _wsplitpath_s(const wchar_t *path, wchar_t *drive, size_t drive_size, wchar_
                   size_t directory_size, wchar_t *name, size_t name_size, wchar_t *extension,
                   size_t extension_size);
 int _wfopen_s(struct _iobuf **file, const wchar_t *name, const wchar_t *mode);
+/* printf with positional arguments ("%2$s %1$d"), as later runtimes have it
+   (nt31_positional.c). */
+int _vsprintf_p(char *buffer, size_t size, const char *format, va_list arguments);
+int _sprintf_p(char *buffer, size_t size, const char *format, ...);
+struct _iobuf *_wfreopen(const wchar_t *name, const wchar_t *mode, struct _iobuf *stream);
+int _wfreopen_s(struct _iobuf **file, const wchar_t *name, const wchar_t *mode, struct _iobuf *stream);
 wchar_t *_wgetenv(const wchar_t *name);
 /* The wide environment table of later C runtimes, made from the environment
    block of the process at each use. A declaration "extern wchar_t
@@ -492,25 +516,12 @@ void  _aligned_free(void *ptr);
 void *_aligned_realloc(void *ptr, size_t size, size_t alignment);
 int  *_errno(void);
 
-/* Runs global C++ objects' constructors (see nt31_runtime_cxx.cpp).
-   Call this once, first thing in your program's entry point, before
-   touching any global/namespace-scope object with a non-trivial
-   constructor -- this toolchain's WinMainCRTStartup replacements never
-   run it for you the way a real CRT startup would. */
+/* Runs the C++ initializers in a program without the start-up code of the
+   C runtime (docs/using-details.md). */
 void __nt31_run_global_constructors(void);
 
-/* MSVC-ABI 64-bit arithmetic runtime hooks: clang emits direct calls to
-   these bare names (no leading underscore beyond normal C decoration, no
-   stdcall "@N" suffix) for 64-bit division/modulo/multiply on this
-   target, regardless of what the source uses. Neither this SDK nor
-   compiler-rt provide them (compiler-rt only implements the unrelated
-   GCC-convention __udivdi3-family names). __stdcall alone would make
-   clang append "@16" to the *definition's* symbol name while the
-   compiler's call sites expect the bare name, so each is pinned with an
-   explicit asm label to keep the callee-cleanup calling convention
-   without that suffix -- getting this wrong corrupts the stack, not just
-   a link error. i386 only: on MIPS clang calls the compiler-rt names
-   (__divdi3 and so on), and the builtins library provides them. */
+/* i386: the 64-bit helpers that clang calls (_alldiv, ...) are stdcall
+   without the "@N" suffix. */
 #if defined(_M_IX86)
 unsigned long long __stdcall _aulldiv(unsigned long long a, unsigned long long b) __asm__("__aulldiv");
 unsigned long long __stdcall _aullrem(unsigned long long a, unsigned long long b) __asm__("__aullrem");
@@ -540,6 +551,10 @@ template <size_t size> inline int wcscat_s(wchar_t (&to)[size], const wchar_t *f
 #endif
 
 #include "nt31_locale.h"
+#ifdef __cplusplus
+/* As with the C++ library of Visual C++: the debug report names. */
+#include <crtdbg.h>
+#endif
 
 #endif /* !__ASSEMBLER__ && !RC_INVOKED */
 

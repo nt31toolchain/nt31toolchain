@@ -27,6 +27,13 @@ project follows [Semantic Versioning](https://semver.org/).
 - Functions of later Windows versions for programs on Windows NT 3.x
   (`winapi/`), and the parts of the C runtime that the runtime of 1993
   does not have.
+- The run-time library adds positional `printf` arguments,
+  `_resetstkoflw`, `crtdbg.h`, the wide fields of `localeconv`, the access
+  control functions of Windows NT 4.0 and resources in several languages
+  on Windows NT 3.1.
+- The SDK has the copyright notices of the OpenLibm functions of the
+  run-time library (`share/doc/nt31/runtime/THIRD-PARTY-NOTICES.txt`); the
+  installers of the ports put them beside the programs.
 - CMake toolchain files and Meson cross files; make and autoconf work with
   the plain compiler commands.
 - Packages: a self-extracting installer for Linux hosts and an installer

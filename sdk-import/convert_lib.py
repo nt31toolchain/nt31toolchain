@@ -272,6 +272,102 @@ def _fix_object(member):
     return bytes(buf)
 
 
+# libcmt.lib has start-up members for main, WinMain and DLLs that each
+# define _amsg_exit and _aexit_rtn; lld-link resolves the entry point last
+# and can load two of them. The members for WinMain and DLLs rename theirs.
+CONSOLE_ENTRIES = {"_mainCRTStartup", "mainCRTStartup"}
+OTHER_ENTRIES = {"_WinMainCRTStartup", "WinMainCRTStartup", "__DllMainCRTStartup@12", "_DllMainCRTStartup"}
+
+
+def _symbol_entries(member):
+    """(offset of the entry, name, value, section, storage class) of each
+    symbol of an object."""
+    hdr = _header(member)
+    if hdr is None:
+        return []
+    _, _, symptr, nsyms = hdr
+    strtab = symptr + nsyms * 18
+    entries = []
+    off, i = symptr, 0
+    while i < nsyms:
+        name8, value, secnum, _, sclass, naux = struct.unpack_from("<8sIhHBB", member, off)
+        if name8[:4] == b"\x00\x00\x00\x00":
+            start = strtab + struct.unpack_from("<I", name8, 4)[0]
+            name = member[start:member.index(b"\x00", start)].decode("ascii", "replace")
+        else:
+            name = name8.rstrip(b"\x00").decode("ascii", "replace")
+        entries.append((off, name, value, secnum, sclass))
+        off += 18 * (1 + naux)
+        i += 1 + naux
+    return entries
+
+
+def _external_definitions(member):
+    return {name: (off, value, secnum) for off, name, value, secnum, sclass in _symbol_entries(member)
+            if sclass == 2 and secnum > 0}
+
+
+def _definition_bytes(member, value, secnum):
+    """The bytes of a definition (to the next symbol of its section) with
+    the places of relocations cleared, and the names of the relocation
+    targets: equal for two copies of the same code at other offsets."""
+    base, nsec, symptr, nsyms = _header(member)
+    sec = _sections(member, base, nsec)[secnum - 1]
+    entries = _symbol_entries(member)
+    ends = sorted(v for _, _, v, n, _ in entries if n == secnum and v > value)
+    end = ends[0] if ends else sec["rawsz"]
+    data = bytearray(member[sec["rawptr"] + value:sec["rawptr"] + end])
+    names = {}
+    for off, name, _, _, _ in entries:
+        names[(off - symptr) // 18] = name
+    targets = []
+    for r in range(sec["nrel"]):
+        offset, symbol, kind = struct.unpack_from("<IIH", member, sec["relptr"] + 10 * r)
+        if value <= offset < end:
+            for k in range(offset - value, min(offset - value + 4, len(data))):
+                data[k] = 0
+            targets.append((offset - value, kind, names.get(symbol, "")))
+    return bytes(data), sorted(targets)
+
+
+def _rename_symbol(member, entry_off, name):
+    """Changes the last character of a symbol name to "$" (same length)."""
+    buf = bytearray(member)
+    hdr = _header(buf)
+    strtab = hdr[2] + hdr[3] * 18
+    if buf[entry_off:entry_off + 4] == b"\x00\x00\x00\x00":
+        start = strtab + struct.unpack_from("<I", buf, entry_off + 4)[0]
+        buf[start + len(name) - 1] = ord("$")
+    else:
+        buf[entry_off + len(name) - 1] = ord("$")
+    return bytes(buf)
+
+
+def _private_startup_duplicates(members):
+    """Renames the copies of the definitions that the start-up members for
+    WinMain and DLLs share with the one for main; they must be identical."""
+    definitions = [_external_definitions(m) for m in members]
+    console = [i for i, d in enumerate(definitions) if CONSOLE_ENTRIES & d.keys()]
+    others = [i for i, d in enumerate(definitions) if OTHER_ENTRIES & d.keys()]
+    if len(console) != 1 or not others:
+        return members
+    main = console[0]
+    members = list(members)
+    for i in others:
+        shared = sorted((definitions[i].keys() & definitions[main].keys()) - CONSOLE_ENTRIES - OTHER_ENTRIES)
+        for name in shared:
+            _, value, secnum = definitions[i][name]
+            _, main_value, main_secnum = definitions[main][name]
+            if _definition_bytes(members[i], value, secnum) != _definition_bytes(members[main], main_value,
+                                                                                   main_secnum):
+                raise SystemExit("convert_lib.py: the start-up members define %s differently" % name)
+        # Names can share their bytes in the string table (".._amsg_exit"
+        # ends with "_amsg_exit"): rename after all comparisons.
+        for name in shared:
+            members[i] = _rename_symbol(members[i], definitions[i][name][0], name)
+    return members
+
+
 def _raw_members(path):
     with open(path, "rb") as f:
         data = f.read()
@@ -417,10 +513,10 @@ def split(path, outdir, machine="i386"):
                 if not _is_superseded_call_thunk(m, func_name_set, machine)]
 
     count = 0
-    for member in kept:
+    for member in _private_startup_duplicates([_fix_object(m) for m in kept]):
         count += 1
         with open(os.path.join(outdir, f"member_{count:05d}.obj"), "wb") as out:
-            out.write(_fix_object(member))
+            out.write(member)
 
     if dll_name and (func_names or data_names or data_imports):
         count = _generate_import_lib(dll_name, func_names, data_names, outdir,

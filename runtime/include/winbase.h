@@ -19,12 +19,7 @@
 #define _W64
 #endif
 
-/* GetSystemTimeAsFileTime postdates this SDK -- absent from winbase.h and
-   from kernel32's own exports (checked directly), unlike GetSystemTime,
-   which this SDK does have. libc++'s <chrono> system_clock needs it.
-   Declared here (FILETIME/SYSTEMTIME/DWORD are already visible, defined
-   earlier in the real winbase.h pulled in above); implemented in
-   nt31_runtime.c on top of GetSystemTime(). */
+/* GetSystemTimeAsFileTime is newer than the SDK; <chrono> needs it. */
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -308,6 +303,19 @@ BOOL WINAPI CreateWellKnownSid(WELL_KNOWN_SID_TYPE type, PSID domain, PSID sid, 
 BOOL WINAPI IsWellKnownSid(PSID sid, WELL_KNOWN_SID_TYPE type);
 BOOL WINAPI CheckTokenMembership(HANDLE token, PSID sid, PBOOL member);
 
+/* CreateProcess that also starts a program whose name is in quotes at the
+   start of the command line, which Windows NT 3.1 does not find. */
+BOOL WINAPI __nt31_CreateProcessW(LPCWSTR application, LPWSTR commandLine, LPSECURITY_ATTRIBUTES processSecurity,
+                                  LPSECURITY_ATTRIBUTES threadSecurity, BOOL inheritHandles, DWORD flags,
+                                  LPVOID environment, LPCWSTR directory, LPSTARTUPINFOW startup,
+                                  LPPROCESS_INFORMATION information);
+BOOL WINAPI __nt31_CreateProcessA(LPCSTR application, LPSTR commandLine, LPSECURITY_ATTRIBUTES processSecurity,
+                                  LPSECURITY_ATTRIBUTES threadSecurity, BOOL inheritHandles, DWORD flags,
+                                  LPVOID environment, LPCSTR directory, LPSTARTUPINFOA startup,
+                                  LPPROCESS_INFORMATION information);
+#define CreateProcessW __nt31_CreateProcessW
+#define CreateProcessA __nt31_CreateProcessA
+
 /* User APCs, thread handles by identifier, I/O cancellation and waitable
    timers; see nt31_apc.c for how they work on this system and for their
    limits. */
@@ -392,6 +400,15 @@ NT31_INTERLOCKED LONGLONG WINAPI InterlockedExchangeAdd64(LONGLONG volatile *tar
 NT31_INTERLOCKED LONGLONG WINAPI InterlockedAdd64(LONGLONG volatile *target, LONGLONG value) {
     return __atomic_fetch_add(target, value, __ATOMIC_SEQ_CST) + value;
 }
+/* Windows NT 3.1 to 3.51 for Intel 386 give only the sign of the result. */
+NT31_INTERLOCKED LONG WINAPI nt31_InterlockedIncrement(LONG volatile *target) {
+    return __atomic_add_fetch(target, 1, __ATOMIC_SEQ_CST);
+}
+NT31_INTERLOCKED LONG WINAPI nt31_InterlockedDecrement(LONG volatile *target) {
+    return __atomic_sub_fetch(target, 1, __ATOMIC_SEQ_CST);
+}
+#define InterlockedIncrement nt31_InterlockedIncrement
+#define InterlockedDecrement nt31_InterlockedDecrement
 NT31_INTERLOCKED LONGLONG WINAPI InterlockedIncrement64(LONGLONG volatile *target) {
     return __atomic_fetch_add(target, 1, __ATOMIC_SEQ_CST) + 1;
 }
