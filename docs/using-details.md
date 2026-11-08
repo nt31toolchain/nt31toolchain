@@ -351,6 +351,15 @@ How it works:
   `nt31_crtdll_startup.lib` of the toolchain). The functions
   that the run-time library adds are in each module; only what
   `crtdll.dll` exports is shared.
+- The start-up code of DLLs with `crtdll.dll` comes from
+  `nt31_dll_startup.lib` of the toolchain on all processors. A DLL keeps
+  its own list of `atexit` functions and destructors of static objects,
+  and calls them when it detaches from the process (`FreeLibrary` or the
+  end of the process), as with the C runtime DLLs of later versions.
+  The list of `crtdll.dll` itself is one list for all modules: it runs
+  the functions at the end of the process, also after `FreeLibrary`, and
+  does not run them when the process ends with `ExitProcess`. A program
+  gives its `atexit` functions to `crtdll.dll`.
 - `crtdll.dll` is a file of the target system. The import library is
   the one of the Windows NT 3.1 SDK; all its functions are in the
   `crtdll.dll` of Windows NT 3.51 for MIPS.

@@ -30,7 +30,10 @@ project follows [Semantic Versioning](https://semver.org/).
 - The run-time library adds positional `printf` arguments and the size
   modifiers `%I` and `%I32`, `_resetstkoflw`, `crtdbg.h`, the wide fields
   of `localeconv`, the access control functions of Windows NT 4.0 and
-  resources in several languages on Windows NT 3.1.
+  resources in several languages on Windows NT 3.1. A DLL with
+  `crtdll.dll` calls its `atexit` functions and the destructors of its
+  static objects when it is unloaded, as with the C runtime DLLs of later
+  versions.
 - The SDK has the copyright notices of the OpenLibm functions of the
   run-time library (`share/doc/nt31/runtime/THIRD-PARTY-NOTICES.txt`); the
   installers of the ports put them beside the programs.

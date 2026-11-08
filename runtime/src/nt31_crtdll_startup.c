@@ -39,6 +39,11 @@ void __nt31_startup_initialize(void);
 #define NT31_STARTUP_EXE 2
 #define NT31_STARTUP_WINEXE 3
 #define NT31_STARTUP_DLL 4
+#define NT31_STARTUP_ONEXIT 5
+#define NT31_STARTUP_DLLMAIN 6
+
+extern int __nt31_onexit_in_dll;
+void __nt31_run_onexit(void);
 
 #if NT31_STARTUP_PART == NT31_STARTUP_DATA
 /* binmode.obj and commode.obj of the SDK replace them. */
@@ -137,27 +142,20 @@ void __cdecl WinMainCRTStartup(void)
 
 #elif NT31_STARTUP_PART == NT31_STARTUP_DLL
 
-/* The C++ initializers of a DLL run once, at the first attach. Functions
-   from atexit run at the end of the process (crtdll.dll has one list for
-   all modules). */
+/* The C++ initializers of a DLL run once, at the first attach; the
+   functions from atexit at the last detach. */
 BOOL WINAPI _CRT_INIT(HINSTANCE instance, DWORD reason, LPVOID reserved)
 {
     static LONG attached;
 
     (void)instance;
     (void)reserved;
-    if (reason == DLL_PROCESS_ATTACH && attached++ == 0)
+    if (reason == DLL_PROCESS_ATTACH && attached++ == 0) {
+        __nt31_onexit_in_dll = 1;
         _initterm(__xc_a, __xc_z);
-    else if (reason == DLL_PROCESS_DETACH && attached > 0)
-        --attached;
-    return TRUE;
-}
-
-__attribute__((weak)) BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
-{
-    (void)instance;
-    (void)reason;
-    (void)reserved;
+    } else if (reason == DLL_PROCESS_DETACH && attached > 0 && --attached == 0) {
+        __nt31_run_onexit();
+    }
     return TRUE;
 }
 
@@ -173,6 +171,91 @@ BOOL WINAPI _DllMainCRTStartup(HINSTANCE instance, DWORD reason, LPVOID reserved
         (reason == DLL_PROCESS_ATTACH && !result))
         _CRT_INIT(instance, reason == DLL_PROCESS_ATTACH ? DLL_PROCESS_DETACH : reason, reserved);
     return result;
+}
+
+#elif NT31_STARTUP_PART == NT31_STARTUP_ONEXIT
+
+typedef int(__cdecl *nt31_onexit_t)(void);
+
+int __nt31_onexit_in_dll;
+static nt31_onexit_t *onexit_functions;
+static long onexit_count, onexit_capacity;
+static LONG onexit_lock;
+
+static void lock_onexit(void)
+{
+    while (InterlockedExchange(&onexit_lock, 1))
+        Sleep(0);
+}
+
+static void unlock_onexit(void)
+{
+    InterlockedExchange(&onexit_lock, 0);
+}
+
+/* A program gives the function to crtdll.dll, a DLL keeps it in its own
+   list (_CRT_INIT). */
+nt31_onexit_t __cdecl _onexit(nt31_onexit_t function)
+{
+    static nt31_onexit_t(__cdecl * system_onexit)(nt31_onexit_t);
+    nt31_onexit_t *functions;
+
+    if (!__nt31_onexit_in_dll) {
+        if (!system_onexit)
+            system_onexit = (nt31_onexit_t(__cdecl *)(nt31_onexit_t))GetProcAddress(
+                GetModuleHandleA("crtdll.dll"), "_onexit");
+        return system_onexit ? system_onexit(function) : NULL;
+    }
+    lock_onexit();
+    if (onexit_count == onexit_capacity) {
+        long capacity = onexit_capacity ? 2 * onexit_capacity : 32;
+        functions = onexit_functions
+                        ? HeapReAlloc(GetProcessHeap(), 0, onexit_functions, capacity * sizeof(*functions))
+                        : HeapAlloc(GetProcessHeap(), 0, capacity * sizeof(*functions));
+        if (!functions) {
+            unlock_onexit();
+            return NULL;
+        }
+        onexit_functions = functions;
+        onexit_capacity = capacity;
+    }
+    onexit_functions[onexit_count++] = function;
+    unlock_onexit();
+    return function;
+}
+
+int __cdecl atexit(void(__cdecl *function)(void))
+{
+    return _onexit((nt31_onexit_t)function) ? 0 : -1;
+}
+
+/* In the reverse order of registration; a function can register another. */
+void __nt31_run_onexit(void)
+{
+    lock_onexit();
+    while (onexit_count > 0) {
+        nt31_onexit_t function = onexit_functions[--onexit_count];
+        unlock_onexit();
+        function();
+        lock_onexit();
+    }
+    if (onexit_functions)
+        HeapFree(GetProcessHeap(), 0, onexit_functions);
+    onexit_functions = NULL;
+    onexit_capacity = 0;
+    unlock_onexit();
+}
+
+#elif NT31_STARTUP_PART == NT31_STARTUP_DLLMAIN
+
+/* The DllMain of a DLL without one: an object file of its own, as in
+   crtdll.lib, which the linker takes only then. */
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
+{
+    (void)instance;
+    (void)reason;
+    (void)reserved;
+    return TRUE;
 }
 
 #else

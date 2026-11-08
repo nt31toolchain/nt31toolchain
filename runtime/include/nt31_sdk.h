@@ -26,6 +26,9 @@
 #pragma comment(lib, "nt31_runtime_dll.lib")
 #pragma comment(lib, "libc++_dll.lib")
 #endif
+/* Before crtdll.lib, whose start-up code of DLLs it replaces: a DLL calls
+   its atexit functions when it detaches (nt31_crtdll_startup.c). */
+#pragma comment(lib, "nt31_dll_startup.lib")
 #pragma comment(lib, "nt31_crtdll.lib")
 #pragma comment(lib, "nt31_crt_dll.lib")
 #if defined(NT31_MSDK_CRTDLL_STARTUP) && !NT31_MSDK_CRTDLL_STARTUP
