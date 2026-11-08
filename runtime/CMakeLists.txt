@@ -91,12 +91,15 @@ set_source_files_properties(${S}/nt31_crt_i386.c ${S}/nt31_seh_i386.c ${S}/nt31_
 # for each entry point.
 if(processor STREQUAL "ppc" AND NT31_CRT STREQUAL "dll")
   set(startup_objects)
-  foreach(part 1 2 3 4)
+  foreach(part 1 2 3)
     add_library(startup_${part} OBJECT ${S}/nt31_crtdll_startup.c)
     target_compile_options(startup_${part} PRIVATE ${crt_options} ${sdk_includes} -DNT31_STARTUP_PART=${part})
     list(APPEND startup_objects $<TARGET_OBJECTS:startup_${part}>)
   endforeach()
-  add_library(nt31_crtdll_startup STATIC ${startup_objects} ${S}/nt31_chkstk_ppc.s)
+  if(processor STREQUAL "ppc")
+    list(APPEND startup_objects ${S}/nt31_chkstk_ppc.s)
+  endif()
+  add_library(nt31_crtdll_startup STATIC ${startup_objects})
   set_target_properties(nt31_crtdll_startup PROPERTIES LINKER_LANGUAGE C PREFIX "" SUFFIX ".lib")
   install(TARGETS nt31_crtdll_startup ARCHIVE DESTINATION lib/nt31/${NT31_TRIPLE})
   # binmode.obj, commode.obj and setargv.obj for an SDK import without them;
@@ -109,6 +112,20 @@ if(processor STREQUAL "ppc" AND NT31_CRT STREQUAL "dll")
       RENAME ${object}.obj)
     math(EXPR part "${part} + 1")
   endforeach()
+endif()
+# nt31_dll_startup.lib (all processors): the start-up code of DLLs for
+# crtdll.dll, with a list of atexit functions for each DLL. nt31_sdk.h names
+# it before crtdll.lib, whose start-up code of DLLs it replaces.
+if(NT31_CRT STREQUAL "dll")
+  set(dll_startup_objects)
+  foreach(part 4 5 6)
+    add_library(dll_startup_${part} OBJECT ${S}/nt31_crtdll_startup.c)
+    target_compile_options(dll_startup_${part} PRIVATE ${crt_options} ${sdk_includes} -DNT31_STARTUP_PART=${part})
+    list(APPEND dll_startup_objects $<TARGET_OBJECTS:dll_startup_${part}>)
+  endforeach()
+  add_library(nt31_dll_startup STATIC ${dll_startup_objects})
+  set_target_properties(nt31_dll_startup PROPERTIES LINKER_LANGUAGE C PREFIX "" SUFFIX ".lib")
+  install(TARGETS nt31_dll_startup ARCHIVE DESTINATION lib/nt31/${NT31_TRIPLE})
 endif()
 
 # The C++ level: only in the C++ library.

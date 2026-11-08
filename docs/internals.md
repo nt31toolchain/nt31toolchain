@@ -329,13 +329,21 @@ the NT 3.51 SDK) already have some functions of the run-time library
 There these functions are weak symbols (`NT31_CRT_WEAK`): the one of the
 C runtime is used if it has one.
 
-`nt31_crtdll_startup.lib` (PowerPC) is for an import without the start-up
-code of `crtdll.lib` (no NT 3.51 SDK): `nt31_crtdll_startup.c` has what
-`crtdll.lib` of the SDK has for the other targets (`mainCRTStartup`,
-`WinMainCRTStartup`, `_DllMainCRTStartup`, `_CRT_INIT`, the C++
-initializer table, the TLS directory), and `nt31_chkstk_ppc.s` the stack
-probe `_RtlCheckStack.12`. The prefix header names the library only then
-(`nt31_msdk.h`).
+`nt31_crtdll_startup.lib` (PowerPC) is for an import without the
+start-up code of `crtdll.lib` (no NT 3.51 SDK): `nt31_crtdll_startup.c`
+has what `crtdll.lib` of the SDK has for the other targets
+(`mainCRTStartup`, `WinMainCRTStartup`, the C++ initializer table, the TLS
+directory), and `nt31_chkstk_ppc.s` the stack probe `_RtlCheckStack.12`.
+The prefix header names the library only then (`nt31_msdk.h`).
+
+`nt31_dll_startup.lib` (all processors, `crtdll.dll`) has the start-up
+code of DLLs from the same file (`_DllMainCRTStartup`, `_CRT_INIT`, a
+default `DllMain`) and `atexit` and `_onexit`. The prefix header names it
+before `crtdll.lib`, so that the linker takes these symbols from it. In a
+DLL (`_CRT_INIT` has run), `_onexit` keeps the functions in a list of the
+DLL, which `_CRT_INIT` calls at the last detach; in a program it passes
+them to `_onexit` of `crtdll.dll`. The `_CRT_INIT` of the Windows NT 3.1
+SDK (i386, MIPS) does only the same count of attaches and `_initterm`.
 
 ## libc++
 
