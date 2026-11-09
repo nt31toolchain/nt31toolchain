@@ -109,9 +109,11 @@ version 2 is emulated on top of it (`nt31_winsock2.c`):
   `inet_ntop`, for IPv4 only.
 - The event functions (`WSACreateEvent`, `WSAEventSelect`,
   `WSAEnumNetworkEvents`, `WSAWaitForMultipleEvents`).
-  `WSAWaitForMultipleEvents` polls the sockets with `select` every
-  10 ms. The conditions are level-triggered, only one thread at a time
-  may use the functions, and a wait for all events is not supported.
+  `WSAEventSelect` gets the notifications of the system through
+  `WSAAsyncSelect` and a hidden window of a thread of the run-time
+  library, which sets the events; at most `FD_SETSIZE` sockets have an
+  event. `WSAEventSelect` must not be called from `DllMain` (see "DLLs
+  and the threads of the libraries").
 - `WSAStartup` reports version 2 to a program that asks for it and
   includes `<winsock2.h>`; the system library is started with
   version 1.1.
@@ -373,6 +375,29 @@ How it works:
 - An object file that was not compiled with the prefix header (an
   assembly file, for example) names no runtime; a program of such
   files only must name the libraries itself.
+
+### DLLs and the threads of the libraries
+
+The run-time library and the Windows API layer are static libraries:
+each module (program, DLL) has its own copy, with its own data.
+
+- Some functions start a thread that runs code of the module: waitable
+  timers, timer queues of the layer, and the Winsock event functions.
+  A DLL that starts such a thread stays loaded until the process ends,
+  also after `FreeLibrary`. Windows NT 3.x has no
+  `FreeLibraryAndExitThread`, with which the thread could unload the DLL
+  safely.
+- Each module uses up to two TLS slots. Windows NT 3.x has 64 for the
+  whole process; when none is left, the program stops with a message.
+- `WSAEventSelect` must not be called from `DllMain` (also not from the
+  constructor of a static object in a DLL): its first call starts a
+  thread, which cannot start while `DllMain` runs. The call fails after
+  10 seconds. On later versions of Windows, `DllMain` must not call
+  these functions either.
+- A DLL that uses the controls of the Windows API layer
+  (`InitCommonControls` with an old `comctl32.dll`) must stay loaded
+  until the process ends: the layer registers the window classes for
+  the program, with the window procedures in the DLL.
 
 ### Object files of the C runtime
 

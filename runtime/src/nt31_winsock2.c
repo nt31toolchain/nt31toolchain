@@ -3,17 +3,9 @@
 
    Name resolution knows IPv4 only and uses the blocking gethostbyname.
 
-   The event functions do not get notifications from the system, which
-   version 1.1 gives only as window messages. WSAWaitForMultipleEvents
-   polls the sockets of the events with select(). The differences from
-   version 2:
-   - The conditions are level-triggered: FD_WRITE is reported while the
-     socket is writable, not only one time.
-   - Only WSAWaitForMultipleEvents sees the socket conditions; a
-     WaitForMultipleObjects call on the event handle does not.
-   - A wait for all events (waitAll) is not supported.
-   - At most FD_SETSIZE sockets have an event; no lock protects the table,
-     so only one thread at a time may use these functions. */
+   The event functions (WSAEventSelect) get the notifications of the
+   system as window messages of WSAAsyncSelect, through a hidden window of
+   a thread of this file. At most FD_SETSIZE sockets have an event. */
 
 #include "nt31_runtime.h"
 
@@ -256,9 +248,6 @@ void WSAAPI FreeAddrInfoW(PADDRINFOW info) {
     }
 }
 
-const struct in6_addr in6addr_any = {{{0}}};
-const struct in6_addr in6addr_loopback = {{{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1}}};
-
 #define GAI_TEXTS(L) \
     case 0: return L##"no error"; \
     case EAI_AGAIN: return L##"temporary failure in name resolution"; \
@@ -373,18 +362,27 @@ static int overlapped_result(BOOL started, LPOVERLAPPED overlapped, LPDWORD tran
 
 int WSAAPI WSARecv(SOCKET socket, LPWSABUF buffers, DWORD count, LPDWORD received, LPDWORD flags,
                    LPWSAOVERLAPPED overlapped, LPWSAOVERLAPPED_COMPLETION_ROUTINE routine) {
-    DWORD done = 0;
-    if (count != 1 || (flags != NULL && *flags != 0)) {
-        WSASetLastError(WSAEOPNOTSUPP);
-        return SOCKET_ERROR;
-    }
+    DWORD done = 0, i;
     if (overlapped == NULL) {
-        int length = recv(socket, buffers[0].buf, (int)buffers[0].len, 0);
+        /* Without overlapped I/O: one call of recv, into the first buffer
+           that has room (WSARecv can give fewer bytes than the buffers
+           hold). */
+        int length = 0;
+        for (i = 0; i < count && buffers[i].len == 0; ++i)
+            ;
+        if (i < count)
+            length = recv(socket, buffers[i].buf, (int)buffers[i].len, flags != NULL ? (int)*flags : 0);
         if (length == SOCKET_ERROR)
             return SOCKET_ERROR;
         if (received != NULL)
             *received = (DWORD)length;
+        if (flags != NULL)
+            *flags = 0;
         return 0;
+    }
+    if (count != 1 || (flags != NULL && *flags != 0)) {
+        WSASetLastError(WSAEOPNOTSUPP);
+        return SOCKET_ERROR;
     }
     if (routine != NULL) {
         if (!remember_routine(overlapped, routine)) {
@@ -404,18 +402,29 @@ int WSAAPI WSARecv(SOCKET socket, LPWSABUF buffers, DWORD count, LPDWORD receive
 
 int WSAAPI WSASend(SOCKET socket, LPWSABUF buffers, DWORD count, LPDWORD sent, DWORD flags,
                    LPWSAOVERLAPPED overlapped, LPWSAOVERLAPPED_COMPLETION_ROUTINE routine) {
-    DWORD done = 0;
+    DWORD done = 0, i;
+    if (overlapped == NULL) {
+        /* Without overlapped I/O: the buffers one after the other, until
+           one is sent only in part (a non-blocking socket is full). An
+           error after some bytes is reported with the next call. */
+        for (i = 0; i < count; ++i) {
+            int length = buffers[i].len ? send(socket, buffers[i].buf, (int)buffers[i].len, (int)flags) : 0;
+            if (length == SOCKET_ERROR) {
+                if (done == 0)
+                    return SOCKET_ERROR;
+                break;
+            }
+            done += (DWORD)length;
+            if ((ULONG)length < buffers[i].len)
+                break;
+        }
+        if (sent != NULL)
+            *sent = done;
+        return 0;
+    }
     if (count != 1 || flags != 0) {
         WSASetLastError(WSAEOPNOTSUPP);
         return SOCKET_ERROR;
-    }
-    if (overlapped == NULL) {
-        int length = send(socket, buffers[0].buf, (int)buffers[0].len, 0);
-        if (length == SOCKET_ERROR)
-            return SOCKET_ERROR;
-        if (sent != NULL)
-            *sent = (DWORD)length;
-        return 0;
     }
     if (routine != NULL) {
         if (!remember_routine(overlapped, routine)) {
@@ -462,6 +471,36 @@ static BOOL PASCAL connect_ex(SOCKET socket, const struct sockaddr *name, int na
             SetEvent(overlapped->hEvent);
     }
     return TRUE;
+}
+
+/* getpeername of the system; the header gives the name getpeername to the
+   function below. */
+#if defined(_M_IX86)
+int WSAAPI nt31_system_getpeername(SOCKET socket, struct sockaddr *name, int *length) __asm__("_getpeername@12");
+#else
+int WSAAPI nt31_system_getpeername(SOCKET socket, struct sockaddr *name, int *length) __asm__("getpeername");
+#endif
+
+int WSAAPI __nt31_getpeername(SOCKET socket, struct sockaddr *name, int *length) {
+    int attempt;
+
+    for (attempt = 0;; attempt++) {
+        struct timeval now = {0, 0};
+        fd_set writable;
+        int error = 0, size = sizeof(error);
+        int result = nt31_system_getpeername(socket, name, length);
+
+        if (result == 0 || WSAGetLastError() != WSAENOTCONN || attempt == 200)
+            return result;
+        FD_ZERO(&writable);
+        FD_SET(socket, &writable);
+        if (select(0, NULL, &writable, NULL, &now) != 1 ||
+            getsockopt(socket, SOL_SOCKET, SO_ERROR, (char *)&error, &size) != 0 || error != 0) {
+            WSASetLastError(WSAENOTCONN);
+            return result;
+        }
+        Sleep(10);
+    }
 }
 
 int WSAAPI __nt31_setsockopt(SOCKET socket, int level, int option, const char *value, int length) {
@@ -594,6 +633,57 @@ INT WSAAPI WSAStringToAddressW(LPWSTR text, INT family, LPWSAPROTOCOL_INFOW info
     return WSAStringToAddressA(narrow, family, NULL, address, length);
 }
 
+/* IPv4 only: "a.b.c.d", with ":port" if the port is not 0. */
+INT WSAAPI WSAAddressToStringA(struct sockaddr *address, DWORD length, LPWSAPROTOCOL_INFOA info, LPSTR text,
+                               LPDWORD size) {
+    const struct sockaddr_in *in = (const struct sockaddr_in *)address;
+    char buffer[INET_ADDRSTRLEN + 6];
+    DWORD needed;
+    (void)info;
+    if (address == NULL || size == NULL || length < sizeof(*in)) {
+        WSASetLastError(WSAEFAULT);
+        return SOCKET_ERROR;
+    }
+    if (in->sin_family != AF_INET) {
+        WSASetLastError(WSAEINVAL);
+        return SOCKET_ERROR;
+    }
+    inet_ntop(AF_INET, &in->sin_addr, buffer, sizeof(buffer));
+    if (in->sin_port != 0)
+        sprintf(buffer + strlen(buffer), ":%u", ntohs(in->sin_port));
+    needed = (DWORD)strlen(buffer) + 1;
+    if (text == NULL || *size < needed) {
+        *size = needed;
+        WSASetLastError(WSAEFAULT);
+        return SOCKET_ERROR;
+    }
+    memcpy(text, buffer, needed);
+    *size = needed;
+    return 0;
+}
+
+INT WSAAPI WSAAddressToStringW(struct sockaddr *address, DWORD length, LPWSAPROTOCOL_INFOW info, LPWSTR text,
+                               LPDWORD size) {
+    char narrow[INET_ADDRSTRLEN + 6];
+    DWORD narrowSize = sizeof(narrow), needed;
+    (void)info;
+    if (size == NULL) {
+        WSASetLastError(WSAEFAULT);
+        return SOCKET_ERROR;
+    }
+    if (WSAAddressToStringA(address, length, NULL, narrow, &narrowSize) != 0)
+        return SOCKET_ERROR;
+    needed = narrowSize;
+    if (text == NULL || *size < needed) {
+        *size = needed;
+        WSASetLastError(WSAEFAULT);
+        return SOCKET_ERROR;
+    }
+    MultiByteToWideChar(CP_ACP, 0, narrow, -1, text, (int)needed);
+    *size = needed;
+    return 0;
+}
+
 /* A socket of Windows NT is a file handle of the system, so a duplicate of
    the handle is a socket of the same connection. WSADuplicateSocket makes
    the handle in the target process and passes its value in the protocol
@@ -688,16 +778,23 @@ int WSAAPI WSAPoll(LPWSAPOLLFD sockets, ULONG count, INT timeout) {
     return result;
 }
 
-/* Events. */
+/* Events. Version 1.1 reports network events as window messages
+   (WSAAsyncSelect). A thread with a hidden window records each event and
+   sets the event object of the socket. user32.dll loads at the first
+   WSAEventSelect. */
 
-enum { POLL_SLICE_MS = 10 };
+#define EVENT_MESSAGE (WM_USER + 0x4E54)
 
-static struct {
+static struct selection {
     SOCKET socket;
     WSAEVENT event;
     long events;
+    long recorded;
+    int errors[FD_MAX_EVENTS];
 } selections[FD_SETSIZE];
 static int selectionCount;
+static CRITICAL_SECTION selectionLock;
+static HWND eventWindow;
 
 static int find_selection(SOCKET socket) {
     int i;
@@ -707,15 +804,109 @@ static int find_selection(SOCKET socket) {
     return -1;
 }
 
+static struct {
+    ATOM(WINAPI *RegisterClassA)(const WNDCLASSA *windowClass);
+    HWND(WINAPI *CreateWindowExA)(DWORD exStyle, LPCSTR className, LPCSTR name, DWORD style, int x, int y,
+                                  int width, int height, HWND parent, HMENU menu, HINSTANCE instance,
+                                  LPVOID parameter);
+    BOOL(WINAPI *GetMessageA)(LPMSG message, HWND window, UINT first, UINT last);
+    LRESULT(WINAPI *DispatchMessageA)(const MSG *message);
+    LRESULT(WINAPI *DefWindowProcA)(HWND window, UINT message, WPARAM w, LPARAM l);
+} user;
+
+static LRESULT CALLBACK event_window_procedure(HWND window, UINT message, WPARAM w, LPARAM l) {
+    int index, bit;
+    long event = WSAGETSELECTEVENT(l);
+    if (message != EVENT_MESSAGE)
+        return user.DefWindowProcA(window, message, w, l);
+    EnterCriticalSection(&selectionLock);
+    index = find_selection((SOCKET)w);
+    if (index >= 0 && (selections[index].events & event)) {
+        selections[index].recorded |= event;
+        for (bit = 0; bit < FD_MAX_EVENTS; ++bit)
+            if (event == 1L << bit)
+                selections[index].errors[bit] = WSAGETSELECTERROR(l);
+        SetEvent(selections[index].event);
+    }
+    LeaveCriticalSection(&selectionLock);
+    return 0;
+}
+
+extern IMAGE_DOS_HEADER __ImageBase;
+void __nt31_pin_module(void);
+
+static DWORD WINAPI event_thread(LPVOID ready) {
+    static const char className[] = "nt31_winsock2_events";
+    WNDCLASSA windowClass;
+    MSG message;
+    memset(&windowClass, 0, sizeof(windowClass));
+    windowClass.lpfnWndProc = event_window_procedure;
+    /* The module of this code: each module (program, DLL) that has it has
+       its own class, with its own window procedure. */
+    windowClass.hInstance = (HINSTANCE)&__ImageBase;
+    windowClass.lpszClassName = className;
+    user.RegisterClassA(&windowClass);
+    eventWindow = user.CreateWindowExA(0, className, NULL, WS_POPUP, 0, 0, 0, 0, NULL, NULL,
+                                       windowClass.hInstance, NULL);
+    SetEvent((HANDLE)ready);
+    if (eventWindow == NULL)
+        return 1;
+    while (user.GetMessageA(&message, NULL, 0, 0) > 0)
+        user.DispatchMessageA(&message);
+    return 0;
+}
+
+/* The window of the event thread, made at the first call. Another thread
+   that calls at the same time waits until the event "ready" exists. From
+   DllMain the new thread cannot start before DllMain returns: the wait has
+   a limit, and the call fails. */
+static HWND event_window(void) {
+    static volatile LONG started;
+    static HANDLE ready;
+    if (InterlockedCompareExchange(&started, 1, 0) == 0) {
+        HMODULE module = LoadLibraryA("user32.dll");
+        HANDLE thread;
+        DWORD id;
+        InitializeCriticalSection(&selectionLock);
+        ready = CreateEvent(NULL, TRUE, FALSE, NULL);
+        InterlockedExchange(&started, 2);
+        *(FARPROC *)&user.RegisterClassA = GetProcAddress(module, "RegisterClassA");
+        *(FARPROC *)&user.CreateWindowExA = GetProcAddress(module, "CreateWindowExA");
+        *(FARPROC *)&user.GetMessageA = GetProcAddress(module, "GetMessageA");
+        *(FARPROC *)&user.DispatchMessageA = GetProcAddress(module, "DispatchMessageA");
+        *(FARPROC *)&user.DefWindowProcA = GetProcAddress(module, "DefWindowProcA");
+        if (user.RegisterClassA && user.CreateWindowExA && user.GetMessageA && user.DispatchMessageA &&
+            user.DefWindowProcA) {
+            __nt31_pin_module();
+            thread = CreateThread(NULL, 0, event_thread, ready, 0, &id);
+        } else {
+            thread = NULL;
+        }
+        if (thread != NULL)
+            CloseHandle(thread);
+        else
+            SetEvent(ready);
+    }
+    while (started != 2)
+        Sleep(0);
+    if (WaitForSingleObject(ready, 10000) != WAIT_OBJECT_0)
+        return NULL;
+    return eventWindow;
+}
+
 WSAEVENT WSAAPI WSACreateEvent(void) { return CreateEvent(NULL, TRUE, FALSE, NULL); }
 
 BOOL WSAAPI WSACloseEvent(WSAEVENT event) {
     int i;
-    for (i = 0; i < selectionCount;) {
-        if (selections[i].event == event)
-            selections[i] = selections[--selectionCount];
-        else
-            ++i;
+    if (eventWindow != NULL) {
+        EnterCriticalSection(&selectionLock);
+        for (i = 0; i < selectionCount;) {
+            if (selections[i].event == event)
+                selections[i] = selections[--selectionCount];
+            else
+                ++i;
+        }
+        LeaveCriticalSection(&selectionLock);
     }
     return CloseHandle(event);
 }
@@ -725,111 +916,66 @@ BOOL WSAAPI WSASetEvent(WSAEVENT event) { return SetEvent(event); }
 BOOL WSAAPI WSAResetEvent(WSAEVENT event) { return ResetEvent(event); }
 
 int WSAAPI WSAEventSelect(SOCKET socket, WSAEVENT event, long events) {
-    int index = find_selection(socket);
-    u_long nonBlocking = 1;
+    HWND window = event_window();
+    int index, result;
+    if (window == NULL) {
+        WSASetLastError(WSAENOBUFS);
+        return SOCKET_ERROR;
+    }
+    EnterCriticalSection(&selectionLock);
+    index = find_selection(socket);
     if (events == 0) {
         if (index >= 0)
             selections[index] = selections[--selectionCount];
-        return 0;
-    }
-    if (index < 0) {
-        if (selectionCount == FD_SETSIZE) {
-            WSASetLastError(WSAENOBUFS);
-            return SOCKET_ERROR;
+    } else {
+        if (index < 0) {
+            if (selectionCount == FD_SETSIZE) {
+                LeaveCriticalSection(&selectionLock);
+                WSASetLastError(WSAENOBUFS);
+                return SOCKET_ERROR;
+            }
+            index = selectionCount++;
         }
-        index = selectionCount++;
+        memset(&selections[index], 0, sizeof(selections[index]));
+        selections[index].socket = socket;
+        selections[index].event = event;
+        selections[index].events = events;
     }
-    selections[index].socket = socket;
-    selections[index].event = event;
-    selections[index].events = events;
-    /* As version 2 does. */
-    return ioctlsocket(socket, FIONBIO, &nonBlocking);
-}
-
-/* The conditions of one socket now, limited to the events. */
-static long poll_socket(SOCKET socket, long events, int *connectError) {
-    static const struct timeval noWait = {0, 0};
-    fd_set readable, writable, failed;
-    long found = 0;
-
-    FD_ZERO(&readable);
-    FD_ZERO(&writable);
-    FD_ZERO(&failed);
-    if (events & (FD_READ | FD_ACCEPT | FD_CLOSE))
-        FD_SET(socket, &readable);
-    if (events & (FD_WRITE | FD_CONNECT))
-        FD_SET(socket, &writable);
-    if (events & (FD_OOB | FD_CONNECT))
-        FD_SET(socket, &failed);
-    if (select(0, &readable, &writable, &failed, &noWait) <= 0)
-        return 0;
-
-    if (FD_ISSET(socket, &readable)) {
-        u_long available = 0;
-        if (events & FD_ACCEPT)
-            found |= FD_ACCEPT;
-        /* Readable with no data: the peer closed the connection. */
-        else if (ioctlsocket(socket, FIONREAD, &available) == 0 && available == 0)
-            found |= FD_CLOSE;
-        else
-            found |= FD_READ;
+    LeaveCriticalSection(&selectionLock);
+    /* Also makes the socket non-blocking, as version 2 does. */
+    result = WSAAsyncSelect(socket, window, EVENT_MESSAGE, events);
+    if (result != 0 && events != 0) {
+        EnterCriticalSection(&selectionLock);
+        index = find_selection(socket);
+        if (index >= 0)
+            selections[index] = selections[--selectionCount];
+        LeaveCriticalSection(&selectionLock);
     }
-    if (FD_ISSET(socket, &writable))
-        found |= FD_WRITE | FD_CONNECT;
-    if (FD_ISSET(socket, &failed)) {
-        if (events & FD_CONNECT) {
-            int length = sizeof(*connectError);
-            found |= FD_CONNECT;
-            if (getsockopt(socket, SOL_SOCKET, SO_ERROR, (char *)connectError, &length) != 0 ||
-                *connectError == 0)
-                *connectError = WSAECONNREFUSED;
-        } else {
-            found |= FD_OOB;
-        }
-    }
-    return found & events;
+    return result;
 }
 
 int WSAAPI WSAEnumNetworkEvents(SOCKET socket, WSAEVENT event, LPWSANETWORKEVENTS result) {
-    int index = find_selection(socket);
-    int connectError = 0;
+    int index;
     memset(result, 0, sizeof(*result));
-    if (index >= 0) {
-        result->lNetworkEvents = poll_socket(socket, selections[index].events, &connectError);
-        result->iErrorCode[FD_CONNECT_BIT] = connectError;
-    }
-    if (event)
+    if (eventWindow != NULL) {
+        EnterCriticalSection(&selectionLock);
+        index = find_selection(socket);
+        if (index >= 0) {
+            result->lNetworkEvents = selections[index].recorded;
+            memcpy(result->iErrorCode, selections[index].errors, sizeof(result->iErrorCode));
+            selections[index].recorded = 0;
+        }
+        if (event)
+            ResetEvent(event);
+        LeaveCriticalSection(&selectionLock);
+    } else if (event) {
         ResetEvent(event);
+    }
     return 0;
 }
 
 DWORD WSAAPI WSAWaitForMultipleEvents(DWORD count, const WSAEVENT *events, BOOL waitAll, DWORD timeout,
                                       BOOL alertable) {
-    DWORD start = GetTickCount();
-    (void)alertable;
-    if (waitAll && count > 1) {
-        WSASetLastError(WSAEINVAL);
-        return WSA_WAIT_FAILED;
-    }
-    for (;;) {
-        DWORD elapsed, slice, result;
-        int i;
-        for (i = 0; i < selectionCount; ++i) {
-            int connectError;
-            if (poll_socket(selections[i].socket, selections[i].events, &connectError))
-                SetEvent(selections[i].event);
-        }
-        elapsed = GetTickCount() - start;
-        if (timeout != WSA_INFINITE && elapsed >= timeout)
-            slice = 0;
-        else if (timeout != WSA_INFINITE && timeout - elapsed < POLL_SLICE_MS)
-            slice = timeout - elapsed;
-        else
-            slice = POLL_SLICE_MS;
-        result = WaitForMultipleObjects(count, events, FALSE, slice);
-        if (result != WAIT_TIMEOUT)
-            return result == WAIT_FAILED ? WSA_WAIT_FAILED : result;
-        if (slice == 0)
-            return WSA_WAIT_TIMEOUT;
-    }
+    DWORD result = WaitForMultipleObjectsEx(count, events, waitAll, timeout, alertable);
+    return result == WAIT_FAILED ? WSA_WAIT_FAILED : result;
 }

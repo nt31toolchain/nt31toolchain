@@ -32,12 +32,29 @@ BOOL WINAPI SwitchToThread(VOID) {
 
 #define NT31_FLS_SLOTS 64
 
-typedef struct {
+/* The data of all threads are in one list, for FlsFree. */
+typedef struct ThreadData {
+    struct ThreadData *Next, *Prev;
     HANDLE WaitEvent;
     PVOID Fls[NT31_FLS_SLOTS];
 } ThreadData;
 
+/* Keeps the DLL that has this code loaded until the process ends: a thread
+   that runs its code must not outlive it, and Windows NT 3.x has no
+   FreeLibraryAndExitThread. Called before such a thread starts. */
+void __nt31_pin_module(void) {
+    extern IMAGE_DOS_HEADER __ImageBase;
+    static volatile LONG pinned;
+    HMODULE self = (HMODULE)&__ImageBase;
+    char path[MAX_PATH];
+    if (self != GetModuleHandleA(NULL) && InterlockedExchange(&pinned, 1) == 0 &&
+        GetModuleFileNameA(self, path, MAX_PATH))
+        LoadLibraryA(path);
+}
+
 static volatile LONG g_setupLock;
+static volatile LONG g_listLock;
+static ThreadData *g_threads;
 static DWORD g_threadDataIndex = 0xFFFFFFFF;
 static PFLS_CALLBACK_FUNCTION g_flsCallback[NT31_FLS_SLOTS];
 static unsigned char g_flsUsed[NT31_FLS_SLOTS];
@@ -49,11 +66,22 @@ static ThreadData *thread_data(void) {
         if (g_threadDataIndex == 0xFFFFFFFF)
             g_threadDataIndex = TlsAlloc();
         spin_release(&g_setupLock);
+        /* Windows NT 3.x has 64 TLS slots for the whole process. */
+        if (g_threadDataIndex == 0xFFFFFFFF)
+            FatalAppExitA(0, "The run-time library has no TLS slot (TlsAlloc): all slots are in use.");
     }
     data = (ThreadData *)TlsGetValue(g_threadDataIndex);
     if (!data) {
         data = (ThreadData *)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(ThreadData));
+        if (!data)
+            FatalAppExitA(0, "The run-time library has no memory for the data of a thread.");
         TlsSetValue(g_threadDataIndex, data);
+        spin_acquire(&g_listLock);
+        data->Next = g_threads;
+        if (g_threads)
+            g_threads->Prev = data;
+        g_threads = data;
+        spin_release(&g_listLock);
     }
     return data;
 }
@@ -84,6 +112,14 @@ static void thread_data_release(void) {
     if (data->WaitEvent)
         CloseHandle(data->WaitEvent);
     TlsSetValue(g_threadDataIndex, NULL);
+    spin_acquire(&g_listLock);
+    if (data->Prev)
+        data->Prev->Next = data->Next;
+    else
+        g_threads = data->Next;
+    if (data->Next)
+        data->Next->Prev = data->Prev;
+    spin_release(&g_listLock);
     HeapFree(GetProcessHeap(), 0, data);
 }
 
@@ -124,10 +160,28 @@ BOOL WINAPI FlsSetValue(DWORD index, PVOID value) {
     return TRUE;
 }
 
+/* As on Windows: the callback of the slot gets the value of each thread
+   that has one, and the slot is empty in all threads for its next user. */
 BOOL WINAPI FlsFree(DWORD index) {
+    PFLS_CALLBACK_FUNCTION callback;
     if (index >= NT31_FLS_SLOTS || !g_flsUsed[index]) {
         SetLastError(ERROR_INVALID_PARAMETER);
         return FALSE;
+    }
+    callback = g_flsCallback[index];
+    for (;;) {
+        ThreadData *data;
+        PVOID value = NULL;
+        spin_acquire(&g_listLock);
+        for (data = g_threads; data && !value; data = data->Next) {
+            value = data->Fls[index];
+            data->Fls[index] = NULL;
+        }
+        spin_release(&g_listLock);
+        if (!value)
+            break;
+        if (callback)
+            callback(value);
     }
     spin_acquire(&g_setupLock);
     g_flsCallback[index] = NULL;
@@ -276,8 +330,20 @@ BOOL WINAPI InitOnceComplete(PINIT_ONCE initOnce, DWORD flags, PVOID context) {
 
 /* ---- critical section and thread functions that Windows NT 3.x lacks ---- */
 
+/* Windows NT 4.0 and later have the function. The emulation knows the
+   LockCount of Windows NT 3.x (-1: free); from Windows Server 2003 SP1 on,
+   bit 0 means free, and the emulation would corrupt it. */
 BOOL WINAPI TryEnterCriticalSection(LPCRITICAL_SECTION section) {
+    typedef BOOL(WINAPI * TryEnterFn)(LPCRITICAL_SECTION);
+    static TryEnterFn system_function;
+    static LONG looked_up;
     HANDLE self = (HANDLE)(size_t)GetCurrentThreadId();
+    if (!looked_up) {
+        system_function = (TryEnterFn)GetProcAddress(GetModuleHandleA("kernel32.dll"), "TryEnterCriticalSection");
+        InterlockedExchange(&looked_up, 1);
+    }
+    if (system_function)
+        return system_function(section);
     if (__sync_val_compare_and_swap(&section->LockCount, -1, 0) == -1) {
         section->OwningThread = self;
         section->RecursionCount = 1;
@@ -311,8 +377,20 @@ DWORD WINAPI GetThreadId(HANDLE thread) {
     return (DWORD)(size_t)info.UniqueThread;
 }
 
+/* CreateThread of the system (<winbase.h> gives the name to the function
+   below). */
+#if defined(_M_IX86)
+HANDLE WINAPI nt31_system_CreateThread(LPSECURITY_ATTRIBUTES security, DWORD stackSize, LPTHREAD_START_ROUTINE start,
+                                       LPVOID parameter, DWORD flags, LPDWORD threadId) __asm__("_CreateThread@24");
+#else
+HANDLE WINAPI nt31_system_CreateThread(LPSECURITY_ATTRIBUTES security, DWORD stackSize, LPTHREAD_START_ROUTINE start,
+                                       LPVOID parameter, DWORD flags, LPDWORD threadId) __asm__("CreateThread");
+#endif
+
+/* The start of a thread of CreateThread or _beginthreadex: the data of the
+   thread are released when its start routine returns. */
 typedef struct {
-    unsigned(WINAPI *Start)(void *);
+    LPTHREAD_START_ROUTINE Start;
     void *Argument;
 } ThreadStart;
 
@@ -332,9 +410,9 @@ NT31_CRT_WEAK unsigned long _beginthreadex(void *security, unsigned stackSize, u
     HANDLE thread;
     if (!data)
         return 0;
-    data->Start = start;
+    data->Start = (LPTHREAD_START_ROUTINE)start;
     data->Argument = argument;
-    thread = CreateThread((LPSECURITY_ATTRIBUTES)security, stackSize, thread_entry, data, flags, &id);
+    thread = nt31_system_CreateThread((LPSECURITY_ATTRIBUTES)security, stackSize, thread_entry, data, flags, &id);
     if (!thread) {
         HeapFree(GetProcessHeap(), 0, data);
         return 0;
@@ -354,18 +432,30 @@ VOID WINAPI __nt31_GetSystemInfo(LPSYSTEM_INFO information) {
     GetSystemInfo(information);
     if (information->wProcessorLevel != 0)
         return;
+    /* Windows NT 3.1 fills in dwProcessorType only; the level as the later
+       versions give it. */
 #if defined(_M_IX86)
     information->wProcessorArchitecture = PROCESSOR_ARCHITECTURE_INTEL;
     information->wProcessorLevel = (WORD)(information->dwProcessorType / 100 % 10);
 #else
     information->wProcessorArchitecture = PROCESSOR_ARCHITECTURE_MIPS;
-    information->wProcessorLevel = 4;
+    information->wProcessorLevel = 4; /* R4000 */
 #endif
 }
 
-#undef CreateThread
 HANDLE WINAPI __nt31_CreateThread(LPSECURITY_ATTRIBUTES security, DWORD stackSize, LPTHREAD_START_ROUTINE start,
                                   LPVOID parameter, DWORD flags, LPDWORD threadId) {
+    ThreadStart *data = (ThreadStart *)HeapAlloc(GetProcessHeap(), 0, sizeof(ThreadStart));
     DWORD unused;
-    return CreateThread(security, stackSize, start, parameter, flags, threadId ? threadId : &unused);
+    HANDLE thread;
+    if (!data) {
+        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        return NULL;
+    }
+    data->Start = start;
+    data->Argument = parameter;
+    thread = nt31_system_CreateThread(security, stackSize, thread_entry, data, flags, threadId ? threadId : &unused);
+    if (!thread)
+        HeapFree(GetProcessHeap(), 0, data);
+    return thread;
 }

@@ -1,8 +1,19 @@
 /* Functions of later systems and C runtimes that the run-time library
    adds for C programs: aligned memory, C99 math, 64-bit atomics, Interlocked
    functions, 64-bit file positions, the Windows Sockets 2 emulation
-   (without a network connection), user APCs, waitable timers and the
-   environment. */
+   (without a network connection), user APCs, waitable timers, the
+   environment and CreateProcess with a program name in quotes. */
+/* Structure members with the name of a socket or thread function, declared
+   before <winsock2.h> and <windows.h> (the I/O methods of NSPR have one):
+   the headers must not rename them with a macro. */
+struct sockaddr;
+struct socket_methods {
+  int(__stdcall *getpeername)(unsigned int socket, struct sockaddr *name, int *length);
+};
+struct thread_methods {
+  void *CreateThread;
+};
+
 #include <winsock2.h>
 #include <windows.h>
 
@@ -104,6 +115,8 @@ TEST(file_positions) {
 
 TEST(sockets) {
   {
+    struct socket_methods methods;
+    methods.getpeername = (int(__stdcall *)(unsigned int, struct sockaddr *, int *))getpeername;
     WSADATA data;
     struct addrinfo hints, *result = NULL;
     char text[INET_ADDRSTRLEN];
@@ -133,8 +146,59 @@ TEST(sockets) {
             listen(listener, 1) == 0);
       CHECK(WSAEventSelect(listener, event, FD_ACCEPT) == 0 &&
             WSAWaitForMultipleEvents(1, &event, FALSE, 50, FALSE) == WSA_WAIT_TIMEOUT);
+      {
+        /* A client connects and sends: the system sets the events, also
+           for a wait on the handle itself, and a read event comes again
+           only after recv. */
+        SOCKET client = socket(AF_INET, SOCK_STREAM, 0), server;
+        WSAEVENT readable = WSACreateEvent();
+        WSANETWORKEVENTS found;
+        int size = sizeof(local);
+        char byte;
+        CHECK(getsockname(listener, (struct sockaddr *)&local, &size) == 0 &&
+              connect(client, (struct sockaddr *)&local, sizeof(local)) == 0);
+        CHECK(WaitForSingleObject(event, 5000) == WAIT_OBJECT_0 &&
+              WSAEnumNetworkEvents(listener, event, &found) == 0 && found.lNetworkEvents == FD_ACCEPT &&
+              found.iErrorCode[FD_ACCEPT_BIT] == 0);
+        server = accept(listener, NULL, NULL);
+        CHECK(server != INVALID_SOCKET && WSAEventSelect(server, readable, FD_READ | FD_CLOSE) == 0 &&
+              send(client, "ab", 2, 0) == 2);
+        CHECK(WaitForSingleObject(readable, 5000) == WAIT_OBJECT_0 &&
+              WSAEnumNetworkEvents(server, readable, &found) == 0 && found.lNetworkEvents == FD_READ);
+        CHECK(WaitForSingleObject(readable, 200) == WAIT_TIMEOUT);
+        CHECK(recv(server, &byte, 1, 0) == 1 && WaitForSingleObject(readable, 5000) == WAIT_OBJECT_0);
+        {
+          /* Several buffers without overlapped I/O, as nginx sends. */
+          char first[] = "cd", second[] = "efg", received[8] = {0};
+          WSABUF out[2] = {{2, first}, {3, second}}, in[2] = {{0, NULL}, {sizeof(received), received}};
+          DWORD done = 0, flags = 0, total = 0;
+          CHECK(WSASend(client, out, 2, &done, 0, NULL, NULL) == 0 && done == 5);
+          while (total < 6) {
+            in[1].buf = received + total;
+            in[1].len = sizeof(received) - total;
+            CHECK(WaitForSingleObject(readable, 5000) == WAIT_OBJECT_0 &&
+                  WSAEnumNetworkEvents(server, readable, &found) == 0);
+            CHECK(WSARecv(server, in, 2, &done, &flags, NULL, NULL) == 0 && done > 0);
+            total += done;
+          }
+          CHECK(memcmp(received, "bcdefg", 6) == 0);
+        }
+        closesocket(client);
+        closesocket(server);
+        WSACloseEvent(readable);
+      }
       WSACloseEvent(event);
       closesocket(listener);
+    }
+    {
+      /* getpeername through the member: the wrapper of the run-time
+         library, which reports a socket without connection. */
+      SOCKET unconnected = socket(AF_INET, SOCK_STREAM, 0);
+      struct sockaddr_in peer;
+      int size = sizeof(peer);
+      CHECK(methods.getpeername(unconnected, (struct sockaddr *)&peer, &size) != 0 &&
+            WSAGetLastError() == WSAENOTCONN);
+      closesocket(unconnected);
     }
     WSACleanup();
   }
@@ -193,6 +257,153 @@ TEST(environment) {
   }
 }
 
+TEST(quoted_program) {
+  /* The child does not run: it is created suspended and then ended. */
+  WCHAR program[MAX_PATH], command[MAX_PATH + 8];
+  CHAR programA[MAX_PATH], commandA[MAX_PATH + 8];
+  STARTUPINFOW startup = {sizeof(startup)};
+  STARTUPINFOA startupA = {sizeof(startupA)};
+  PROCESS_INFORMATION process;
+
+  GetModuleFileNameW(NULL, program, MAX_PATH);
+  wsprintfW(command, L"\"%s\" x", program);
+  CHECK(CreateProcessW(NULL, command, NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &startup, &process));
+  TerminateProcess(process.hProcess, 0);
+  CloseHandle(process.hThread);
+  CloseHandle(process.hProcess);
+
+  GetModuleFileNameA(NULL, programA, MAX_PATH);
+  wsprintfA(commandA, "\"%s\" x", programA);
+  CHECK(CreateProcessA(NULL, commandA, NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &startupA, &process));
+  TerminateProcess(process.hProcess, 0);
+  CloseHandle(process.hThread);
+  CloseHandle(process.hProcess);
+}
+
+TEST(handle_inheritance) {
+  /* The write end of the pipe is not inheritable: a child process started
+     with inheritance does not keep it, so the reader sees the end of the
+     pipe when this process closes it. */
+  SECURITY_ATTRIBUTES security = {sizeof(security), NULL, TRUE};
+  STARTUPINFOW startup = {sizeof(startup)};
+  PROCESS_INFORMATION process;
+  HANDLE reader, writer, before;
+  WCHAR program[MAX_PATH];
+  DWORD available;
+  int i;
+
+  CHECK(CreatePipe(&reader, &writer, &security, 0));
+  before = writer;
+  CHECK(SetHandleInformation(writer, HANDLE_FLAG_INHERIT, 0));
+  CHECK(writer == before);
+  CHECK(WriteFile(writer, "x", 1, &available, NULL) && available == 1);
+  GetModuleFileNameW(NULL, program, MAX_PATH);
+  CHECK(CreateProcessW(program, NULL, NULL, NULL, TRUE, CREATE_SUSPENDED, NULL, NULL, &startup, &process));
+  CloseHandle(writer);
+  for (i = 0; i < 50 && PeekNamedPipe(reader, NULL, 0, NULL, &available, NULL); i++) {
+    char byte;
+    if (available)
+      ReadFile(reader, &byte, 1, &available, NULL);
+    else
+      Sleep(100);
+  }
+  CHECK(GetLastError() == ERROR_BROKEN_PIPE);
+  TerminateProcess(process.hProcess, 0);
+  CloseHandle(process.hThread);
+  CloseHandle(process.hProcess);
+  CloseHandle(reader);
+}
+
+/* The child of the test unicode_environment: it ends with 42 if it has the
+   variable of the Unicode environment block. */
+static void __attribute__((constructor)) environment_child(void) {
+  char value[8];
+
+  if (strstr(GetCommandLineA(), "--nt31-environment-child") == NULL)
+    return;
+  ExitProcess(GetEnvironmentVariableA("NT31_UNICODE", value, sizeof(value)) == 3 && strcmp(value, "yes") == 0
+                  ? 42
+                  : 1);
+}
+
+TEST(unicode_environment) {
+  /* Windows NT 3.1 does not know CREATE_UNICODE_ENVIRONMENT. */
+  static const WCHAR environment[] = L"NT31_UNICODE=yes\0OTHER=1\0";
+  STARTUPINFOW startup = {sizeof(startup)};
+  PROCESS_INFORMATION process;
+  WCHAR program[MAX_PATH], command[MAX_PATH + 32];
+  DWORD code = 0;
+
+  GetModuleFileNameW(NULL, program, MAX_PATH);
+  wsprintfW(command, L"\"%s\" --nt31-environment-child", program);
+  CHECK(CreateProcessW(program, command, NULL, NULL, FALSE, 0x00000400 /* CREATE_UNICODE_ENVIRONMENT */,
+                       (LPVOID)environment, NULL, &startup, &process));
+  WaitForSingleObject(process.hProcess, 30000);
+  GetExitCodeProcess(process.hProcess, &code);
+  CloseHandle(process.hThread);
+  CloseHandle(process.hProcess);
+  CHECK(code == 42);
+}
+
+/* Fiber-local storage: the callback runs when a thread of CreateThread
+   ends, and FlsFree gives it the values of the threads that still run and
+   leaves the slot empty for its next user. */
+static volatile LONG fls_calls;
+static void WINAPI count_fls(PVOID value) {
+  if (value == (PVOID)0x1234)
+    InterlockedIncrement((LONG *)&fls_calls);
+}
+static DWORD fls_index;
+static HANDLE fls_set, fls_go;
+static DWORD WINAPI fls_thread(LPVOID unused) {
+  FlsSetValue(fls_index, (PVOID)0x1234);
+  if (fls_go) {
+    SetEvent(fls_set);
+    WaitForSingleObject(fls_go, INFINITE);
+  }
+  return 0;
+}
+
+TEST(fiber_local_storage) {
+  HANDLE thread;
+  DWORD id;
+  fls_index = FlsAlloc(count_fls);
+  CHECK(fls_index != FLS_OUT_OF_INDEXES);
+  thread = CreateThread(NULL, 0, fls_thread, NULL, 0, &id);
+  WaitForSingleObject(thread, INFINITE);
+  CloseHandle(thread);
+  CHECK(fls_calls == 1);
+
+  fls_set = CreateEventA(NULL, FALSE, FALSE, NULL);
+  fls_go = CreateEventA(NULL, FALSE, FALSE, NULL);
+  thread = CreateThread(NULL, 0, fls_thread, NULL, 0, &id);
+  WaitForSingleObject(fls_set, INFINITE);
+  CHECK(FlsFree(fls_index));
+  CHECK(fls_calls == 2);
+  fls_index = FlsAlloc(NULL);
+  SetEvent(fls_go);
+  WaitForSingleObject(thread, INFINITE);
+  CloseHandle(thread);
+  CHECK(fls_calls == 2);
+  CHECK(FlsGetValue(fls_index) == NULL);
+  FlsFree(fls_index);
+  CloseHandle(fls_set);
+  CloseHandle(fls_go);
+}
+
+/* CreateThread goes to the function of the run-time library, also through
+   its address; the names of structure members stay as they are. */
+TEST(create_thread_name) {
+  struct thread_methods methods;
+  DEBUG_EVENT event;
+  FARPROC system = GetProcAddress(GetModuleHandleA("kernel32.dll"), "CreateThread");
+  methods.CreateThread = (void *)&CreateThread;
+  memset(&event, 0, sizeof(event));
+  event.u.CreateThread.lpStartAddress = fls_thread;
+  CHECK(system != NULL && methods.CreateThread != (void *)system);
+  CHECK(event.u.CreateThread.lpStartAddress == fls_thread);
+}
+
 static MunitTest tests[] = {
     NT31_TEST_ENTRY(aligned_memory),
     NT31_TEST_ENTRY(math),
@@ -202,6 +413,11 @@ static MunitTest tests[] = {
     NT31_TEST_ENTRY(sockets),
     NT31_TEST_ENTRY(apc_and_timers),
     NT31_TEST_ENTRY(environment),
+    NT31_TEST_ENTRY(quoted_program),
+    NT31_TEST_ENTRY(handle_inheritance),
+    NT31_TEST_ENTRY(unicode_environment),
+    NT31_TEST_ENTRY(fiber_local_storage),
+    NT31_TEST_ENTRY(create_thread_name),
     NT31_TEST_END};
 
 NT31_TEST_MAIN("/compat", tests)

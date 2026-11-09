@@ -102,6 +102,10 @@ exit code of the system). They stay plain programs with the exit code 42.
 | `seh.c` | `__try`/`__except`/`__finally`: filters, nesting, unwinding across frames, access violation, continue execution |
 | `reloc.c`, `reloc_dll.c` | Base relocations and export tables: two DLLs with the same preferred base address |
 | `import.c`, `import_dll.c` | Import library of a DLL: `dllimport` data and functions |
+| `vcall_thunk.cpp` | a call through a pointer to a virtual member function with stack arguments |
+| `eh_basic.cpp` as `eh_lto` | C++ exceptions in a program built with LTO |
+| `dll_atexit.c`, `dll_atexit_dll.cpp` | A DLL calls its `atexit` functions and static destructors at `FreeLibrary` |
+| `dll_pin.c`, `dll_pin_dll.c` | A DLL whose waitable timer runs stays loaded after `FreeLibrary` |
 | `setargv.c`, `binmode.c` | The object files `setargv.obj` (wildcards in the arguments: the program starts itself with a pattern) and `binmode.obj` of the SDK |
 | `debuginfo.c` | `-g`: COFF symbols and line numbers of the program's own image |
 | `resource.c`, `resource.rc`, `resource.ico` | Resources from `llvm-windres`: string table, version information, icon with a standard identifier |

@@ -130,6 +130,24 @@ nt31_test(setargv setargv.c LEVELS O2 LINK_OPTIONS -Wl,setargv.obj)
 nt31_test(binmode binmode.c LEVELS O2 LINK_OPTIONS -Wl,binmode.obj)
 add_dependencies(reloc_O2 reloc1 reloc2)
 
+# A DLL with atexit functions and a static object with a destructor: they
+# run when the program frees the DLL.
+add_library(atexit_dll SHARED dll_atexit_dll.cpp)
+target_compile_options(atexit_dll PRIVATE -O2)
+set_target_properties(atexit_dll PROPERTIES OUTPUT_NAME ATEXIT PREFIX "" SUFFIX .DLL
+                      LINK_DEPENDS "${NT31_SDK_LIBRARIES}")
+nt31_test(dll_atexit dll_atexit.c LEVELS O2)
+add_dependencies(dll_atexit_O2 atexit_dll)
+
+# A DLL that starts a thread of the run-time library stays loaded after
+# FreeLibrary.
+add_library(pin_dll SHARED dll_pin_dll.c)
+target_compile_options(pin_dll PRIVATE -O2)
+set_target_properties(pin_dll PROPERTIES OUTPUT_NAME PIN PREFIX "" SUFFIX .DLL
+                      LINK_DEPENDS "${NT31_SDK_LIBRARIES}")
+nt31_test(dll_pin dll_pin.c LEVELS O2)
+add_dependencies(dll_pin_O2 pin_dll)
+
 # A DLL with its import library, and a program that imports from it.
 add_library(import_dll SHARED import_dll.c)
 target_compile_options(import_dll PRIVATE -O2)
