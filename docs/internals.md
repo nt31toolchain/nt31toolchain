@@ -306,7 +306,7 @@ built on a function of the SDK where there is one.
 | Wide-character file functions | `nt31_wide.c` | Through the narrow functions and the ANSI code page |
 | 64-bit file positions | `nt31_file64.c` | `_lseeki64`, `_fstat64`, ... |
 | File API of later systems | `nt31_win32_compat.c` | Native calls of `ntdll.dll` for the queries by handle |
-| Threads | `nt31_threads.c`, `nt31_apc.c` | Slim locks, condition variables, one-time initialization, fiber-local storage, waitable timers, `QueueUserAPC` |
+| Threads | `nt31_threads.c`, `nt31_apc.c` | Slim locks, condition variables, one-time initialization, fiber-local storage, waitable timers, `QueueUserAPC`. `TryEnterCriticalSection` uses the function of the system where it exists: later versions changed the meaning of `LockCount`. A DLL that starts a thread of these files loads itself once more (`__nt31_pin_module`), so that `FreeLibrary` does not unload the code of the thread |
 | `thread_local`, static variables in functions | `nt31_tls.c` | The entry points of the Microsoft ABI (`_Init_thread_header`, `__dyn_tls_on_demand_init`, `__tlregdtor`) |
 | Windows Sockets 2 | `nt31_winsock2.c` | A part of it on version 1.1 (`getaddrinfo`, events, `WSAPoll`) |
 | UTF-8 | `nt31_utf8.c` | `MultiByteToWideChar` and `WideCharToMultiByte` with `CP_UTF8` |

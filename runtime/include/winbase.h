@@ -180,10 +180,16 @@ PVOID WINAPI FlsGetValue(DWORD index);
 BOOL WINAPI FlsSetValue(DWORD index, PVOID value);
 BOOL WINAPI FlsFree(DWORD index);
 /* Windows NT 3.x writes the thread identifier through lpThreadId without a
-   check; later systems accept NULL, and current programs pass it. */
-HANDLE WINAPI __nt31_CreateThread(LPSECURITY_ATTRIBUTES security, DWORD stackSize, LPTHREAD_START_ROUTINE start,
-                                  LPVOID parameter, DWORD flags, LPDWORD threadId);
-#define CreateThread __nt31_CreateThread
+   check; later systems accept NULL, and current programs pass it: a call of
+   CreateThread goes to __nt31_CreateThread of nt31_threads.c. A symbol
+   name, not a macro: structures have members with this name (DEBUG_EVENT). */
+#if defined(_M_IX86)
+HANDLE WINAPI CreateThread(LPSECURITY_ATTRIBUTES security, DWORD stackSize, LPTHREAD_START_ROUTINE start,
+                           LPVOID parameter, DWORD flags, LPDWORD threadId) __asm__("___nt31_CreateThread@24");
+#else
+HANDLE WINAPI CreateThread(LPSECURITY_ATTRIBUTES security, DWORD stackSize, LPTHREAD_START_ROUTINE start,
+                           LPVOID parameter, DWORD flags, LPDWORD threadId) __asm__("__nt31_CreateThread");
+#endif
 /* Windows NT 3.1 does not fill the processor architecture, level and
    revision of SYSTEM_INFO (members of later SDK versions; the header overlay
    has them). */

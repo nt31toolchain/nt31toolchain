@@ -1,18 +1,8 @@
 /* User APCs, waitable timers, thread handles by identifier and I/O
-   cancellation: functions of Windows NT 4.0 and later on Windows NT 3.x;
-   see winbase.h of this directory.
-
-   QueueUserAPC: Windows NT 3.x queues a user APC only for the completion
-   of an I/O operation, in the thread that started the operation. So each
-   thread that can get APCs has a "mailbox": a pipe with a pending read of
-   that thread. QueueUserAPC writes the function and its argument to the
-   pipe; the read completes in the target thread, and its completion
-   routine calls the function. A thread starts its read when it does an
-   alertable wait (SleepEx, WaitForSingleObjectEx, WaitForMultipleObjectsEx
-   through the macros of winbase.h); an APC for a thread that does no such
-   wait stays in the pipe.
-
-   A waitable timer is an event, with a helper thread while it is active. */
+   cancellation for Windows NT 3.x. Windows NT 3.x queues a user APC only
+   for a completed I/O operation, so each thread has a pipe with a pending
+   read: QueueUserAPC writes to it, and the completion routine calls the
+   function in an alertable wait of the thread. */
 
 #include "nt31_runtime.h"
 
@@ -24,6 +14,8 @@
 #undef SleepEx
 #undef WaitForSingleObjectEx
 #undef WaitForMultipleObjectsEx
+
+void __nt31_pin_module(void);
 
 static volatile LONG lock;
 
@@ -126,6 +118,9 @@ static void arm_current_thread(void) {
     if (known == TLS_OUT_OF_INDEXES)
         known = TlsAlloc();
     release();
+    /* Windows NT 3.x has 64 TLS slots for the whole process. */
+    if (known == TLS_OUT_OF_INDEXES)
+        FatalAppExitA(0, "The run-time library has no TLS slot (TlsAlloc): all slots are in use.");
     /* A new thread can have the identifier of an ended thread. The read of
        the ended thread was cancelled, without a call of its completion
        routine. */
@@ -474,7 +469,9 @@ BOOL WINAPI SetWaitableTimer(HANDLE handle, const LARGE_INTEGER *dueTime, LONG p
         return FALSE;
     if (start) {
         DWORD id;
-        HANDLE thread = CreateThread(NULL, 16384, timer_thread, timer, 0, &id);
+        HANDLE thread;
+        __nt31_pin_module();
+        thread = CreateThread(NULL, 16384, timer_thread, timer, 0, &id);
         if (!thread) {
             acquire();
             timer->Running = FALSE;

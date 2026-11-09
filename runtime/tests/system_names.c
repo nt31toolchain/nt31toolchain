@@ -52,10 +52,19 @@ static DWORD WINAPI add_with_lock(LPVOID unused)
     return 0;
 }
 
+/* The exit code: whether this thread got the critical section. */
+static DWORD WINAPI try_enter_section(LPVOID section)
+{
+    if (!TryEnterCriticalSection((LPCRITICAL_SECTION)section))
+        return 0;
+    LeaveCriticalSection((LPCRITICAL_SECTION)section);
+    return 1;
+}
+
 TEST(locks_and_condition_variables)
 {
-    HANDLE threads[2];
-    DWORD id;
+    HANDLE threads[2], other;
+    DWORD id, code;
     CRITICAL_SECTION section;
 
     InitializeSRWLock(&lock);
@@ -79,6 +88,17 @@ TEST(locks_and_condition_variables)
 
     InitializeCriticalSection(&section);
     munit_assert_true(TryEnterCriticalSection(&section));
+    LeaveCriticalSection(&section);
+    /* Taken by EnterCriticalSection of the system and then again by
+       TryEnterCriticalSection: another thread does not get it. */
+    EnterCriticalSection(&section);
+    munit_assert_true(TryEnterCriticalSection(&section));
+    LeaveCriticalSection(&section);
+    other = CreateThread(NULL, 0, try_enter_section, &section, 0, &id);
+    WaitForSingleObject(other, INFINITE);
+    GetExitCodeThread(other, &code);
+    CloseHandle(other);
+    munit_assert_ulong(code, ==, 0);
     LeaveCriticalSection(&section);
     DeleteCriticalSection(&section);
 }
