@@ -13,10 +13,12 @@ comctl32 | int | ImageList_GetImageCount | HIMAGELIST list | 0
 comctl32 | void | InitCommonControls | void |
 comctl32 | HWND | CreateToolbarEx | HWND parent, DWORD style, UINT id, int bitmaps, HINSTANCE bitmapInstance, UINT_PTR bitmapId, LPCTBBUTTON buttons, int count, int buttonWidth, int buttonHeight, int bitmapWidth, int bitmapHeight, UINT structSize | NULL
 comctl32 | HBITMAP | CreateMappedBitmap | HINSTANCE instance, INT_PTR bitmapId, UINT flags, LPCOLORMAP map, int count | NULL
-comctl32 | HWND | CreateStatusWindowA | LONG style, LPCSTR text, HWND parent, UINT id | NULL
-comctl32 | HWND | CreateStatusWindowW | LONG style, LPCWSTR text, HWND parent, UINT id | NULL
-comctl32 | void | DrawStatusTextA | HDC dc, LPRECT rectangle, LPCSTR text, UINT flags |
-comctl32 | void | DrawStatusTextW | HDC dc, LPRECT rectangle, LPCWSTR text, UINT flags |
+# comctl32.dll of Windows NT 3.1 has CreateStatusWindow and DrawStatusText
+# (ANSI only): nt31_winapi_comctl.c.
+comctl32 | HWND | CreateStatusWindowA | LONG style, LPCSTR text, HWND parent, UINT id | nt31_create_status_window(style, text, parent, id, FALSE)
+comctl32 | HWND | CreateStatusWindowW | LONG style, LPCWSTR text, HWND parent, UINT id | nt31_create_status_window(style, text, parent, id, TRUE)
+comctl32 | void | DrawStatusTextA | HDC dc, LPRECT rectangle, LPCSTR text, UINT flags | nt31_draw_status_text(dc, rectangle, text, flags, FALSE)
+comctl32 | void | DrawStatusTextW | HDC dc, LPRECT rectangle, LPCWSTR text, UINT flags | nt31_draw_status_text(dc, rectangle, text, flags, TRUE)
 comctl32 | void | MenuHelp | UINT message, WPARAM wParam, LPARAM lParam, HMENU menu, HINSTANCE instance, HWND status, UINT *ids |
 comctl32 | BOOL | ShowHideMenuCtl | HWND window, UINT_PTR flags, LPINT information | FALSE
 comctl32 | void | GetEffectiveClientRect | HWND window, LPRECT rectangle, LPINT information | GetClientRect(window, rectangle)

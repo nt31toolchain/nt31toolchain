@@ -7,3 +7,7 @@ usp10 | HRESULT | ScriptItemize | const WCHAR *text, int length, int max_items, 
 usp10 | HRESULT | ScriptShape | HDC dc, SCRIPT_CACHE *cache, const WCHAR *text, int length, int max_glyphs, SCRIPT_ANALYSIS *analysis, WORD *glyphs, WORD *clusters, SCRIPT_VISATTR *attributes, int *count | E_NOTIMPL
 usp10 | HRESULT | ScriptGetCMap | HDC dc, SCRIPT_CACHE *cache, const WCHAR *text, int length, DWORD flags, WORD *glyphs | E_NOTIMPL
 usp10 | HRESULT | ScriptFreeCache | SCRIPT_CACHE *cache | *cache = NULL; S_OK
+usp10 | HRESULT | ScriptPlace | HDC dc, SCRIPT_CACHE *cache, const WORD *glyphs, int count, const SCRIPT_VISATTR *attributes, SCRIPT_ANALYSIS *analysis, int *advances, GOFFSET *offsets, ABC *abc | E_NOTIMPL
+usp10 | HRESULT | ScriptBreak | const WCHAR *text, int length, const SCRIPT_ANALYSIS *analysis, SCRIPT_LOGATTR *attributes | E_NOTIMPL
+usp10 | HRESULT | ScriptLayout | int runs, const BYTE *levels, int *visual_to_logical, int *logical_to_visual | E_NOTIMPL
+usp10 | HRESULT | ScriptGetLogicalWidths | const SCRIPT_ANALYSIS *analysis, int characters, int glyphs, const int *glyph_widths, const WORD *clusters, const SCRIPT_VISATTR *attributes, int *widths | E_NOTIMPL

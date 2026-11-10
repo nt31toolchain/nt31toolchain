@@ -1,15 +1,8 @@
 #ifndef NT31_WINAPI_COMMCTRL_H
 #define NT31_WINAPI_COMMCTRL_H
 /* <commctrl.h> of later SDK versions: the common controls of Windows 95,
-   which comctl32.dll of Windows NT 3.51 has. The header of the Windows
-   NT 3.1 SDK with this name describes the controls of Windows NT 3.1; that
-   DLL of Windows NT 3.51 does not have them, and this header does not use
-   it. Not complete: toolbar, status bar, tooltips, up-down control,
-   trackbar, header and tab control (nt31_winapi_controls.h), image lists,
-   custom draw, list view (nt31_winapi_listview.h), the extended combo box
-   and the rebar of later versions (nt31_winapi_coolbar.h), property sheets
-   (prsht.h), tree view and progress bar. The functions are looked up at
-   run time (api/comctl.txt): a program has no import of comctl32.dll. */
+   which comctl32.dll of Windows NT 3.51 has; not complete. The functions
+   are looked up at run time (api/comctl.txt). */
 #include <windows.h>
 #ifdef RC_INVOKED
 /* For a resource script: the styles only. */
@@ -174,6 +167,9 @@ void WINAPI nt31_init_common_controls(void);
 HWND WINAPI nt31_create_toolbar_ex(HWND parent, DWORD style, UINT id, int bitmaps, HINSTANCE bitmapInstance,
                                    UINT_PTR bitmapId, LPCTBBUTTON buttons, int count, int buttonWidth,
                                    int buttonHeight, int bitmapWidth, int bitmapHeight, UINT structSize);
+/* The status bar of comctl32.dll of Windows NT 3.1 (ANSI only). */
+HWND WINAPI nt31_create_status_window(LONG style, const void *text, HWND parent, UINT id, BOOL wide);
+void WINAPI nt31_draw_status_text(HDC dc, LPRECT rectangle, const void *text, UINT flags, BOOL wide);
 #ifdef __cplusplus
 }
 #endif

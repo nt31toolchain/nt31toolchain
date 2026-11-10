@@ -103,9 +103,53 @@
         return result; \
     }
 
+/* The Ex forms also give the end of the text and the rest of the target.
+   The layer has them without the STRSAFE_* flags: a flag fails. */
+#define NT31_STRSAFE_EX_FUNCTIONS(suffix, type) \
+    NT31_STRSAFE_INLINE HRESULT StringCchVPrintfEx##suffix(type *to, size_t size, type **end, size_t *remaining, \
+                                                           DWORD flags, const type *text, va_list arguments) { \
+        HRESULT result; \
+        size_t used = 0; \
+        if (flags != 0) \
+            return STRSAFE_E_INVALID_PARAMETER; \
+        result = StringCchVPrintf##suffix(to, size, text, arguments); \
+        if (result == STRSAFE_E_INVALID_PARAMETER) \
+            return result; \
+        while (to[used] != 0) \
+            ++used; \
+        if (end != NULL) \
+            *end = to + used; \
+        if (remaining != NULL) \
+            *remaining = size - used; \
+        return result; \
+    } \
+    NT31_STRSAFE_INLINE HRESULT StringCchPrintfEx##suffix(type *to, size_t size, type **end, size_t *remaining, \
+                                                          DWORD flags, const type *text, ...) { \
+        HRESULT result; \
+        va_list arguments; \
+        va_start(arguments, text); \
+        result = StringCchVPrintfEx##suffix(to, size, end, remaining, flags, text, arguments); \
+        va_end(arguments); \
+        return result; \
+    } \
+    NT31_STRSAFE_INLINE HRESULT StringCbPrintfEx##suffix(type *to, size_t size, type **end, size_t *remaining, \
+                                                         DWORD flags, const type *text, ...) { \
+        HRESULT result; \
+        va_list arguments; \
+        va_start(arguments, text); \
+        result = StringCchVPrintfEx##suffix(to, size / sizeof(type), end, remaining, flags, text, arguments); \
+        va_end(arguments); \
+        if (remaining != NULL && result != STRSAFE_E_INVALID_PARAMETER) \
+            *remaining *= sizeof(type); \
+        return result; \
+    }
+
 NT31_STRSAFE_FUNCTIONS(A, char, strlen, _vsnprintf)
 NT31_STRSAFE_FUNCTIONS(W, WCHAR, wcslen, _vsnwprintf)
+NT31_STRSAFE_EX_FUNCTIONS(A, char)
+NT31_STRSAFE_EX_FUNCTIONS(W, WCHAR)
 #undef NT31_STRSAFE_FUNCTIONS
+#undef NT31_STRSAFE_EX_FUNCTIONS
 
 #ifdef UNICODE
 #define NT31_STRSAFE_NAME(name) name##W
@@ -125,4 +169,7 @@ NT31_STRSAFE_FUNCTIONS(W, WCHAR, wcslen, _vsnwprintf)
 #define StringCbCat NT31_STRSAFE_NAME(StringCbCat)
 #define StringCbPrintf NT31_STRSAFE_NAME(StringCbPrintf)
 #define StringCbVPrintf NT31_STRSAFE_NAME(StringCbVPrintf)
+#define StringCchPrintfEx NT31_STRSAFE_NAME(StringCchPrintfEx)
+#define StringCchVPrintfEx NT31_STRSAFE_NAME(StringCchVPrintfEx)
+#define StringCbPrintfEx NT31_STRSAFE_NAME(StringCbPrintfEx)
 #endif

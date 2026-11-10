@@ -174,7 +174,9 @@ HBRUSH WINAPI nt31_GetSysColorBrush(int index) {
 }
 
 /* Windows NT 4.0 has this function. With MWMO_INPUTAVAILABLE the wait
-   also ends for input that is in the queue already. */
+   also ends for input that is in the queue already. GetQueueStatus of
+   Windows NT 3.x fails for the bits of later versions (QS_RAWINPUT, ...):
+   they are removed, and QS_ALLPOSTMESSAGE becomes QS_POSTMESSAGE. */
 DWORD WINAPI MsgWaitForMultipleObjectsEx(DWORD count, const HANDLE *handles, DWORD milliseconds, DWORD wake,
                                          DWORD flags) {
     typedef DWORD(WINAPI *function_type)(DWORD, const HANDLE *, DWORD, DWORD, DWORD);
@@ -186,6 +188,9 @@ DWORD WINAPI MsgWaitForMultipleObjectsEx(DWORD count, const HANDLE *handles, DWO
     }
     if (function != NULL)
         return function(count, handles, milliseconds, wake, flags);
+    if (wake & QS_ALLPOSTMESSAGE)
+        wake |= QS_POSTMESSAGE;
+    wake &= QS_KEY | QS_MOUSEMOVE | QS_MOUSEBUTTON | QS_POSTMESSAGE | QS_TIMER | QS_PAINT | QS_SENDMESSAGE | QS_HOTKEY;
     if ((flags & MWMO_INPUTAVAILABLE) && HIWORD(GetQueueStatus(wake)) != 0)
         return WAIT_OBJECT_0 + count;
     return MsgWaitForMultipleObjects(count, (LPHANDLE)handles, (flags & MWMO_WAITALL) != 0, milliseconds, wake);
@@ -289,10 +294,14 @@ HICON WINAPI nt31_create_icon_from_resource_ex(PBYTE bits, DWORD size, BOOL icon
 }
 
 /* The metrics of the virtual screen and the number of monitors, which
-   Windows NT 3.x does not know: one screen. */
+   Windows NT 3.x does not know: one screen. GetSystemMetrics of Windows NT
+   3.1 does not check the index: it reads only its 44 metrics. */
+#define METRICS_OF_NT31 44
 #undef GetSystemMetrics
 int WINAPI nt31_GetSystemMetrics(int index) {
-    int value = GetSystemMetrics(index);
+    int value = 0;
+    if ((index >= 0 && index < METRICS_OF_NT31) || (GetVersion() & 0xFFFF) != 0x0A03)
+        value = GetSystemMetrics(index);
     if (value != 0)
         return value;
     switch (index) {
@@ -532,4 +541,169 @@ BOOL WINAPI nt31_SystemParametersInfoA(UINT action, UINT parameter, PVOID data, 
 
 BOOL WINAPI nt31_SystemParametersInfoW(UINT action, UINT parameter, PVOID data, UINT flags) {
     return system_parameters(action, parameter, data, flags, TRUE);
+}
+
+static BOOL window_class_is(HWND window, const void *name, BOOL wide) {
+    WCHAR buffer[256];
+
+    if (name == NULL)
+        return TRUE;
+    if (((ULONG_PTR)name >> 16) == 0)
+        return GetClassWord(window, GCW_ATOM) == (WORD)(ULONG_PTR)name;
+    if (wide)
+        return GetClassNameW(window, buffer, 256) != 0 && lstrcmpiW(buffer, name) == 0;
+    return GetClassNameA(window, (LPSTR)buffer, sizeof(buffer)) != 0 && lstrcmpiA((LPSTR)buffer, name) == 0;
+}
+
+static BOOL window_text_is(HWND window, const void *title, BOOL wide) {
+    int length;
+    void *text;
+    BOOL same;
+
+    if (title == NULL)
+        return TRUE;
+    length = wide ? lstrlenW(title) : lstrlenA(title);
+    if ((wide ? GetWindowTextLengthW(window) : GetWindowTextLengthA(window)) != length)
+        return FALSE;
+    text = HeapAlloc(GetProcessHeap(), 0, (length + 1) * sizeof(WCHAR));
+    if (text == NULL)
+        return FALSE;
+    if (wide)
+        same = GetWindowTextW(window, text, length + 1) == length && lstrcmpiW(text, title) == 0;
+    else
+        same = GetWindowTextA(window, text, length + 1) == length && lstrcmpiA(text, title) == 0;
+    HeapFree(GetProcessHeap(), 0, text);
+    return same;
+}
+
+/* FindWindowEx: the first child of parent (without parent: the first
+   top-level window) after the window after, in Z order, with the class and
+   the title (both without case). */
+static HWND find_window(HWND parent, HWND after, const void *class_name, const void *title, BOOL wide) {
+    HWND window;
+
+    if (after != NULL)
+        window = GetWindow(after, GW_HWNDNEXT);
+    else
+        window = GetWindow(parent != NULL ? parent : GetDesktopWindow(), GW_CHILD);
+    for (; window != NULL; window = GetWindow(window, GW_HWNDNEXT))
+        if (window_class_is(window, class_name, wide) && window_text_is(window, title, wide))
+            return window;
+    return NULL;
+}
+
+HWND WINAPI nt31_find_window_ex_a(HWND parent, HWND after, LPCSTR class_name, LPCSTR title) {
+    return find_window(parent, after, class_name, title, FALSE);
+}
+
+HWND WINAPI nt31_find_window_ex_w(HWND parent, HWND after, LPCWSTR class_name, LPCWSTR title) {
+    return find_window(parent, after, class_name, title, TRUE);
+}
+
+/* Windows NT 3.x knows only the flags of the button and the horizontal
+   alignment, and fails for others (ERROR_INVALID_FLAGS). For
+   TPM_RETURNCMD the command that the menu posts to the window is the
+   result; the notifications of the menu go to the window also with
+   TPM_NONOTIFY. */
+#undef CreateWindowExA
+#undef CreateWindowExW
+/* Windows NT 3.x does not know the sunken edges of later versions
+   (WS_EX_CLIENTEDGE, WS_EX_STATICEDGE): a child window with one gets the
+   frame of Windows NT 3.x (WS_BORDER). */
+static DWORD old_edge(DWORD ex_style, DWORD style)
+{
+    if (old_system() && (style & WS_CHILD) && (ex_style & (WS_EX_CLIENTEDGE | WS_EX_STATICEDGE)))
+        style |= WS_BORDER;
+    return style;
+}
+
+HWND WINAPI nt31_CreateWindowExA(DWORD ex_style, LPCSTR class_name, LPCSTR name, DWORD style, int x, int y,
+                                 int width, int height, HWND parent, HMENU menu, HINSTANCE instance, LPVOID parameter)
+{
+    return CreateWindowExA(ex_style, class_name, name, old_edge(ex_style, style), x, y, width, height, parent, menu,
+                           instance, parameter);
+}
+
+HWND WINAPI nt31_CreateWindowExW(DWORD ex_style, LPCWSTR class_name, LPCWSTR name, DWORD style, int x, int y,
+                                 int width, int height, HWND parent, HMENU menu, HINSTANCE instance, LPVOID parameter)
+{
+    return CreateWindowExW(ex_style, class_name, name, old_edge(ex_style, style), x, y, width, height, parent, menu,
+                           instance, parameter);
+}
+
+#undef TrackPopupMenu
+BOOL WINAPI nt31_TrackPopupMenu(HMENU menu, UINT flags, int x, int y, int reserved, HWND window, const RECT *rectangle)
+{
+    MSG message;
+
+    if (LOBYTE(LOWORD(GetVersion())) >= 4)
+        return TrackPopupMenu(menu, flags, x, y, reserved, window, rectangle);
+    if (!TrackPopupMenu(menu, flags & (TPM_RIGHTBUTTON | TPM_CENTERALIGN | TPM_RIGHTALIGN), x, y, reserved, window,
+                        rectangle))
+        return FALSE;
+    if (!(flags & TPM_RETURNCMD))
+        return TRUE;
+    if (PeekMessageA(&message, window, WM_COMMAND, WM_COMMAND, PM_NOREMOVE) && message.lParam == 0 &&
+        HIWORD(message.wParam) == 0) {
+        PeekMessageA(&message, window, WM_COMMAND, WM_COMMAND, PM_REMOVE);
+        return LOWORD(message.wParam);
+    }
+    return 0;
+}
+
+/* RegisterClassEx and GetClassInfoEx on Windows NT 3.1, which has only the
+   functions without the small icon. The A and W structures have the same
+   layout; only the type of the strings differs. */
+static ATOM register_class_ex(const WNDCLASSEXW *window_class, BOOL wide) {
+    WNDCLASSW plain;
+
+    if (window_class == NULL || window_class->cbSize != sizeof(WNDCLASSEXW)) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return 0;
+    }
+    plain.style = window_class->style;
+    plain.lpfnWndProc = window_class->lpfnWndProc;
+    plain.cbClsExtra = window_class->cbClsExtra;
+    plain.cbWndExtra = window_class->cbWndExtra;
+    plain.hInstance = window_class->hInstance;
+    plain.hIcon = window_class->hIcon;
+    plain.hCursor = window_class->hCursor;
+    plain.hbrBackground = window_class->hbrBackground;
+    plain.lpszMenuName = window_class->lpszMenuName;
+    plain.lpszClassName = window_class->lpszClassName;
+    return wide ? RegisterClassW(&plain) : RegisterClassA((const WNDCLASSA *)&plain);
+}
+
+static BOOL get_class_info_ex(HINSTANCE instance, const void *name, WNDCLASSEXW *window_class, BOOL wide) {
+    WNDCLASSW plain;
+
+    if (!(wide ? GetClassInfoW(instance, (LPCWSTR)name, &plain)
+               : GetClassInfoA(instance, (LPCSTR)name, (WNDCLASSA *)&plain)))
+        return FALSE;
+    window_class->style = plain.style;
+    window_class->lpfnWndProc = plain.lpfnWndProc;
+    window_class->cbClsExtra = plain.cbClsExtra;
+    window_class->cbWndExtra = plain.cbWndExtra;
+    window_class->hInstance = plain.hInstance;
+    window_class->hIcon = plain.hIcon;
+    window_class->hCursor = plain.hCursor;
+    window_class->hbrBackground = plain.hbrBackground;
+    window_class->lpszMenuName = plain.lpszMenuName;
+    window_class->lpszClassName = plain.lpszClassName;
+    window_class->hIconSm = NULL;
+    return TRUE;
+}
+
+ATOM WINAPI nt31_register_class_ex_a(const WNDCLASSEXA *window_class) {
+    return register_class_ex((const WNDCLASSEXW *)window_class, FALSE);
+}
+
+ATOM WINAPI nt31_register_class_ex_w(const WNDCLASSEXW *window_class) { return register_class_ex(window_class, TRUE); }
+
+BOOL WINAPI nt31_get_class_info_ex_a(HINSTANCE instance, LPCSTR name, LPWNDCLASSEXA window_class) {
+    return get_class_info_ex(instance, name, (WNDCLASSEXW *)window_class, FALSE);
+}
+
+BOOL WINAPI nt31_get_class_info_ex_w(HINSTANCE instance, LPCWSTR name, LPWNDCLASSEXW window_class) {
+    return get_class_info_ex(instance, name, window_class, TRUE);
 }

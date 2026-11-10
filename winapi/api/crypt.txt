@@ -4,6 +4,13 @@
 #
 # dll | return type | name | parameters | fallback
 
+# The cryptographic service providers (advapi32.dll of Windows NT 4.0): a
+# context for random numbers only.
+advapi32 | BOOL | CryptAcquireContextA | HCRYPTPROV *provider, LPCSTR container, LPCSTR name, DWORD type, DWORD flags | *provider = 1; TRUE
+advapi32 | BOOL | CryptAcquireContextW | HCRYPTPROV *provider, LPCWSTR container, LPCWSTR name, DWORD type, DWORD flags | *provider = 1; TRUE
+advapi32 | BOOL | CryptGenRandom | HCRYPTPROV provider, DWORD size, BYTE *buffer | (BOOL)nt31_RtlGenRandom(buffer, size)
+advapi32 | BOOL | CryptReleaseContext | HCRYPTPROV provider, DWORD flags | TRUE
+
 crypt32 | HCERTSTORE | CertOpenSystemStoreA | HCRYPTPROV provider, LPCSTR name | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
 crypt32 | HCERTSTORE | CertOpenSystemStoreW | HCRYPTPROV provider, LPCWSTR name | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
 crypt32 | HCERTSTORE | CertOpenStore | LPCSTR storeProvider, DWORD encoding, HCRYPTPROV provider, DWORD flags, const void *parameter | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
@@ -16,3 +23,9 @@ crypt32 | BOOL | CertFreeCRLContext | PCCRL_CONTEXT context | TRUE
 crypt32 | BOOL | CertGetEnhancedKeyUsage | PCCERT_CONTEXT context, DWORD flags, PCERT_ENHKEY_USAGE usage, DWORD *size | error(CRYPT_E_NOT_FOUND); FALSE
 crypt32 | BOOL | CertGetIntendedKeyUsage | DWORD encoding, PCERT_INFO information, BYTE *usage, DWORD size | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
 crypt32 | DWORD | CertGetNameStringA | PCCERT_CONTEXT context, DWORD type, DWORD flags, void *typeParameter, LPSTR name, DWORD size | (name != NULL && size != 0 ? (void)(name[0] = 0) : (void)0); 1
+crypt32 | BOOL | CryptBinaryToStringA | const BYTE *binary, DWORD size, DWORD flags, LPSTR text, DWORD *text_size | nt31_binary_to_base64(binary, size, flags, text, text_size)
+crypt32 | BOOL | CryptStringToBinaryA | LPCSTR text, DWORD text_size, DWORD flags, BYTE *binary, DWORD *size, DWORD *skipped, DWORD *used_flags | nt31_base64_to_binary(text, text_size, flags, binary, size, skipped, used_flags)
+# Memory encryption of Windows Vista (crypt32.dll). No key exists without
+# it: the call fails, and the data stays as it is.
+crypt32 | BOOL | CryptProtectMemory | LPVOID data, DWORD size, DWORD flags | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+crypt32 | BOOL | CryptUnprotectMemory | LPVOID data, DWORD size, DWORD flags | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE

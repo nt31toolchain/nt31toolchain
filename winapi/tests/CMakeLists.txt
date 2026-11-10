@@ -7,6 +7,7 @@
 #                     fallback that is a constant result
 #   winapi_fallbacks  the fallbacks that do work, without the system function
 #   winapi_functions  the functions with own code
+#   winapi_dll_search LoadLibraryEx with LOAD_WITH_ALTERED_SEARCH_PATH
 #   winapi_coverage   each fallback that does work has a test (on the build
 #                     host)
 include(NT31WinAPI)
@@ -45,7 +46,19 @@ function(winapi_test name)
 endfunction()
 winapi_test(winapi_tables tables.c ${generated_tests})
 winapi_test(winapi_fallbacks fallbacks.c)
-winapi_test(winapi_functions functions.c)
+winapi_test(winapi_functions functions.c lean_windows.c windows_in_extern_c.cpp)
+
+# Two DLLs, DLLSRCHA.DLL needs DLLSRCHB.DLL, for the search of the DLLs that
+# a DLL needs (LOAD_WITH_ALTERED_SEARCH_PATH).
+add_library(dll_search_b SHARED dll_search_b.c)
+set_target_properties(dll_search_b PROPERTIES OUTPUT_NAME DLLSRCHB PREFIX "" SUFFIX .DLL)
+add_library(dll_search_a SHARED dll_search_a.c)
+target_link_libraries(dll_search_a PRIVATE dll_search_b)
+set_target_properties(dll_search_a PROPERTIES OUTPUT_NAME DLLSRCHA PREFIX "" SUFFIX .DLL)
+winapi_test(winapi_dll_search dll_search.c)
+foreach(level ${optimization_levels})
+  add_dependencies(winapi_dll_search_${level} dll_search_a)
+endforeach()
 
 add_test(NAME winapi_coverage
   COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/check_coverage.py ${winapi}/api

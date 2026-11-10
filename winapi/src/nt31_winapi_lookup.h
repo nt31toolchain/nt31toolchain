@@ -19,6 +19,15 @@ FARPROC nt31_winapi_lookup(const char *dll, const char *name, unsigned major);
 typedef FARPROC(WINAPI *nt31_winapi_lookup_function)(const char *dll, const char *name);
 void nt31_winapi_set_lookup(nt31_winapi_lookup_function lookup);
 extern unsigned nt31_winapi_lookup_generation;
+
+/* The functions of a table (gen_shims.py), for nt31_winapi_GetProcAddress;
+   the generated list nt31_winapi_export_tables has all tables. */
+struct nt31_winapi_export {
+    const char *dll;
+    const char *name;
+    FARPROC function;
+};
+extern const struct nt31_winapi_export *const nt31_winapi_export_tables[];
 #ifdef __cplusplus
 }
 #endif

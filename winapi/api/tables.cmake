@@ -16,4 +16,6 @@ set(NT31_WINAPI_TABLES
   "comctl:_comctl:commctrl.h"
   "lsa:_lsa:ntsecapi.h"
   "crypt:_crypt:wincrypt.h"
-  "mpr:_mpr:winnetwk.h")
+  "mpr:_mpr:winnetwk.h"
+  "iphlpapi:_iphlpapi:iphlpapi.h"
+  "secur:_secur:security.h")

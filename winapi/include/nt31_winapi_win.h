@@ -6,8 +6,64 @@
    Windows NT 3.1 SDK do not, is looked up at run time (nt31_winapi.c): the
    program still loads on a system without it and uses the fallback. */
 #include <nt31_utf8.h>
-/* The socket error codes: later SDK versions have them in <winerror.h>. */
-#include <winsock.h>
+/* The socket error codes: later SDK versions have them in <winerror.h>,
+   the socket types only in <winsock.h> and <winsock2.h>. The same
+   definitions as in <winsock.h>, so that both headers can be used. */
+#ifndef WSABASEERR
+#define WSABASEERR 10000
+#define WSAEINTR (WSABASEERR+4)
+#define WSAEBADF (WSABASEERR+9)
+#define WSAEACCES (WSABASEERR+13)
+#define WSAEFAULT (WSABASEERR+14)
+#define WSAEINVAL (WSABASEERR+22)
+#define WSAEMFILE (WSABASEERR+24)
+#define WSAEWOULDBLOCK (WSABASEERR+35)
+#define WSAEINPROGRESS (WSABASEERR+36)
+#define WSAEALREADY (WSABASEERR+37)
+#define WSAENOTSOCK (WSABASEERR+38)
+#define WSAEDESTADDRREQ (WSABASEERR+39)
+#define WSAEMSGSIZE (WSABASEERR+40)
+#define WSAEPROTOTYPE (WSABASEERR+41)
+#define WSAENOPROTOOPT (WSABASEERR+42)
+#define WSAEPROTONOSUPPORT (WSABASEERR+43)
+#define WSAESOCKTNOSUPPORT (WSABASEERR+44)
+#define WSAEOPNOTSUPP (WSABASEERR+45)
+#define WSAEPFNOSUPPORT (WSABASEERR+46)
+#define WSAEAFNOSUPPORT (WSABASEERR+47)
+#define WSAEADDRINUSE (WSABASEERR+48)
+#define WSAEADDRNOTAVAIL (WSABASEERR+49)
+#define WSAENETDOWN (WSABASEERR+50)
+#define WSAENETUNREACH (WSABASEERR+51)
+#define WSAENETRESET (WSABASEERR+52)
+#define WSAECONNABORTED (WSABASEERR+53)
+#define WSAECONNRESET (WSABASEERR+54)
+#define WSAENOBUFS (WSABASEERR+55)
+#define WSAEISCONN (WSABASEERR+56)
+#define WSAENOTCONN (WSABASEERR+57)
+#define WSAESHUTDOWN (WSABASEERR+58)
+#define WSAETOOMANYREFS (WSABASEERR+59)
+#define WSAETIMEDOUT (WSABASEERR+60)
+#define WSAECONNREFUSED (WSABASEERR+61)
+#define WSAELOOP (WSABASEERR+62)
+#define WSAENAMETOOLONG (WSABASEERR+63)
+#define WSAEHOSTDOWN (WSABASEERR+64)
+#define WSAEHOSTUNREACH (WSABASEERR+65)
+#define WSAENOTEMPTY (WSABASEERR+66)
+#define WSAEPROCLIM (WSABASEERR+67)
+#define WSAEUSERS (WSABASEERR+68)
+#define WSAEDQUOT (WSABASEERR+69)
+#define WSAESTALE (WSABASEERR+70)
+#define WSAEREMOTE (WSABASEERR+71)
+#define WSAEDISCON (WSABASEERR+101)
+#define WSASYSNOTREADY (WSABASEERR+91)
+#define WSAVERNOTSUPPORTED (WSABASEERR+92)
+#define WSANOTINITIALISED (WSABASEERR+93)
+#define WSAHOST_NOT_FOUND (WSABASEERR+1001)
+#define WSATRY_AGAIN (WSABASEERR+1002)
+#define WSANO_RECOVERY (WSABASEERR+1003)
+#define WSANO_DATA (WSABASEERR+1004)
+#define WSANO_ADDRESS WSANO_DATA
+#endif
 #include <nt31_winapi_gui.h>
 #include <nt31_winapi_user.h>
 
@@ -45,6 +101,40 @@ typedef ULONG_PTR KAFFINITY;
 #ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
 #define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
 #define ENABLE_VIRTUAL_TERMINAL_INPUT 0x0200
+#endif
+#ifndef COMMON_LVB_LEADING_BYTE
+#define COMMON_LVB_LEADING_BYTE 0x0100
+#define COMMON_LVB_TRAILING_BYTE 0x0200
+#define COMMON_LVB_GRID_HORIZONTAL 0x0400
+#define COMMON_LVB_GRID_LVERTICAL 0x0800
+#define COMMON_LVB_GRID_RVERTICAL 0x1000
+#define COMMON_LVB_REVERSE_VIDEO 0x4000
+#define COMMON_LVB_UNDERSCORE 0x8000
+#endif
+/* <winnls.h> of later SDK versions: the two halves of a character above
+   U+FFFF in UTF-16. */
+#ifndef IS_HIGH_SURROGATE
+#define IS_HIGH_SURROGATE(c) ((c) >= 0xD800 && (c) <= 0xDBFF)
+#define IS_LOW_SURROGATE(c) ((c) >= 0xDC00 && (c) <= 0xDFFF)
+#define IS_SURROGATE_PAIR(high, low) (IS_HIGH_SURROGATE(high) && IS_LOW_SURROGATE(low))
+#endif
+/* <winnt.h> of later SDK versions has this status code. */
+#ifndef STATUS_ASSERTION_FAILURE
+#define STATUS_ASSERTION_FAILURE ((DWORD)0xC0000420L)
+#endif
+#ifndef ERROR_GRACEFUL_DISCONNECT
+#define ERROR_GRACEFUL_DISCONNECT 1226L
+#endif
+#ifndef _QUOTA_LIMITS_DEFINED
+#define _QUOTA_LIMITS_DEFINED
+typedef struct _QUOTA_LIMITS {
+    SIZE_T PagedPoolLimit;
+    SIZE_T NonPagedPoolLimit;
+    SIZE_T MinimumWorkingSetSize;
+    SIZE_T MaximumWorkingSetSize;
+    SIZE_T PagefileLimit;
+    LARGE_INTEGER TimeLimit;
+} QUOTA_LIMITS, *PQUOTA_LIMITS;
 #endif
 #ifndef MOUSE_WHEELED
 #define MOUSE_WHEELED 0x0004
@@ -108,6 +198,7 @@ BOOL WINAPI nt31_create_timer(PHANDLE timer, HANDLE queue, WAITORTIMERCALLBACK c
                               DWORD period, ULONG flags);
 BOOL WINAPI nt31_delete_timer(HANDLE queue, HANDLE timer, HANDLE completion);
 BOOL WINAPI nt31_get_computer_name_ex_w(int format, LPWSTR buffer, LPDWORD size);
+int WINAPI nt31_get_locale_info_w(LCID locale, DWORD type, LPWSTR data, int size);
 int WINAPI nt31_get_locale_info_a(LCID locale, DWORD type, LPSTR data, int size);
 BOOL WINAPI nt31_get_computer_name_ex_a(int format, LPSTR buffer, LPDWORD size);
 #ifdef __cplusplus
@@ -235,6 +326,10 @@ int WINAPI nt31_variant_time_to_system_time(double time, LPSYSTEMTIME result);
 #define GetCompressedFileSize GetCompressedFileSizeW
 #define GetNumberFormat GetNumberFormatW
 #define FindFirstFileEx FindFirstFileExW
+#else
+#ifndef GetLocaleInfo
+#define GetLocaleInfo GetLocaleInfoA
+#endif
 #endif
 
 #ifdef __cplusplus
@@ -355,6 +450,34 @@ inline unsigned long InterlockedDecrement(unsigned long volatile *target) {
 /* RegOpenKeyEx rejects unknown access bits: no bit here. */
 #define KEY_WOW64_64KEY 0
 #define KEY_WOW64_32KEY 0
+/* Flags of CompareString of later versions; Windows NT 3.x has no kana
+   and width differences in its tables. */
+#ifndef NORM_IGNOREKANATYPE
+#define NORM_IGNOREKANATYPE 0x00010000
+#define NORM_IGNOREWIDTH 0x00020000
+#endif
+/* FindNLSStringEx (Windows Vista). */
+#ifndef FIND_FROMSTART
+#define FIND_STARTSWITH 0x00100000
+#define FIND_ENDSWITH 0x00200000
+#define FIND_FROMSTART 0x00400000
+#define FIND_FROMEND 0x00800000
+#endif
+#ifndef LINGUISTIC_IGNORECASE
+#define LINGUISTIC_IGNORECASE 0x00000010
+#define LINGUISTIC_IGNOREDIACRITIC 0x00000020
+#endif
+#ifndef STATUS_UNWIND_CONSOLIDATE
+#define STATUS_UNWIND_CONSOLIDATE ((DWORD)0x80000029L)
+#endif
+/* Access rights of a process: Windows NT 3.x checks these bits too. */
+#ifndef PROCESS_SET_QUOTA
+#define PROCESS_SET_QUOTA 0x0100
+#define PROCESS_SUSPEND_RESUME 0x0800
+#endif
+#ifndef PROCESS_QUERY_LIMITED_INFORMATION
+#define PROCESS_QUERY_LIMITED_INFORMATION 0x1000
+#endif
 #ifndef UNPROTECTED_DACL_SECURITY_INFORMATION
 #define PROTECTED_DACL_SECURITY_INFORMATION 0x80000000L
 #define UNPROTECTED_DACL_SECURITY_INFORMATION 0x20000000L
@@ -535,7 +658,11 @@ typedef STARTUPINFOEXW STARTUPINFOEX, *LPSTARTUPINFOEX;
 #define EXTENDED_STARTUPINFO_PRESENT 0
 #define STARTF_USEHOTKEY 0x00000200
 
-/* Job objects (Windows 2000 and later): a job cannot be made. */
+/* Job objects (Windows 2000 and later). Before, the layer has jobs in the
+   process (nt31_winapi_job.c): a job ends the processes assigned to it
+   and their descendants with TerminateJobObject, and with
+   JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE at the normal end of the process that
+   made it. */
 typedef struct _IO_COUNTERS {
     ULONGLONG ReadOperationCount;
     ULONGLONG WriteOperationCount;
@@ -577,6 +704,25 @@ typedef enum _JOBOBJECTINFOCLASS {
 #define JOB_OBJECT_LIMIT_BREAKAWAY_OK 0x00000800
 #define JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK 0x00001000
 #define JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE 0x00002000
+#ifdef __cplusplus
+extern "C" {
+#endif
+HANDLE WINAPI nt31_create_job_object_w(LPSECURITY_ATTRIBUTES security, LPCWSTR name);
+HANDLE WINAPI nt31_create_job_object_a(LPSECURITY_ATTRIBUTES security, LPCSTR name);
+BOOL WINAPI nt31_set_information_job_object(HANDLE job, JOBOBJECTINFOCLASS type, LPVOID information, DWORD size);
+BOOL WINAPI nt31_query_information_job_object(HANDLE job, JOBOBJECTINFOCLASS type, LPVOID information, DWORD size,
+                                              LPDWORD written);
+BOOL WINAPI nt31_assign_process_to_job_object(HANDLE job, HANDLE process);
+BOOL WINAPI nt31_terminate_job_object(HANDLE job, UINT code);
+/* I/O completion ports before Windows NT 3.5 (nt31_winapi_iocp.c): queues
+   of PostQueuedCompletionStatus, without file handles. */
+HANDLE WINAPI nt31_create_io_completion_port(HANDLE file, HANDLE existing, ULONG_PTR key, DWORD threads);
+BOOL WINAPI nt31_post_queued_completion_status(HANDLE port, DWORD bytes, ULONG_PTR key, LPOVERLAPPED overlapped);
+BOOL WINAPI nt31_get_queued_completion_status(HANDLE port, LPDWORD bytes, PULONG_PTR key, LPOVERLAPPED *overlapped,
+                                              DWORD milliseconds);
+#ifdef __cplusplus
+}
+#endif
 
 typedef enum _LOGICAL_PROCESSOR_RELATIONSHIP {
     RelationProcessorCore,
@@ -676,6 +822,15 @@ typedef struct _MEMORYSTATUSEX {
     DWORDLONG ullAvailExtendedVirtual;
 } MEMORYSTATUSEX, *LPMEMORYSTATUSEX;
 
+#ifndef LOGON32_LOGON_INTERACTIVE
+#define LOGON32_LOGON_INTERACTIVE 2
+#define LOGON32_LOGON_NETWORK 3
+#define LOGON32_LOGON_BATCH 4
+#define LOGON32_LOGON_SERVICE 5
+#define LOGON32_PROVIDER_DEFAULT 0
+#define LOGON32_PROVIDER_WINNT35 1
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -685,6 +840,27 @@ BOOL WINAPI nt31_GlobalMemoryStatusEx(LPMEMORYSTATUSEX status);
 DWORD WINAPI nt31_GetDynamicTimeZoneInformation(PDYNAMIC_TIME_ZONE_INFORMATION information);
 BOOL WINAPI nt31_VerifyVersionInfoW(LPOSVERSIONINFOEXW wanted, DWORD fields, DWORDLONG conditions);
 ULONGLONG WINAPI nt31_VerSetConditionMask(ULONGLONG mask, DWORD fields, BYTE condition);
+/* LogonUser and CreateProcessAsUser before Windows NT 3.51 (and, for
+   CreateProcessAsUser, the access to the window station on Windows NT
+   3.x); see src/nt31_winapi_logon.c. */
+BOOL WINAPI nt31_logon_user_w(LPCWSTR user, LPCWSTR domain, LPCWSTR password, DWORD type, DWORD provider,
+                              PHANDLE token);
+BOOL WINAPI nt31_logon_user_a(LPCSTR user, LPCSTR domain, LPCSTR password, DWORD type, DWORD provider,
+                              PHANDLE token);
+BOOL WINAPI nt31_create_process_as_user_w(HANDLE token, LPCWSTR application, LPWSTR command,
+                                          LPSECURITY_ATTRIBUTES process, LPSECURITY_ATTRIBUTES thread, BOOL inherit,
+                                          DWORD flags, LPVOID environment, LPCWSTR directory,
+                                          LPSTARTUPINFOW startup, LPPROCESS_INFORMATION information);
+BOOL WINAPI nt31_create_process_as_user_a(HANDLE token, LPCSTR application, LPSTR command,
+                                          LPSECURITY_ATTRIBUTES process, LPSECURITY_ATTRIBUTES thread, BOOL inherit,
+                                          DWORD flags, LPVOID environment, LPCSTR directory, LPSTARTUPINFOA startup,
+                                          LPPROCESS_INFORMATION information);
+BOOL WINAPI nt31_console_screen_buffer_info_ex(HANDLE console, PCONSOLE_SCREEN_BUFFER_INFOEX information);
+int WINAPI nt31_lcid_to_locale_name(LCID lcid, LPWSTR name, int size, DWORD flags);
+LCID WINAPI nt31_locale_name_to_lcid(LPCWSTR name, DWORD flags);
+int WINAPI nt31_get_locale_info_ex(LPCWSTR name, LCTYPE type, LPWSTR data, int size);
+int WINAPI nt31_user_default_locale_name(LPWSTR name, int size);
+int WINAPI nt31_system_default_locale_name(LPWSTR name, int size);
 DWORD WINAPI nt31_short_path_a(LPCSTR path, LPSTR result, DWORD size);
 DWORD WINAPI nt31_short_path_w(LPCWSTR path, LPWSTR result, DWORD size);
 LPSTR WINAPI nt31_copy_string_a(LPSTR target, LPCSTR source, int size);
@@ -803,8 +979,24 @@ typedef struct _FILE_FS_PERSISTENT_VOLUME_INFORMATION {
 #ifndef CREATE_BREAKAWAY_FROM_JOB
 #define CREATE_BREAKAWAY_FROM_JOB 0x01000000
 #endif
-/* Locale names came with Windows Vista: every name is the locale of the
-   user. */
+/* Locale names came with Windows Vista. LCIDToLocaleName,
+   LocaleNameToLCID and GetLocaleInfoEx know the names of a table
+   (nt31_winapi_locale.c); the other functions with a locale name take
+   every name as the locale of the user. */
+#ifndef LOCALE_SNAME
+#define LOCALE_SNAME 0x0000005C
+#endif
+#ifndef LOCALE_CUSTOM_DEFAULT
+#define LOCALE_CUSTOM_DEFAULT 0x0C00
+#define LOCALE_CUSTOM_UNSPECIFIED 0x1000
+#define LOCALE_CUSTOM_UI_DEFAULT 0x1400
+#endif
+#ifndef LOCALE_ALLOW_NEUTRAL_NAMES
+#define LOCALE_ALLOW_NEUTRAL_NAMES 0x08000000
+#endif
+#ifndef ERROR_INVALID_FLAGS
+#define ERROR_INVALID_FLAGS 1004L
+#endif
 #define LOCALE_NAME_INVARIANT L""
 #define LOCALE_NAME_USER_DEFAULT NULL
 #define LOCALE_NAME_SYSTEM_DEFAULT L"!x-sys-default-locale"
@@ -887,6 +1079,7 @@ int WINAPI nt31_compare_string_ordinal(LPCWCH first, int firstSize, LPCWCH secon
 UINT WINAPI nt31_error_mode(void);
 LANGID WINAPI nt31_system_ui_language(void);
 DWORD WINAPI nt31_processor_count(void);
+DWORD WINAPI nt31_signal_object_and_wait(HANDLE signal, HANDLE wait, DWORD milliseconds, BOOL alertable);
 int WINAPI nt31_lcmap_string_ex(LPCWSTR locale, DWORD flags, LPCWSTR from, int fromSize, LPWSTR to, int toSize);
 HRESULT WINAPI nt31_copy_file2(PCWSTR from, PCWSTR to, COPYFILE2_EXTENDED_PARAMETERS *parameters);
 /* LoadLibraryEx without the search flags of Windows 8, which the system
@@ -894,9 +1087,19 @@ HRESULT WINAPI nt31_copy_file2(PCWSTR from, PCWSTR to, COPYFILE2_EXTENDED_PARAME
    LOAD_WITH_ALTERED_SEARCH_PATH for a full path. */
 HMODULE WINAPI nt31_LoadLibraryExW(LPCWSTR name, HANDLE file, DWORD flags);
 HMODULE WINAPI nt31_LoadLibraryExA(LPCSTR name, HANDLE file, DWORD flags);
+/* RegQueryInfoKey with NULL for the results that the caller does not need,
+   which Windows NT 3.x does not allow. */
+LONG WINAPI nt31_RegQueryInfoKeyW(HKEY key, LPWSTR className, LPDWORD classSize, LPDWORD reserved,
+                                  LPDWORD subKeys, LPDWORD maxSubKey, LPDWORD maxClass, LPDWORD values,
+                                  LPDWORD maxValueName, LPDWORD maxValue, LPDWORD securityDescriptor,
+                                  PFILETIME lastWrite);
+LONG WINAPI nt31_RegQueryInfoKeyA(HKEY key, LPSTR className, LPDWORD classSize, LPDWORD reserved, LPDWORD subKeys,
+                                  LPDWORD maxSubKey, LPDWORD maxClass, LPDWORD values, LPDWORD maxValueName,
+                                  LPDWORD maxValue, LPDWORD securityDescriptor, PFILETIME lastWrite);
 /* CreateProcess without the flags of later systems: the extended start-up
    information (the attribute list has no effect), job and priority
-   classes. */
+   classes. On Windows NT 3.x a process that inherits no handles gets
+   copies of the standard handles of the caller, as on later systems. */
 BOOL WINAPI nt31_CreateProcessW(LPCWSTR application, LPWSTR commandLine, LPSECURITY_ATTRIBUTES processSecurity,
                                 LPSECURITY_ATTRIBUTES threadSecurity, BOOL inheritHandles, DWORD flags,
                                 LPVOID environment, LPCWSTR directory, LPSTARTUPINFOW startup,
@@ -905,6 +1108,10 @@ BOOL WINAPI nt31_CreateProcessA(LPCSTR application, LPSTR commandLine, LPSECURIT
                                 LPSECURITY_ATTRIBUTES threadSecurity, BOOL inheritHandles, DWORD flags,
                                 LPVOID environment, LPCSTR directory, LPSTARTUPINFOA startup,
                                 LPPROCESS_INFORMATION information);
+/* GetProcAddress that gives the function of this layer for a function of a
+   later system (the tables in api/): for a call by name, as the System
+   plug-in of NSIS makes it. */
+FARPROC WINAPI nt31_winapi_GetProcAddress(HMODULE module, LPCSTR name);
 /* Attribute lists for CreateProcess: the list exists, its attributes have
    no effect. */
 BOOL WINAPI nt31_InitializeProcThreadAttributeList(LPPROC_THREAD_ATTRIBUTE_LIST list, DWORD count, DWORD flags,
@@ -962,6 +1169,18 @@ DWORD WINAPI nt31_GetEnvironmentVariableA(LPCSTR name, LPSTR buffer, DWORD size)
 #define GetEnvironmentVariableA nt31_GetEnvironmentVariableA
 #define LoadLibraryExW nt31_LoadLibraryExW
 #define LoadLibraryExA nt31_LoadLibraryExA
+#undef RegQueryInfoKeyW
+#undef RegQueryInfoKeyA
+#undef RegQueryInfoKey
+#define RegQueryInfoKeyW nt31_RegQueryInfoKeyW
+#define RegQueryInfoKeyA nt31_RegQueryInfoKeyA
+#ifdef UNICODE
+#define RegQueryInfoKey nt31_RegQueryInfoKeyW
+#else
+#define RegQueryInfoKey nt31_RegQueryInfoKeyA
+#endif
+#undef CreateProcessW
+#undef CreateProcessA
 #define CreateProcessW nt31_CreateProcessW
 #define CreateProcessA nt31_CreateProcessA
 #ifdef UNICODE
@@ -1005,6 +1224,9 @@ extern "C" {
 #endif
 LPWCH WINAPI nt31_environment_strings_w(void);
 BOOL WINAPI nt31_free_environment_strings_w(LPWCH block);
+/* CommandLineToArgvW for a system whose shell32.dll does not have it
+   (Windows NT 3.1). */
+LPWSTR *WINAPI nt31_command_line_to_argv(LPCWSTR commandLine, int *count);
 #ifdef __cplusplus
 }
 #endif
@@ -1056,7 +1278,6 @@ BOOL WINAPI nt31_get_module_handle_ex_w(DWORD flags, LPCWSTR name, HMODULE *modu
 #define InitializeProcThreadAttributeList nt31_InitializeProcThreadAttributeList
 #define UpdateProcThreadAttribute nt31_UpdateProcThreadAttribute
 #define DeleteProcThreadAttributeList(list) ((void)(list))
-#define AttachConsole(process) (SetLastError(ERROR_CALL_NOT_IMPLEMENTED), FALSE)
 #define SetThreadIdealProcessor(thread, processor) (SetLastError(ERROR_CALL_NOT_IMPLEMENTED), (DWORD)-1)
 #define GetLogicalProcessorInformation(buffer, length) (SetLastError(ERROR_CALL_NOT_IMPLEMENTED), FALSE)
 #define GetFileAttributesExA nt31_GetFileAttributesExA
@@ -1108,14 +1329,6 @@ typedef DWORD GEOTYPE, GEOCLASS;
 #endif
 /* No search path change for DLLs. */
 #define SetDllDirectoryW(path) ((void)(path), FALSE)
-#ifdef __cplusplus
-/* No change of the security information by name. A function: sources call
-   it with the scope operator. */
-template <typename Name, typename Type>
-inline DWORD WINAPI SetNamedSecurityInfoW(Name, Type, DWORD, void *, void *, void *, void *) {
-    return ERROR_CALL_NOT_IMPLEMENTED;
-}
-#endif
 /* Sources declare functions of later systems with this macro; the port
    has these functions in its library, not as imports. */
 #ifndef DECLSPEC_IMPORT

@@ -8,6 +8,10 @@
 kernel32 | BOOL | FreeEnvironmentStringsA | LPSTR block | TRUE
 kernel32 | BOOL | FreeEnvironmentStringsW | LPWSTR block | nt31_free_environment_strings_w(block)
 kernel32 | BOOL | IsDebuggerPresent | void | FALSE
+# Not atomic before Windows NT 4.0: the signal, then the wait.
+kernel32 | DWORD | SignalObjectAndWait | HANDLE signal, HANDLE wait, DWORD milliseconds, BOOL alertable | nt31_signal_object_and_wait(signal, wait, milliseconds, alertable)
+# No stack trace: the caller gets no frames.
+kernel32 | WORD | RtlCaptureStackBackTrace | DWORD skip, DWORD count, PVOID *frames, PDWORD hash | 0
 kernel32 | DWORD | SetThreadAffinityMask | HANDLE thread, DWORD mask | 1
 kernel32 | BOOL | SetProcessAffinityMask | HANDLE process, DWORD_PTR mask | (mask & 1) != 0
 kernel32 | BOOL | IsProcessorFeaturePresent | DWORD feature | FALSE
@@ -15,15 +19,15 @@ kernel32 | BOOL | GetProcessAffinityMask | HANDLE process, LPDWORD processMask, 
 # The clock interval of the first systems: 10 ms, in units of 100 ns.
 kernel32 | BOOL | GetSystemTimeAdjustment | PDWORD adjustment, PDWORD increment, PBOOL disabled | *adjustment = *increment = 100000; *disabled = TRUE; TRUE
 kernel32 | DWORD | GetProcessHeaps | DWORD count, PHANDLE heaps | error(ERROR_CALL_NOT_IMPLEMENTED); 0
-kernel32 | HANDLE | CreateJobObjectW | LPSECURITY_ATTRIBUTES security, LPCWSTR name | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
-kernel32 | HANDLE | CreateJobObjectA | LPSECURITY_ATTRIBUTES security, LPCSTR name | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
-kernel32 | BOOL | AssignProcessToJobObject | HANDLE job, HANDLE process | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
-kernel32 | BOOL | QueryInformationJobObject | HANDLE job, JOBOBJECTINFOCLASS type, LPVOID information, DWORD size, LPDWORD written | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
-kernel32 | BOOL | SetInformationJobObject | HANDLE job, JOBOBJECTINFOCLASS type, LPVOID information, DWORD size | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
-kernel32 | BOOL | TerminateJobObject | HANDLE job, UINT code | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
-kernel32 | HANDLE | CreateIoCompletionPort | HANDLE file, HANDLE port, ULONG_PTR key, DWORD threads | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
-kernel32 | BOOL | GetQueuedCompletionStatus | HANDLE port, LPDWORD bytes, PULONG_PTR key, LPOVERLAPPED *overlapped, DWORD milliseconds | error(ERROR_CALL_NOT_IMPLEMENTED); *overlapped = NULL; FALSE
-kernel32 | BOOL | PostQueuedCompletionStatus | HANDLE port, DWORD bytes, ULONG_PTR key, LPOVERLAPPED overlapped | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | HANDLE | CreateJobObjectW | LPSECURITY_ATTRIBUTES security, LPCWSTR name | nt31_create_job_object_w(security, name)
+kernel32 | HANDLE | CreateJobObjectA | LPSECURITY_ATTRIBUTES security, LPCSTR name | nt31_create_job_object_a(security, name)
+kernel32 | BOOL | AssignProcessToJobObject | HANDLE job, HANDLE process | nt31_assign_process_to_job_object(job, process)
+kernel32 | BOOL | QueryInformationJobObject | HANDLE job, JOBOBJECTINFOCLASS type, LPVOID information, DWORD size, LPDWORD written | nt31_query_information_job_object(job, type, information, size, written)
+kernel32 | BOOL | SetInformationJobObject | HANDLE job, JOBOBJECTINFOCLASS type, LPVOID information, DWORD size | nt31_set_information_job_object(job, type, information, size)
+kernel32 | BOOL | TerminateJobObject | HANDLE job, UINT code | nt31_terminate_job_object(job, code)
+kernel32 | HANDLE | CreateIoCompletionPort | HANDLE file, HANDLE port, ULONG_PTR key, DWORD threads | nt31_create_io_completion_port(file, port, key, threads)
+kernel32 | BOOL | GetQueuedCompletionStatus | HANDLE port, LPDWORD bytes, PULONG_PTR key, LPOVERLAPPED *overlapped, DWORD milliseconds | nt31_get_queued_completion_status(port, bytes, key, overlapped, milliseconds)
+kernel32 | BOOL | PostQueuedCompletionStatus | HANDLE port, DWORD bytes, ULONG_PTR key, LPOVERLAPPED overlapped | nt31_post_queued_completion_status(port, bytes, key, overlapped)
 kernel32 | BOOL | IsWow64Process | HANDLE process, PBOOL result | *result = FALSE; TRUE
 user32 | HKL | GetKeyboardLayout | DWORD thread | NULL
 kernel32 | BOOL | HeapLock | HANDLE heap | TRUE
@@ -35,7 +39,8 @@ kernel32 | BOOL | ReadDirectoryChangesW | HANDLE directory, LPVOID buffer, DWORD
 # fail there; nt31_winapi_font.c has them on the character map of the font.
 gdi32@4 | DWORD | GetCharacterPlacementW | HDC dc, LPCWSTR text, int count, int maximumExtent, LPGCP_RESULTSW results, DWORD flags | nt31_font_character_placement(dc, text, count, maximumExtent, results, flags)
 gdi32@4 | DWORD | GetGlyphIndicesW | HDC dc, LPCWSTR text, int count, LPWORD glyphs, DWORD flags | nt31_font_glyph_indices(dc, text, count, glyphs, flags)
-shell32 | LPWSTR * | CommandLineToArgvW | LPCWSTR commandLine, int *count | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
+# Windows NT 3.1 does not have it: nt31_winapi.c splits the command line.
+shell32 | LPWSTR * | CommandLineToArgvW | LPCWSTR commandLine, int *count | nt31_command_line_to_argv(commandLine, count)
 gdi32 | DWORD | GetFontUnicodeRanges | HDC dc, LPGLYPHSET set | 0
 gdi32 | int | ChoosePixelFormat | HDC dc, const PIXELFORMATDESCRIPTOR *format | error(ERROR_CALL_NOT_IMPLEMENTED); 0
 gdi32 | int | DescribePixelFormat | HDC dc, int index, UINT size, LPPIXELFORMATDESCRIPTOR format | error(ERROR_CALL_NOT_IMPLEMENTED); 0
@@ -47,7 +52,10 @@ gdi32 | HANDLE | AddFontMemResourceEx | PVOID data, DWORD size, PVOID reserved, 
 gdi32 | BOOL | RemoveFontMemResourceEx | HANDLE font | FALSE
 gdi32 | BOOL | GradientFill | HDC dc, PTRIVERTEX vertices, ULONG vertexCount, PVOID mesh, ULONG meshCount, ULONG mode | FALSE
 kernel32 | BOOL | HeapValidate | HANDLE heap, DWORD flags, LPCVOID block | TRUE
-advapi32 | BOOL | CreateProcessAsUserW | HANDLE token, LPCWSTR application, LPWSTR command, LPSECURITY_ATTRIBUTES process_attributes, LPSECURITY_ATTRIBUTES thread_attributes, BOOL inherit, DWORD flags, LPVOID environment, LPCWSTR directory, LPSTARTUPINFOW startup, LPPROCESS_INFORMATION information | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+advapi32@4 | BOOL | CreateProcessAsUserW | HANDLE token, LPCWSTR application, LPWSTR command, LPSECURITY_ATTRIBUTES process_attributes, LPSECURITY_ATTRIBUTES thread_attributes, BOOL inherit, DWORD flags, LPVOID environment, LPCWSTR directory, LPSTARTUPINFOW startup, LPPROCESS_INFORMATION information | nt31_create_process_as_user_w(token, application, command, process_attributes, thread_attributes, inherit, flags, environment, directory, startup, information)
+advapi32@4 | BOOL | CreateProcessAsUserA | HANDLE token, LPCSTR application, LPSTR command, LPSECURITY_ATTRIBUTES process_attributes, LPSECURITY_ATTRIBUTES thread_attributes, BOOL inherit, DWORD flags, LPVOID environment, LPCSTR directory, LPSTARTUPINFOA startup, LPPROCESS_INFORMATION information | nt31_create_process_as_user_a(token, application, command, process_attributes, thread_attributes, inherit, flags, environment, directory, startup, information)
+advapi32 | BOOL | LogonUserW | LPCWSTR user, LPCWSTR domain, LPCWSTR password, DWORD type, DWORD provider, PHANDLE token | nt31_logon_user_w(user, domain, password, type, provider, token)
+advapi32 | BOOL | LogonUserA | LPCSTR user, LPCSTR domain, LPCSTR password, DWORD type, DWORD provider, PHANDLE token | nt31_logon_user_a(user, domain, password, type, provider, token)
 kernel32 | UINT | HeapCompact | HANDLE heap, DWORD flags | 0
 kernel32 | DWORD | GetShortPathNameA | LPCSTR path, LPSTR result, DWORD size | nt31_short_path_a(path, result, size)
 kernel32 | DWORD | GetShortPathNameW | LPCWSTR path, LPWSTR result, DWORD size | nt31_short_path_w(path, result, size)
@@ -73,7 +81,8 @@ kernel32 | int | GetNumberFormatW | LCID locale, DWORD flags, LPCWSTR value, con
 kernel32 | HWND | GetConsoleWindow | void | NULL
 kernel32 | BOOL | GetCurrentConsoleFontEx | HANDLE console, BOOL maximum, PCONSOLE_FONT_INFOEX information | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
 kernel32 | BOOL | DebugBreakProcess | HANDLE process | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
-kernel32 | BOOL | GetConsoleScreenBufferInfoEx | HANDLE console, PCONSOLE_SCREEN_BUFFER_INFOEX information | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | GetConsoleScreenBufferInfoEx | HANDLE console, PCONSOLE_SCREEN_BUFFER_INFOEX information | nt31_console_screen_buffer_info_ex(console, information)
+kernel32 | BOOL | AttachConsole | DWORD process | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
 kernel32 | BOOL | SetConsoleScreenBufferInfoEx | HANDLE console, PCONSOLE_SCREEN_BUFFER_INFOEX information | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
 kernel32 | BOOL | CreateTimerQueueTimer | PHANDLE timer, HANDLE queue, WAITORTIMERCALLBACK callback, PVOID parameter, DWORD due, DWORD period, ULONG flags | nt31_create_timer(timer, queue, callback, parameter, due, period, flags)
 kernel32 | BOOL | DeleteTimerQueueTimer | HANDLE queue, HANDLE timer, HANDLE completion | nt31_delete_timer(queue, timer, completion)
@@ -87,8 +96,11 @@ userenv | BOOL | GetProfilesDirectoryW | LPWSTR directory, LPDWORD size | error(
 # Windows NT 3.x has one name of the computer; it has no DNS domain name.
 kernel32 | BOOL | GetComputerNameExW | COMPUTER_NAME_FORMAT format, LPWSTR buffer, LPDWORD size | nt31_get_computer_name_ex_w(format, buffer, size)
 kernel32 | BOOL | GetComputerNameExA | COMPUTER_NAME_FORMAT format, LPSTR buffer, LPDWORD size | nt31_get_computer_name_ex_a(format, buffer, size)
-# Windows NT 3.1 has the form for wide characters only.
-kernel32 | int | GetLocaleInfoA | LCID locale, LCTYPE type, LPSTR data, int size | nt31_get_locale_info_a(locale, type, data, size)
+# Windows NT 3.1 has the form for wide characters only, and Windows NT 3.x
+# does not have the ISO names of Windows NT 4.0 (LOCALE_SISO639LANGNAME,
+# LOCALE_SISO3166CTRYNAME).
+kernel32@4 | int | GetLocaleInfoW | LCID locale, LCTYPE type, LPWSTR data, int size | nt31_get_locale_info_w(locale, type, data, size)
+kernel32@4 | int | GetLocaleInfoA | LCID locale, LCTYPE type, LPSTR data, int size | nt31_get_locale_info_a(locale, type, data, size)
 # Windows Vista to Windows 8. Ordinal comparison, locale names, the copy
 # with extended parameters and the processor count have own code in
 # nt31_winapi.c; there are no volume names and no DLL search directories.
@@ -99,9 +111,15 @@ advapi32 | LONG | RegDeleteKeyExW | HKEY key, LPCWSTR subKey, REGSAM access, DWO
 kernel32 | UINT | GetErrorMode | void | nt31_error_mode()
 kernel32 | DWORD | GetActiveProcessorCount | WORD group | nt31_processor_count()
 kernel32 | int | LCMapStringEx | LPCWSTR locale, DWORD flags, LPCWSTR from, int fromSize, LPWSTR to, int toSize, LPNLSVERSIONINFO version, LPVOID reserved, LPARAM sortHandle | nt31_lcmap_string_ex(locale, flags, from, fromSize, to, toSize)
+# Every locale name is the locale of the user; Windows NT 3.x has no kana and
+# width differences (NORM_IGNOREKANATYPE, NORM_IGNOREWIDTH: 0x30000) and fails
+# for these flags.
+kernel32 | int | CompareStringEx | LPCWSTR locale, DWORD flags, LPCWSTR first, int firstSize, LPCWSTR second, int secondSize, LPNLSVERSIONINFO version, LPVOID reserved, LPARAM handle | CompareStringW(LOCALE_USER_DEFAULT, flags & ~(DWORD)0x00030000, first, firstSize, second, secondSize)
 kernel32 | HRESULT | CopyFile2 | PCWSTR from, PCWSTR to, COPYFILE2_EXTENDED_PARAMETERS *parameters | nt31_copy_file2(from, to, parameters)
 kernel32 | DLL_DIRECTORY_COOKIE | AddDllDirectory | PCWSTR directory | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
 kernel32 | BOOL | RemoveDllDirectory | DLL_DIRECTORY_COOKIE cookie | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+# Windows NT 3.x has the one search order of DLLs; it cannot be changed.
+kernel32 | BOOL | SetDefaultDllDirectories | DWORD flags | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
 kernel32 | BOOL | NeedCurrentDirectoryForExePathW | LPCWSTR name | TRUE
 kernel32 | HANDLE | FindFirstVolumeW | LPWSTR name, DWORD size | error(ERROR_CALL_NOT_IMPLEMENTED); INVALID_HANDLE_VALUE
 kernel32 | BOOL | FindNextVolumeW | HANDLE search, LPWSTR name, DWORD size | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
@@ -113,3 +131,9 @@ kernel32 | BOOL | GetSystemPowerStatus | LPSYSTEM_POWER_STATUS status | error(ER
 # The module that contains an address (Windows XP): from VirtualQuery.
 kernel32 | BOOL | GetModuleHandleExA | DWORD flags, LPCSTR name, HMODULE *module | nt31_get_module_handle_ex_a(flags, name, module)
 kernel32 | BOOL | GetModuleHandleExW | DWORD flags, LPCWSTR name, HMODULE *module | nt31_get_module_handle_ex_w(flags, name, module)
+# Locale names (Windows Vista); src/nt31_winapi_locale.c has the table.
+kernel32 | int | LCIDToLocaleName | LCID lcid, LPWSTR name, int size, DWORD flags | nt31_lcid_to_locale_name(lcid, name, size, flags)
+kernel32 | LCID | LocaleNameToLCID | LPCWSTR name, DWORD flags | nt31_locale_name_to_lcid(name, flags)
+kernel32 | int | GetLocaleInfoEx | LPCWSTR name, LCTYPE type, LPWSTR data, int size | nt31_get_locale_info_ex(name, type, data, size)
+kernel32 | int | GetUserDefaultLocaleName | LPWSTR name, int size | nt31_user_default_locale_name(name, size)
+kernel32 | int | GetSystemDefaultLocaleName | LPWSTR name, int size | nt31_system_default_locale_name(name, size)

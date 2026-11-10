@@ -1,0 +1,11 @@
+# The network interfaces of iphlpapi.dll (Windows Vista and later) for
+# ported sources; see gen_shims.py for the format and include/iphlpapi.h.
+# Windows NT 3.x has no interface table: the functions fail.
+#
+# dll | return type | name | parameters | fallback
+
+iphlpapi | NETIO_STATUS | GetIfTable2Ex | MIB_IF_TABLE_LEVEL level, PMIB_IF_TABLE2 *table | *table = NULL; ERROR_NOT_SUPPORTED
+iphlpapi | NETIO_STATUS | ConvertInterfaceLuidToNameW | const NET_LUID *luid, PWSTR name, SIZE_T length | ERROR_NOT_SUPPORTED
+iphlpapi | VOID | FreeMibTable | PVOID memory |
+iphlpapi | NET_IFINDEX | if_nametoindex | PCSTR name | 0
+iphlpapi | PCHAR | if_indextoname | NET_IFINDEX index, PCHAR name | NULL

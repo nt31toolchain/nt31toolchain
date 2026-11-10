@@ -11,3 +11,7 @@ shell32@4 | LPITEMIDLIST | SHBrowseForFolderA | LPBROWSEINFOA info | nt31_browse
 shell32@4 | LPITEMIDLIST | SHBrowseForFolderW | LPBROWSEINFOW info | nt31_browse_for_folder_w(info)
 # The shell name space of Windows 95.
 shell32 | HRESULT | SHGetDesktopFolder | IShellFolder **folder | *folder = NULL; E_NOTIMPL
+# Windows 2000. The fallback gives the folders that the layer has for
+# Windows NT 3.x (nt31_winapi_shell.cpp).
+shell32 | HRESULT | SHGetFolderPathW | HWND owner, int folder, HANDLE token, DWORD flags, LPWSTR path | nt31_folder_path_w(owner, folder, token, flags, path)
+shell32 | HRESULT | SHGetFolderPathA | HWND owner, int folder, HANDLE token, DWORD flags, LPSTR path | nt31_folder_path_a(owner, folder, token, flags, path)

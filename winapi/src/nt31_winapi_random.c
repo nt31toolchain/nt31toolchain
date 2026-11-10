@@ -1,24 +1,9 @@
-/* RtlGenRandom (advapi32.dll: SystemFunction036) for ported programs. NSS
-   seeds its generator from this function.
-
-   Windows XP and later have the function; Windows NT 4.0 has CryptGenRandom.
-   Windows NT 3.x has no random generator, thus this file has one:
-
-   - Seed: the differences of 1024 readings of the performance counter
-     with short waits between them (the low bits depend on interrupts and
-     on the scheduler), the counters of the system (page faults, context
-     switches, input and output, the times of all processes and
-     processors), the state of this process, and a value in the registry
-     that each program start replaces (HKEY_CURRENT_USER, Software\NT31
-     Toolchain\RandomSeed): a start gets the collected state of the starts
-     before it.
-   - Output: SHA-256 of the 256-bit key and a counter. Each call first
-     mixes the clocks into the key and replaces the key after the output,
-     so that a later state does not give earlier output. After one minute
-     the next call collects the counters of the system again.
-
-   There is no hardware source and no measurement of the entropy: the
-   quality depends on the timer of the machine. */
+/* RtlGenRandom (SystemFunction036) for Windows NT 3.x, which has no
+   random generator. The seed comes from the performance counter, the
+   counters of the system and a registry value that each start replaces;
+   the output is SHA-256 of the key and a counter, and the key changes
+   after each output. There is no hardware source: the quality depends on
+   the timer of the machine. */
 #include <windows.h>
 #include <string.h>
 
@@ -133,19 +118,28 @@ static void add_system_state(sha256 *h) {
     SYSTEMTIME now;
     POINT cursor;
     DWORD values[4], i;
-    void *buffer = query ? VirtualAlloc(NULL, 0x10000, MEM_COMMIT, PAGE_READWRITE) : NULL;
+    ULONG size = 0x10000;
+    void *buffer = query ? VirtualAlloc(NULL, size, MEM_COMMIT, PAGE_READWRITE) : NULL;
 
-    if (buffer) {
-        for (i = 0; i < sizeof(classes) / sizeof(classes[0]); ++i) {
-            ULONG used = 0;
-            LONG status = query(classes[i], buffer, 0x10000, &used);
-            sha256_add(h, &status, sizeof(status));
-            if (status >= 0 && used <= 0x10000)
-                sha256_add(h, buffer, used);
-            add_counter(h);
+    for (i = 0; buffer && i < sizeof(classes) / sizeof(classes[0]); ++i) {
+        ULONG used = 0;
+        LONG status = query(classes[i], buffer, size, &used);
+        /* STATUS_INFO_LENGTH_MISMATCH: a system with many processes. */
+        while (status == (LONG)0xC0000004 && size < 0x100000) {
+            VirtualFree(buffer, 0, MEM_RELEASE);
+            size *= 2;
+            buffer = VirtualAlloc(NULL, size, MEM_COMMIT, PAGE_READWRITE);
+            if (!buffer)
+                break;
+            status = query(classes[i], buffer, size, &used);
         }
-        VirtualFree(buffer, 0, MEM_RELEASE);
+        sha256_add(h, &status, sizeof(status));
+        if (buffer && status >= 0 && used <= size)
+            sha256_add(h, buffer, used);
+        add_counter(h);
     }
+    if (buffer)
+        VirtualFree(buffer, 0, MEM_RELEASE);
     memory.dwLength = sizeof(memory);
     GlobalMemoryStatus(&memory);
     sha256_add(h, &memory, sizeof(memory));

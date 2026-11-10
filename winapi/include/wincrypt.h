@@ -1,28 +1,44 @@
 #ifndef NT31_WINAPI_WINCRYPT_H
 #define NT31_WINAPI_WINCRYPT_H
-/* Header of later SDK versions: the cryptographic service providers and
-   the certificate stores. Windows NT 3.x has none.
-
-   The sources use the providers only as a source of random bytes for
-   identifiers: these three functions give the bytes of the replacement of
-   the random number function (nt31_winapi_random.c), which is not a
-   cryptographic generator.
-
-   The certificate store functions are declared so that a program with
-   support for the stores of the system builds; without the functions in
-   the system there is no store, and the program uses its own list of
-   certificates (api/crypt.txt). */
+/* The cryptographic providers and certificate stores of later SDK
+   versions. Without them in the system, a context is a fixed value,
+   CryptGenRandom uses nt31_winapi_random.c, and there is no certificate
+   store. */
 #include <windows.h>
 
 typedef ULONG_PTR HCRYPTPROV;
 #define PROV_RSA_FULL 1
 #define CRYPT_VERIFYCONTEXT 0xF0000000
 #define CRYPT_SILENT 0x00000040
-#define CryptAcquireContextA(provider, container, name, type, flags) (*(provider) = 1, TRUE)
-#define CryptAcquireContextW(provider, container, name, type, flags) (*(provider) = 1, TRUE)
-#define CryptAcquireContext(provider, container, name, type, flags) (*(provider) = 1, TRUE)
-#define CryptGenRandom(provider, size, buffer) ((BOOL)nt31_RtlGenRandom(buffer, size))
-#define CryptReleaseContext(provider, flags) TRUE
+
+/* CryptProtectMemory (dpapi.h of later SDK versions). */
+#define CRYPTPROTECTMEMORY_BLOCK_SIZE 16
+#define CRYPTPROTECTMEMORY_SAME_PROCESS 0x00
+#define CRYPTPROTECTMEMORY_CROSS_PROCESS 0x01
+#define CRYPTPROTECTMEMORY_SAME_LOGON 0x02
+
+/* Text formats of CryptBinaryToString and CryptStringToBinary. The layer
+   has Base64 (nt31_winapi_base64.c). */
+#define CRYPT_STRING_BASE64HEADER 0x00000000
+#define CRYPT_STRING_BASE64 0x00000001
+#define CRYPT_STRING_BINARY 0x00000002
+#define CRYPT_STRING_HEX 0x00000004
+#define CRYPT_STRING_STRICT 0x20000000
+#define CRYPT_STRING_NOCRLF 0x40000000
+#define CRYPT_STRING_NOCR 0x80000000
+#ifdef __cplusplus
+extern "C" {
+#endif
+BOOL WINAPI nt31_binary_to_base64(const BYTE *binary, DWORD size, DWORD flags, LPSTR text, DWORD *text_size);
+BOOL WINAPI nt31_base64_to_binary(LPCSTR text, DWORD text_size, DWORD flags, BYTE *binary, DWORD *size,
+                                  DWORD *skipped, DWORD *used_flags);
+#ifdef __cplusplus
+}
+#endif
+#ifndef UNICODE
+#define CryptBinaryToString CryptBinaryToStringA
+#define CryptStringToBinary CryptStringToBinaryA
+#endif
 
 typedef void *HCERTSTORE;
 typedef struct _CRYPTOAPI_BLOB {

@@ -676,4 +676,22 @@ typedef HDITEMA HDITEM, *LPHDITEM, HD_ITEM;
 typedef NMHEADERA NMHEADER, *LPNMHEADER, HD_NOTIFY;
 typedef TCITEMA TCITEM, *LPTCITEM, TC_ITEM;
 #endif
+
+/* Drag list boxes (MakeDragList): the notification of the parent. */
+#ifndef DL_BEGINDRAG
+#define DRAGLISTMSGSTRING TEXT("commctrl_DragListMsg")
+#define DL_BEGINDRAG (WM_USER + 133)
+#define DL_DRAGGING (WM_USER + 134)
+#define DL_DROPPED (WM_USER + 135)
+#define DL_CANCELDRAG (WM_USER + 136)
+#define DL_CURSORSET 0
+#define DL_STOPCURSOR 1
+#define DL_COPYCURSOR 2
+#define DL_MOVECURSOR 3
+typedef struct tagDRAGLISTINFO {
+    UINT uNotification;
+    HWND hWnd;
+    POINT ptCursor;
+} DRAGLISTINFO, *LPDRAGLISTINFO;
+#endif
 #endif

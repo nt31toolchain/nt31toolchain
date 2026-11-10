@@ -54,6 +54,19 @@ typedef struct tag_SCRIPT_VISATTR {
     WORD fReserved : 1;
     WORD fShapeReserved : 8;
 } SCRIPT_VISATTR;
+typedef struct tagGOFFSET {
+    LONG du;
+    LONG dv;
+} GOFFSET;
+typedef struct tag_SCRIPT_LOGATTR {
+    BYTE fSoftBreak : 1;
+    BYTE fWhiteSpace : 1;
+    BYTE fCharStop : 1;
+    BYTE fWordStop : 1;
+    BYTE fInvalid : 1;
+    BYTE fReserved : 3;
+} SCRIPT_LOGATTR;
+#define SCRIPT_UNDEFINED 0
 #define SGCM_RTL 0x00000001
 #define USP_E_SCRIPT_NOT_IN_FONT ((HRESULT)0x80040200L)
 

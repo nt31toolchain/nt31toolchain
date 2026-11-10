@@ -92,6 +92,24 @@ BOOL WINAPI nt31_SHGetSpecialFolderPathA(HWND owner, LPSTR path, int folder, BOO
     return WideCharToMultiByte(CP_ACP, 0, wide, -1, path, MAX_PATH, NULL, NULL) != 0;
 }
 
+/* SHGetFolderPath of Windows 2000: the folder of the calling user only
+   (no token), the current path only (no default path). */
+HRESULT WINAPI nt31_folder_path_w(HWND owner, int folder, HANDLE token, DWORD flags, LPWSTR path) {
+    if (path == NULL || token != NULL || flags != 0)
+        return E_INVALIDARG;
+    return nt31_SHGetSpecialFolderPathW(owner, path, folder & ~CSIDL_FLAG_MASK, (folder & CSIDL_FLAG_CREATE) != 0)
+               ? S_OK
+               : E_FAIL;
+}
+
+HRESULT WINAPI nt31_folder_path_a(HWND owner, int folder, HANDLE token, DWORD flags, LPSTR path) {
+    if (path == NULL || token != NULL || flags != 0)
+        return E_INVALIDARG;
+    return nt31_SHGetSpecialFolderPathA(owner, path, folder & ~CSIDL_FLAG_MASK, (folder & CSIDL_FLAG_CREATE) != 0)
+               ? S_OK
+               : E_FAIL;
+}
+
 static int is_separator(WCHAR c) { return c == L'\\' || c == L'/'; }
 
 /* The length of the root of a path: "C:\", "\\server\share", "\". */
@@ -334,6 +352,10 @@ extern "C" int WINAPI nt31_SHCreateDirectoryExW(HWND, LPCWSTR path, const SECURI
             return static_cast<int>(GetLastError());
     }
     return ERROR_SUCCESS;
+}
+
+extern "C" int WINAPI nt31_SHCreateDirectory(HWND owner, LPCWSTR path) {
+    return nt31_SHCreateDirectoryExW(owner, path, NULL);
 }
 
 extern "C" void WINAPI nt31_PathStripPathW(LPWSTR path) {

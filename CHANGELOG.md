@@ -26,7 +26,10 @@ project follows [Semantic Versioning](https://semver.org/).
   directory or a CD-ROM image, and the SDKs also from archive.org.
 - Functions of later Windows versions for programs on Windows NT 3.x
   (`winapi/`), and the parts of the C runtime that the runtime of 1993
-  does not have.
+  does not have. Among them job objects, I/O completion ports, `LogonUser`
+  and `CreateProcessAsUser`, the locale names of Windows Vista and the ISO
+  locale names of Windows NT 4.0, dialogs of the extended format and the
+  controls of later `comctl32.dll` versions on Windows NT 3.1. Where a later system has a function, the layer uses it.
 - The run-time library adds positional `printf` arguments and the size
   modifiers `%I` and `%I32`, `_resetstkoflw`, `crtdbg.h`, the wide fields
   of `localeconv`, the access control functions of Windows NT 4.0 and
