@@ -87,9 +87,8 @@ The C changes are under `MS_WINDOWS_NT3`.
 1. **Sockets**: creation without the functions of Windows Sockets 2
    (`Modules/socketmodule.c`, `.h`).
 2. **System interfaces**: file functions (`Python/fileutils.c`,
-   `Modules/posixmodule.c`), locale data (`Modules/_localemodule.c`),
-   `sys.winver` (`Python/sysmodule.c`), stack size
-   (`Include/pythonrun.h`).
+   `Modules/posixmodule.c`),
+   `sys.winver` (`Python/sysmodule.c`).
 3. **No certificate store** (`Modules/_ssl.c`).
 4. **ensurepip** (`Lib/ensurepip/__init__.py`).
 5. **site.py**: imports `nt31_launchers` (a module of the port) on
@@ -122,8 +121,11 @@ The C changes are under `MS_WINDOWS_NT3`.
 All under `__NT31_SDK__`, in the Windows layer
 (`contrib/win32/win32compat/`) and `sshd-session.c`.
 
-1. **Processes and logon**: `w32-doexec.c`, `pwd.c`, `misc.c`,
-   `wmain_sshd.c`, `sshd-session.c`.
+1. **Processes and logon**: `w32-doexec.c` (also: the job of a session
+   is recorded for its end), `pwd.c`, `misc.c`, `wmain_sshd.c` (also: no
+   connection to the service controller on Windows NT 3.1 for a start
+   that is not one of a service), `sshd-session.c` (ends the session
+   jobs), `inc/sys/types.h` (`dev_t` with 32 bits).
 2. **Sockets and file descriptors**: `socketio.c`, `w32fd.c`.
 3. **Terminal, signals, log**: `win32_pty.c`, `signal.c`, `w32log.c`.
 

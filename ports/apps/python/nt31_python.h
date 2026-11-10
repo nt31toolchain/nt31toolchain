@@ -31,29 +31,12 @@
 /* The UTF-8 code page, from the run-time library. */
 #include <nt31_utf8.h>
 
-/*
- * Later Windows versions give the standard handles of the parent to a new
- * process also when it inherits no handles; Windows NT 3.x gives it only
- * the handle values, which are then not valid there (console handles are
- * the exception). See nt31_python.c.
- */
-BOOL WINAPI nt31_python_CreateProcessW(LPCWSTR application, LPWSTR commandLine,
-                                       LPSECURITY_ATTRIBUTES processSecurity,
-                                       LPSECURITY_ATTRIBUTES threadSecurity,
-                                       BOOL inheritHandles, DWORD flags,
-                                       LPVOID environment, LPCWSTR directory,
-                                       LPSTARTUPINFOW startup,
-                                       LPPROCESS_INFORMATION information);
-#undef CreateProcessW
-#define CreateProcessW nt31_python_CreateProcessW
-
-/* --- for ctypes callers --- */
-
-/* GetProcAddress also finds the functions of later Windows versions that
-   this port implements for programs which call them by name (pip's
-   console and directory code does); see the table in nt31_python.c. */
-FARPROC WINAPI nt31_GetProcAddress(HMODULE module, LPCSTR name);
-#define GetProcAddress nt31_GetProcAddress
+/* GetProcAddress for ctypes callers: also the functions of later Windows
+   versions that the Windows API layer has, and the application data
+   directories of this Python; see nt31_python.c. */
+FARPROC WINAPI nt31_python_GetProcAddress(HMODULE module, LPCSTR name);
+#undef GetProcAddress
+#define GetProcAddress nt31_python_GetProcAddress
 
 #endif /* !RC_INVOKED && !__ASSEMBLER__ */
 #endif
