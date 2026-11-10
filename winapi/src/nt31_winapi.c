@@ -72,16 +72,9 @@ BOOL WINAPI nt31_GetFileAttributesExA(LPCSTR path, GET_FILEEX_INFO_LEVELS level,
     return TRUE;
 }
 
-/* VerSetConditionMask and VerifyVersionInfo of Windows 2000, with the version
-   that GetVersionEx gives.
-
-   The mask has three bits for each field, at the place of the bit of the
-   field in the field mask. The version numbers are compared in the order
-   major version, minor version, service pack: while two numbers are equal
-   the next field decides, and a number that differs decides with the
-   condition of the most significant field. The build number and the
-   platform are conditions of their own. Product type and suite are not
-   known on Windows NT 3.x: a request for them fails. */
+/* VerSetConditionMask and VerifyVersionInfo of Windows 2000. The major
+   version, the minor version and the service pack compare as one number;
+   product type and suite are not known on Windows NT 3.x. */
 ULONGLONG WINAPI nt31_VerSetConditionMask(ULONGLONG mask, DWORD fields, BYTE condition) {
     int bit;
 
@@ -342,15 +335,23 @@ PSLIST_ENTRY WINAPI InterlockedFlushSList(PSLIST_HEADER head) {
 USHORT WINAPI QueryDepthSList(PSLIST_HEADER head) { return head->Depth; }
 
 #ifdef _M_IX86
+static void execute_sse_instruction(void) {
+    /* xorps %xmm0, %xmm0 */
+    __asm__ volatile(".byte 0x0f, 0x57, 0xc0");
+}
+
 /* Windows NT 3.x and 4.0 do not keep the SSE registers of a thread: the
-   processor then refuses each SSE instruction. */
+   processor then refuses each SSE instruction. On x86, clang catches in a
+   __try block only the exceptions of calls: the instruction is in a
+   function that is called through a pointer that the compiler cannot
+   follow. */
 BOOL WINAPI nt31_SystemKeepsSSE(void) {
+    static void (*volatile probe)(void) = execute_sse_instruction;
     static int state;
     if (state == 0) {
         state = 1;
         __try {
-            /* xorps %xmm0, %xmm0 */
-            __asm__ volatile(".byte 0x0f, 0x57, 0xc0");
+            probe();
         } __except (EXCEPTION_EXECUTE_HANDLER) {
             state = -1;
         }
@@ -456,6 +457,85 @@ DWORD WINAPI nt31_file_size_w(LPCWSTR name, LPDWORD high) {
     return information.nFileSizeLow;
 }
 
+/* One specification of PathMatchSpec: `*` and `?`, letters without case. */
+static BOOL matches(LPCWSTR file, LPCWSTR pattern, LPCWSTR end) {
+    while (pattern < end) {
+        if (*pattern == L'*') {
+            while (pattern < end && *pattern == L'*')
+                pattern++;
+            if (pattern == end)
+                return TRUE;
+            for (; *file != 0; file++)
+                if (matches(file, pattern, end))
+                    return TRUE;
+            return FALSE;
+        }
+        if (*file == 0)
+            return FALSE;
+        if (*pattern != L'?' && CharUpperW((LPWSTR)(ULONG_PTR)*pattern) != CharUpperW((LPWSTR)(ULONG_PTR)*file))
+            return FALSE;
+        pattern++;
+        file++;
+    }
+    return *file == 0;
+}
+
+/* The specification is a list with semicolons; spaces in front of an
+   entry do not count. */
+BOOL WINAPI nt31_PathMatchSpecW(LPCWSTR file, LPCWSTR specification) {
+    if (file == NULL || specification == NULL)
+        return FALSE;
+    while (*specification != 0) {
+        LPCWSTR end;
+        while (*specification == L' ')
+            specification++;
+        for (end = specification; *end != 0 && *end != L';'; end++)
+            ;
+        if (matches(file, specification, end))
+            return TRUE;
+        specification = *end != 0 ? end + 1 : end;
+    }
+    return FALSE;
+}
+
+BOOL WINAPI nt31_PathMatchSpecA(LPCSTR file, LPCSTR specification) {
+    WCHAR wide_file[MAX_PATH], wide_specification[1024];
+    if (file == NULL || specification == NULL ||
+        !MultiByteToWideChar(CP_ACP, 0, file, -1, wide_file, MAX_PATH) ||
+        !MultiByteToWideChar(CP_ACP, 0, specification, -1, wide_specification, 1024))
+        return FALSE;
+    return nt31_PathMatchSpecW(wide_file, wide_specification);
+}
+
+/* GetConsoleScreenBufferInfoEx of Windows Vista from the information of
+   Windows NT 3.1; the console of that system has the 16 fixed colours of
+   the text mode and no colour for pop-up windows of its own. */
+BOOL WINAPI nt31_console_screen_buffer_info_ex(HANDLE console, PCONSOLE_SCREEN_BUFFER_INFOEX information) {
+    static const COLORREF colours[16] = {0x000000, 0x800000, 0x008000, 0x808000, 0x000080, 0x800080,
+                                         0x008080, 0xC0C0C0, 0x808080, 0xFF0000, 0x00FF00, 0xFFFF00,
+                                         0x0000FF, 0xFF00FF, 0x00FFFF, 0xFFFFFF};
+    CONSOLE_SCREEN_BUFFER_INFO plain;
+    if (information == NULL || information->cbSize != sizeof(*information)) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+    if (!GetConsoleScreenBufferInfo(console, &plain))
+        return FALSE;
+    information->dwSize = plain.dwSize;
+    information->dwCursorPosition = plain.dwCursorPosition;
+    information->wAttributes = plain.wAttributes;
+    information->srWindow = plain.srWindow;
+    information->dwMaximumWindowSize = plain.dwMaximumWindowSize;
+    information->wPopupAttributes = plain.wAttributes;
+#ifdef _M_IX86
+    information->bFullscreenSupported = TRUE;
+#else
+    information->bFullscreenSupported = FALSE;
+#endif
+    memcpy(information->ColorTable, colours, sizeof(colours));
+    return TRUE;
+}
+
 BOOL WINAPI nt31_PathIsDirectoryW(LPCWSTR path) {
     DWORD attributes = GetFileAttributesW(path);
     return attributes != 0xFFFFFFFF && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
@@ -555,7 +635,7 @@ static DWORD WINAPI queue_timer_thread(LPVOID argument) {
 int WINAPI nt31_get_locale_info_a(LCID locale, DWORD type, LPSTR data, int size)
 {
     WCHAR wide[256];
-    int length = GetLocaleInfoW(locale, type, wide, sizeof(wide) / sizeof(wide[0]));
+    int length = nt31_get_locale_info_w(locale, type, wide, sizeof(wide) / sizeof(wide[0]));
 
     if (length == 0)
         return 0;
@@ -613,6 +693,19 @@ BOOL WINAPI nt31_get_computer_name_ex_a(int format, LPSTR buffer, LPDWORD size)
     return TRUE;
 }
 
+/* Keeps the DLL that has this code loaded until the process ends, because
+   the timer thread runs its code; Windows NT 3.x has no
+   FreeLibraryAndExitThread. */
+static void pin_module(void) {
+    extern IMAGE_DOS_HEADER __ImageBase;
+    static LONG pinned;
+    HMODULE self = (HMODULE)&__ImageBase;
+    char path[MAX_PATH];
+    if (self != GetModuleHandleA(NULL) && InterlockedExchange(&pinned, 1) == 0 &&
+        GetModuleFileNameA(self, path, MAX_PATH))
+        LoadLibraryA(path);
+}
+
 BOOL WINAPI nt31_create_timer(PHANDLE result, HANDLE queue, WAITORTIMERCALLBACK callback, PVOID parameter, DWORD due,
                               DWORD period, ULONG flags) {
     queue_timer *timer;
@@ -629,6 +722,7 @@ BOOL WINAPI nt31_create_timer(PHANDLE result, HANDLE queue, WAITORTIMERCALLBACK 
     timer->due = due;
     timer->period = (flags & WT_EXECUTEONLYONCE) ? 0 : period;
     timer->stop = CreateEventA(NULL, TRUE, FALSE, NULL);
+    pin_module();
     timer->thread = timer->stop != NULL ? CreateThread(NULL, 0, queue_timer_thread, timer, 0, &id) : NULL;
     if (timer->thread == NULL) {
         if (timer->stop != NULL)
@@ -738,6 +832,54 @@ HRESULT WINAPI nt31_copy_file2(PCWSTR from, PCWSTR to, COPYFILE2_EXTENDED_PARAME
 
 #define NT31_LOAD_FLAGS_OF_THE_SYSTEM (DONT_RESOLVE_DLL_REFERENCES | 0x00000002 | LOAD_WITH_ALTERED_SEARCH_PATH)
 
+/* Windows NT 3.1 does not know LOAD_WITH_ALTERED_SEARCH_PATH: it searches
+   the DLLs that a DLL needs in the directory of the program, the current
+   directory, the system directories and PATH, not in the directory of the
+   DLL. The directory of the DLL goes in front of PATH during the call. */
+static HMODULE load_from_directory_of_dll(LPCWSTR name, HANDLE file, DWORD flags)
+{
+    DWORD version = GetVersion();
+    WCHAR directory[MAX_PATH], *end = NULL, *p;
+    WCHAR *old_path = NULL, *new_path;
+    DWORD old_size, error;
+    HMODULE module;
+
+    if (!(flags & LOAD_WITH_ALTERED_SEARCH_PATH) || LOBYTE(LOWORD(version)) != 3 || HIBYTE(LOWORD(version)) >= 50)
+        return LoadLibraryExW(name, file, flags);
+    lstrcpynW(directory, name, MAX_PATH);
+    for (p = directory; *p != 0; ++p)
+        if (*p == L'\\' || *p == L'/')
+            end = p;
+    if (end == NULL)
+        return LoadLibraryExW(name, file, flags & ~LOAD_WITH_ALTERED_SEARCH_PATH);
+    *end = 0;
+    old_size = GetEnvironmentVariableW(L"PATH", NULL, 0);
+    new_path = (WCHAR *)HeapAlloc(GetProcessHeap(), 0, (lstrlenW(directory) + 2 + old_size) * sizeof(WCHAR));
+    if (old_size != 0)
+        old_path = (WCHAR *)HeapAlloc(GetProcessHeap(), 0, old_size * sizeof(WCHAR));
+    if (new_path == NULL || (old_size != 0 && old_path == NULL)) {
+        if (new_path != NULL)
+            HeapFree(GetProcessHeap(), 0, new_path);
+        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        return NULL;
+    }
+    lstrcpyW(new_path, directory);
+    if (old_size != 0) {
+        GetEnvironmentVariableW(L"PATH", old_path, old_size);
+        lstrcatW(new_path, L";");
+        lstrcatW(new_path, old_path);
+    }
+    SetEnvironmentVariableW(L"PATH", new_path);
+    module = LoadLibraryExW(name, file, flags & ~LOAD_WITH_ALTERED_SEARCH_PATH);
+    error = GetLastError();
+    SetEnvironmentVariableW(L"PATH", old_path);
+    HeapFree(GetProcessHeap(), 0, new_path);
+    if (old_path != NULL)
+        HeapFree(GetProcessHeap(), 0, old_path);
+    SetLastError(error);
+    return module;
+}
+
 HMODULE WINAPI nt31_LoadLibraryExW(LPCWSTR name, HANDLE file, DWORD flags)
 {
     DWORD known = flags & NT31_LOAD_FLAGS_OF_THE_SYSTEM;
@@ -745,24 +887,88 @@ HMODULE WINAPI nt31_LoadLibraryExW(LPCWSTR name, HANDLE file, DWORD flags)
     if ((flags & LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR) && name != NULL &&
         (wcschr(name, L'\\') != NULL || wcschr(name, L'/') != NULL))
         known |= LOAD_WITH_ALTERED_SEARCH_PATH;
-    return LoadLibraryExW(name, file, known);
+    return name != NULL ? load_from_directory_of_dll(name, file, known) : LoadLibraryExW(name, file, known);
 }
 
 HMODULE WINAPI nt31_LoadLibraryExA(LPCSTR name, HANDLE file, DWORD flags)
 {
     DWORD known = flags & NT31_LOAD_FLAGS_OF_THE_SYSTEM;
+    WCHAR wide[MAX_PATH];
 
     if ((flags & LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR) && name != NULL &&
         (strchr(name, '\\') != NULL || strchr(name, '/') != NULL))
         known |= LOAD_WITH_ALTERED_SEARCH_PATH;
+    if (name != NULL && (known & LOAD_WITH_ALTERED_SEARCH_PATH) &&
+        MultiByteToWideChar(CP_ACP, 0, name, -1, wide, MAX_PATH) != 0)
+        return load_from_directory_of_dll(wide, file, known);
     return LoadLibraryExA(name, file, known);
 }
 
-#undef CreateProcessW
-#undef CreateProcessA
-
 #define NT31_LATER_PROCESS_FLAGS \
     (EXTENDED_STARTUPINFO_PRESENT | CREATE_BREAKAWAY_FROM_JOB | BELOW_NORMAL_PRIORITY_CLASS | ABOVE_NORMAL_PRIORITY_CLASS)
+
+/* Later systems give a new process copies of the standard handles of the
+   caller, also when it inherits no handles and the start-up information
+   names none. Windows NT 3.x gives it only the handle values, which are
+   not valid there (console handles are valid in each process of the
+   console). For that case the process starts suspended, gets copies of
+   the handles that are not console handles, and their values in its
+   process parameters, where the system has put the values of the caller. */
+#define PEB_PROCESS_PARAMETERS 0x10
+#define PARAMETERS_STANDARD_INPUT 0x18
+
+static BOOL needs_standard_handles(BOOL inheritHandles, DWORD flags, DWORD startupFlags, HANDLE handles[3])
+{
+    static const DWORD standard[3] = {STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE};
+    BOOL any = FALSE;
+    DWORD mode;
+    int i;
+
+    if (LOBYTE(LOWORD(GetVersion())) != 3 || inheritHandles || (startupFlags & STARTF_USESTDHANDLES) ||
+        (flags & (DETACHED_PROCESS | CREATE_NEW_CONSOLE)))
+        return FALSE;
+    for (i = 0; i < 3; i++) {
+        handles[i] = GetStdHandle(standard[i]);
+        if (handles[i] == INVALID_HANDLE_VALUE || GetConsoleMode(handles[i], &mode))
+            handles[i] = NULL;
+        if (handles[i] != NULL)
+            any = TRUE;
+    }
+    return any;
+}
+
+static void give_standard_handles(HANDLE process, HANDLE handles[3])
+{
+    typedef LONG(WINAPI *query_function)(HANDLE, int, void *, ULONG, ULONG *);
+    query_function query = (query_function)nt31_winapi_lookup("ntdll.dll", "NtQueryInformationProcess", 0);
+    struct {
+        LONG ExitStatus;
+        BYTE *PebBaseAddress;
+        ULONG_PTR AffinityMask;
+        LONG BasePriority;
+        ULONG_PTR UniqueProcessId;
+        ULONG_PTR InheritedFromUniqueProcessId;
+    } basic;
+    BYTE *parameters = NULL;
+    DWORD done;
+    int i;
+
+    /* ProcessBasicInformation */
+    if (query == NULL || query(process, 0, &basic, sizeof(basic), NULL) < 0 ||
+        !ReadProcessMemory(process, basic.PebBaseAddress + PEB_PROCESS_PARAMETERS, &parameters, sizeof(parameters),
+                           &done) ||
+        parameters == NULL)
+        return;
+    for (i = 0; i < 3; i++) {
+        HANDLE copy;
+
+        if (handles[i] == NULL ||
+            !DuplicateHandle(GetCurrentProcess(), handles[i], process, &copy, 0, FALSE, DUPLICATE_SAME_ACCESS))
+            continue;
+        WriteProcessMemory(process, parameters + PARAMETERS_STANDARD_INPUT + i * sizeof(HANDLE), &copy, sizeof(copy),
+                           &done);
+    }
+}
 
 BOOL WINAPI nt31_CreateProcessW(LPCWSTR application, LPWSTR commandLine, LPSECURITY_ATTRIBUTES processSecurity,
                                 LPSECURITY_ATTRIBUTES threadSecurity, BOOL inheritHandles, DWORD flags,
@@ -770,10 +976,21 @@ BOOL WINAPI nt31_CreateProcessW(LPCWSTR application, LPWSTR commandLine, LPSECUR
                                 LPPROCESS_INFORMATION information)
 {
     STARTUPINFOW plain = *startup;
+    HANDLE handles[3];
+    BOOL give;
 
     plain.cb = sizeof(plain);
-    return CreateProcessW(application, commandLine, processSecurity, threadSecurity, inheritHandles,
-                          flags & ~(DWORD)NT31_LATER_PROCESS_FLAGS, environment, directory, &plain, information);
+    flags &= ~(DWORD)NT31_LATER_PROCESS_FLAGS;
+    give = needs_standard_handles(inheritHandles, flags, plain.dwFlags, handles);
+    if (!__nt31_CreateProcessW(application, commandLine, processSecurity, threadSecurity, inheritHandles,
+                               give ? flags | CREATE_SUSPENDED : flags, environment, directory, &plain, information))
+        return FALSE;
+    if (give) {
+        give_standard_handles(information->hProcess, handles);
+        if (!(flags & CREATE_SUSPENDED))
+            ResumeThread(information->hThread);
+    }
+    return TRUE;
 }
 
 BOOL WINAPI nt31_CreateProcessA(LPCSTR application, LPSTR commandLine, LPSECURITY_ATTRIBUTES processSecurity,
@@ -782,10 +999,21 @@ BOOL WINAPI nt31_CreateProcessA(LPCSTR application, LPSTR commandLine, LPSECURIT
                                 LPPROCESS_INFORMATION information)
 {
     STARTUPINFOA plain = *startup;
+    HANDLE handles[3];
+    BOOL give;
 
     plain.cb = sizeof(plain);
-    return CreateProcessA(application, commandLine, processSecurity, threadSecurity, inheritHandles,
-                          flags & ~(DWORD)NT31_LATER_PROCESS_FLAGS, environment, directory, &plain, information);
+    flags &= ~(DWORD)NT31_LATER_PROCESS_FLAGS;
+    give = needs_standard_handles(inheritHandles, flags, plain.dwFlags, handles);
+    if (!__nt31_CreateProcessA(application, commandLine, processSecurity, threadSecurity, inheritHandles,
+                               give ? flags | CREATE_SUSPENDED : flags, environment, directory, &plain, information))
+        return FALSE;
+    if (give) {
+        give_standard_handles(information->hProcess, handles);
+        if (!(flags & CREATE_SUSPENDED))
+            ResumeThread(information->hThread);
+    }
+    return TRUE;
 }
 
 struct _PROC_THREAD_ATTRIBUTE_LIST {
@@ -1025,6 +1253,148 @@ LPWCH WINAPI nt31_environment_strings_w(void) {
 
 BOOL WINAPI nt31_free_environment_strings_w(LPWCH block) { return HeapFree(GetProcessHeap(), 0, block); }
 
+DWORD WINAPI nt31_wnet_format_network_name(LPCWSTR name, LPWSTR buffer, LPDWORD length) {
+    DWORD needed;
+
+    if (name == NULL || length == NULL)
+        return ERROR_INVALID_PARAMETER;
+    needed = (DWORD)lstrlenW(name) + 1;
+    if (buffer == NULL || *length < needed) {
+        *length = needed;
+        return ERROR_MORE_DATA;
+    }
+    lstrcpyW(buffer, name);
+    return NO_ERROR;
+}
+
+/* Splits a command line as CommandLineToArgvW does: the program name ends
+   at the first space or tab, or at its closing quote; in the arguments, 2n
+   backslashes before a quote give n backslashes and the quote opens or
+   closes a quoted part, 2n + 1 backslashes give n backslashes and a quote,
+   other backslashes are kept, and two quotes in a quoted part give one
+   quote and end the quoted part.
+   With text, the arguments are written there; the result is their count. */
+static int split_command_line(LPCWSTR line, LPWSTR *argv, LPWSTR text, int *characters) {
+    int count = 0, length = 0;
+    LPCWSTR p = line;
+
+    if (*p == L'"') {
+        for (++p; *p != 0 && *p != L'"'; ++p)
+            if (text != NULL)
+                text[length++] = *p;
+            else
+                ++length;
+        if (*p == L'"')
+            ++p;
+    } else {
+        for (; *p != 0 && *p != L' ' && *p != L'\t'; ++p)
+            if (text != NULL)
+                text[length++] = *p;
+            else
+                ++length;
+    }
+    if (argv != NULL)
+        argv[0] = text;
+    if (text != NULL)
+        text[length] = 0;
+    ++length;
+    count = 1;
+    for (;;) {
+        int quoted = 0, start;
+
+        while (*p == L' ' || *p == L'\t')
+            ++p;
+        if (*p == 0)
+            break;
+        start = length;
+        while (*p != 0 && (quoted || (*p != L' ' && *p != L'\t'))) {
+            int backslashes = 0;
+
+            while (*p == L'\\') {
+                ++backslashes;
+                ++p;
+            }
+            if (*p == L'"') {
+                int i;
+                for (i = 0; i < backslashes / 2; ++i)
+                    if (text != NULL)
+                        text[length++] = L'\\';
+                    else
+                        ++length;
+                if (backslashes % 2 != 0) {
+                    if (text != NULL)
+                        text[length] = L'"';
+                    ++length;
+                } else if (quoted && p[1] == L'"') {
+                    if (text != NULL)
+                        text[length] = L'"';
+                    ++length;
+                    ++p;
+                    quoted = 0;
+                } else {
+                    quoted = !quoted;
+                }
+                ++p;
+            } else {
+                for (; backslashes > 0; --backslashes)
+                    if (text != NULL)
+                        text[length++] = L'\\';
+                    else
+                        ++length;
+                if (*p != 0 && (quoted || (*p != L' ' && *p != L'\t'))) {
+                    if (text != NULL)
+                        text[length] = *p;
+                    ++length;
+                    ++p;
+                }
+            }
+        }
+        if (argv != NULL)
+            argv[count] = text + start;
+        if (text != NULL)
+            text[length] = 0;
+        ++length;
+        ++count;
+    }
+    *characters = length;
+    return count;
+}
+
+/* CommandLineToArgvW of Windows NT 3.5 and later: one block of LocalAlloc
+   with the pointers and the strings, which the caller frees with
+   LocalFree. An empty command line gives the path of the program. */
+LPWSTR *WINAPI nt31_command_line_to_argv(LPCWSTR commandLine, int *count) {
+    WCHAR program[MAX_PATH];
+    LPWSTR *argv;
+    int characters, arguments;
+
+    if (count == NULL) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return NULL;
+    }
+    if (commandLine == NULL || *commandLine == 0) {
+        DWORD length = GetModuleFileNameW(NULL, program, MAX_PATH);
+        program[length < MAX_PATH ? length : MAX_PATH - 1] = 0;
+        commandLine = program;
+        argv = (LPWSTR *)LocalAlloc(LMEM_FIXED, 2 * sizeof(LPWSTR) + (lstrlenW(program) + 1) * sizeof(WCHAR));
+        if (argv == NULL)
+            return NULL;
+        argv[0] = (LPWSTR)(argv + 2);
+        argv[1] = NULL;
+        lstrcpyW(argv[0], program);
+        *count = 1;
+        return argv;
+    }
+    arguments = split_command_line(commandLine, NULL, NULL, &characters);
+    argv = (LPWSTR *)LocalAlloc(LMEM_FIXED, (arguments + 1) * sizeof(LPWSTR) + characters * sizeof(WCHAR));
+    if (argv == NULL)
+        return NULL;
+    split_command_line(commandLine, argv, (LPWSTR)(argv + arguments + 1), &characters);
+    argv[arguments] = NULL;
+    *count = arguments;
+    return argv;
+}
+
 /* GetModuleHandleEx before Windows XP. A module that is not pinned and
    not taken with an unchanged reference count gets a reference, as with
    LoadLibrary. */
@@ -1062,4 +1432,64 @@ BOOL WINAPI nt31_get_module_handle_ex_a(DWORD flags, LPCSTR name, HMODULE *modul
 
 BOOL WINAPI nt31_get_module_handle_ex_w(DWORD flags, LPCWSTR name, HMODULE *module) {
     return module_handle_ex(flags, name, TRUE, module);
+}
+
+#undef RegQueryInfoKeyW
+#undef RegQueryInfoKeyA
+/* RegQueryInfoKey of Windows NT 3.x writes each of its results: a NULL
+   pointer, which later systems allow for a result that the caller does not
+   need, ends in an access violation. The wrapper gives the system its own
+   variables for these. */
+LONG WINAPI nt31_RegQueryInfoKeyW(HKEY key, LPWSTR className, LPDWORD classSize, LPDWORD reserved,
+                                  LPDWORD subKeys, LPDWORD maxSubKey, LPDWORD maxClass, LPDWORD values,
+                                  LPDWORD maxValueName, LPDWORD maxValue, LPDWORD securityDescriptor,
+                                  PFILETIME lastWrite)
+{
+    WCHAR own_class[MAX_PATH];
+    DWORD own_class_size = MAX_PATH, unused[8];
+    FILETIME own_time;
+
+    if (LOBYTE(LOWORD(GetVersion())) >= 4)
+        return RegQueryInfoKeyW(key, className, classSize, reserved, subKeys, maxSubKey, maxClass, values,
+                                maxValueName, maxValue, securityDescriptor, lastWrite);
+    if (className == NULL) {
+        className = own_class;
+        classSize = &own_class_size;
+    }
+    return RegQueryInfoKeyW(key, className, classSize, reserved, subKeys ? subKeys : &unused[0],
+                            maxSubKey ? maxSubKey : &unused[1], maxClass ? maxClass : &unused[2],
+                            values ? values : &unused[3], maxValueName ? maxValueName : &unused[4],
+                            maxValue ? maxValue : &unused[5], securityDescriptor ? securityDescriptor : &unused[6],
+                            lastWrite ? lastWrite : &own_time);
+}
+
+LONG WINAPI nt31_RegQueryInfoKeyA(HKEY key, LPSTR className, LPDWORD classSize, LPDWORD reserved, LPDWORD subKeys,
+                                  LPDWORD maxSubKey, LPDWORD maxClass, LPDWORD values, LPDWORD maxValueName,
+                                  LPDWORD maxValue, LPDWORD securityDescriptor, PFILETIME lastWrite)
+{
+    CHAR own_class[MAX_PATH];
+    DWORD own_class_size = MAX_PATH, unused[8];
+    FILETIME own_time;
+
+    if (LOBYTE(LOWORD(GetVersion())) >= 4)
+        return RegQueryInfoKeyA(key, className, classSize, reserved, subKeys, maxSubKey, maxClass, values,
+                                maxValueName, maxValue, securityDescriptor, lastWrite);
+    if (className == NULL) {
+        className = own_class;
+        classSize = &own_class_size;
+    }
+    return RegQueryInfoKeyA(key, className, classSize, reserved, subKeys ? subKeys : &unused[0],
+                            maxSubKey ? maxSubKey : &unused[1], maxClass ? maxClass : &unused[2],
+                            values ? values : &unused[3], maxValueName ? maxValueName : &unused[4],
+                            maxValue ? maxValue : &unused[5], securityDescriptor ? securityDescriptor : &unused[6],
+                            lastWrite ? lastWrite : &own_time);
+}
+
+/* SignalObjectAndWait of Windows NT 4.0: the object is an event, a mutex or
+   a semaphore; the signal and the wait are two calls, not one. */
+DWORD WINAPI nt31_signal_object_and_wait(HANDLE signal, HANDLE wait, DWORD milliseconds, BOOL alertable)
+{
+    if (!SetEvent(signal) && !ReleaseMutex(signal) && !ReleaseSemaphore(signal, 1, NULL))
+        return WAIT_FAILED;
+    return WaitForSingleObjectEx(wait, milliseconds, alertable);
 }

@@ -13,7 +13,8 @@ NT 3.x:
   system at run time, with the result for a system that does not have it.
   `gen_shims.py` makes the code.
 - `src/`: functions with own code (monitors, special folders, path
-  functions of `shlwapi`, glyph index functions, random numbers).
+  functions of `shlwapi`, glyph index functions, random numbers, logon,
+  job objects, Base64 text).
 
 The run-time library (`runtime/`) does the same for the functions that
 libc++ and almost every C program need (threads, files, sockets, UTF-8);
@@ -25,7 +26,7 @@ Windows version.
 
 ## Use
 
-With CMake and a toolchain file of the SDK:
+With CMake and a toolchain file of the SDK, for one target:
 
 ```cmake
 include(NT31WinAPI)
@@ -46,7 +47,7 @@ clang -isystem <prefix>/include/nt31/winapi app.c -o app.exe \
   changes of a port (`#ifdef __NT31_SDK__`); the layer itself does not
   need it.
 - A build definition that names `shlwapi.lib` (or `userenv`, `imm32`,
-  `bcrypt`, `crypt32`, `setupapi`, `cfgmgr32`) finds an import library
+  `bcrypt`, `crypt32`, `setupapi`, `cfgmgr32`, `iphlpapi`, `secur32`, `usp10`, `psapi`) finds an import library
   without imports in `<prefix>/lib/nt31/<triple>/winapi`: the functions
   are in `nt31_winapi.lib`.
 
@@ -72,15 +73,83 @@ A function that is looked up calls the function of the system if the
 system has it: the same program uses the real function on Windows NT 4.0
 or Windows 10.
 
+A program that looks a function up by its name (`GetProcAddress`) gets
+the function of the system. `nt31_winapi_GetProcAddress` gives the
+functions of the tables instead, and where the system does not have them,
+some functions with own code: `RtlGenRandom` (`SystemFunction036`), the
+access control functions of the run-time library (`GetSecurityInfo`,
+`SetSecurityInfo`, `SetEntriesInAcl`), and for `wsock32.dll` the
+functions of Windows Sockets 2 that the run-time library makes
+(`getaddrinfo`, `WSAEventSelect`, ...). A port can call it, or define
+`GetProcAddress` as `nt31_winapi_GetProcAddress` for its build.
+
 Some functions of Windows NT 3.1 also have a wrapper for arguments of
 later systems: `LoadLibraryEx` and `CreateProcess` remove the flags that
 Windows NT 3.x does not know, and the functions that create or open a
 named mutex, event, semaphore or file mapping remove the object
 namespace `Local\` or `Global\` from the name before Windows 2000.
+Windows NT 3.1 ignores `LOAD_WITH_ALTERED_SEARCH_PATH`: there
+`LoadLibraryEx` puts the directory of the DLL in front of `PATH` during
+the call, so that the DLLs that it needs are found there.
+On Windows NT 3.x, `RegQueryInfoKey` gives the system its own variables
+for the results that are NULL, which the system does not allow, and
+`CreateWindowEx` gives a child window with a sunken edge of later
+versions (`WS_EX_CLIENTEDGE`) the frame of Windows NT 3.x.
+`FillRect` of Windows NT 3.1 does not take a system colour index
+(`COLOR_WINDOW + 1`) in place of a brush: use `GetSysColorBrush`.
+Windows NT 3.x has locale identifiers only. `LCIDToLocaleName`,
+`LocaleNameToLCID`, `GetLocaleInfoEx` and the default locale names have a
+table of the identifiers and names (language tags) that Windows uses
+(`nt31_winapi_locale.c`); a name or an identifier that is not in it fails
+with `ERROR_INVALID_PARAMETER`. The other functions with a locale name
+take each name as the locale of the user. `GetLocaleInfo` takes the ISO
+names of Windows NT 4.0 (`LOCALE_SISO639LANGNAME`,
+`LOCALE_SISO3166CTRYNAME`) from the same table.
+On Windows NT 3.x `CreateProcess` gives a process that inherits no
+handles copies of the standard handles of the caller (files and pipes),
+as later systems do; the system gives it only the handle values.
 `GetEnvironmentVariable` sets `ERROR_ENVVAR_NOT_FOUND` for a missing
-variable, which Windows NT 3.x does not do. Before Windows NT 4.0,
+variable, which Windows NT 3.x does not do. Before Windows NT 3.51,
+`DialogBoxParam`, `CreateDialogParam` and their `Indirect` forms change
+an extended dialog template (`DIALOGEX`) into a `DIALOG` template, the
+only format that Windows NT 3.1 reads (`nt31_winapi_dialog.c`); help
+identifiers, the weight, italic flag and character set of the font, and
+the upper 16 bits of control identifiers are lost. On Windows NT 3.x,
+`TrackPopupMenu` removes the flags that the system does not know and
+gives the command for `TPM_RETURNCMD`; the window gets the notifications
+of the menu also with `TPM_NONOTIFY`. Before Windows NT 4.0,
 `SHBrowseForFolder` shows a folder dialog of the layer
 (`nt31_winapi_browse.c`); `SHGetPathFromIDList` reads its result.
+Before Windows 2000, job objects are lists in the process
+(`nt31_winapi_job.c`): `TerminateJobObject`, and the normal end of the
+process that made a job with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, end
+the processes of the job and the processes that they started. Windows NT
+3.1 does not record the parent of a process: there only the processes of
+the job end. The system does not enforce a job, and other limits fail
+with `ERROR_NOT_SUPPORTED`. Before Windows NT 3.5, an I/O completion port
+is a queue of the layer (`nt31_winapi_iocp.c`) for
+`PostQueuedCompletionStatus` and `GetQueuedCompletionStatus`;
+`CreateIoCompletionPort` fails for a file handle, because the system
+cannot send the end of an operation to the port.
+
+Windows NT 3.1 has no `LogonUser` and no `CreateProcessAsUser`
+(`nt31_winapi_logon.c`). `LogonUser` there is a client of the local
+security authority, as the logon program of the system: it sends the
+name and the password to the authentication package of the system
+(MSV1_0) through the port `\LsaAuthenticationPort`. The logon types are
+interactive, batch and service; a network logon and other providers
+fail with `ERROR_NOT_SUPPORTED`. The caller needs the privilege "Act as
+part of the operating system" (a service of the system account has it);
+without it the function fails with `ERROR_PRIVILEGE_NOT_HELD`.
+`CreateProcessAsUser` creates the process suspended, gives it a copy of
+the token and lets it run; the process, its thread and its token get an
+access list for the user, the caller and the system, if the caller gave
+none. The caller needs the privilege "Replace a process level token";
+the token of the calling process itself needs no privilege. On Windows
+NT 3.x (also with the function of Windows NT 3.51) the user of the
+token gets full access to the window station and the desktop of the
+caller, and keeps it: a console program of another user cannot start
+from a service without it.
 
 With a `comctl32.dll` older than version 4.70 (Windows NT 3.x, Windows
 NT 4.0 without Internet Explorer 3), `InitCommonControls`,
@@ -88,7 +157,12 @@ NT 4.0 without Internet Explorer 3), `InitCommonControls`,
 (`nt31_winapi_comctl.c`): an extended combo box (`ComboBoxEx32`) drawn as
 a combo box of Windows NT 3.x, and toolbars that take image lists, text
 pointers of buttons and the Unicode messages. A newer `comctl32.dll`
-gives its own controls.
+gives its own controls. `comctl32.dll` of Windows NT 3.1 has
+only `CreateToolbar` and `CreateStatusWindow` (ANSI), buttons without
+data and text, and other numbers for the toolbar messages from
+`TB_BUTTONCOUNT` on: `CreateToolbarEx` and `CreateStatusWindowW` use
+them, and the layer translates the messages (the messages that this
+toolbar does not have fail).
 
 ## Add a function
 
@@ -146,8 +220,19 @@ Rules:
 - The controls of `comctl32.dll` of Windows 95 and Internet Explorer 4
   (list view, tree view, toolbar, rebar, property sheets, ...) are
   declared. Windows NT 3.51 has a `comctl32.dll` with the controls of
-  Windows 95 and their look; Windows NT 3.1 has none, and `CreateWindow`
-  fails for their classes. A rebar has no replacement.
+  Windows 95 and their look; that of Windows NT 3.1 has only toolbar,
+  status bar, header, track bar, up-down control and drag list, under
+  other class names, and `CreateWindow` fails for the classes of later
+  versions. A rebar has no replacement.
+- The controls that the layer adds to an old `comctl32.dll` are window
+  classes of the program (`GetModuleHandle(NULL)`): the toolbar class
+  replaces the one of the system for the program. A DLL that has the
+  layer and uses them must stay loaded until the process ends.
 - The random numbers (`RtlGenRandom`, `CryptGenRandom`) come from a
   generator of this layer, because Windows NT 3.x has none; see
-  `src/nt31_winapi_random.c` for its limits.
+  `src/nt31_winapi_random.c` for its limits. It collects system data
+  that an attacker cannot easily know (the counters of the whole system,
+  timing variations, memory and input state). The entropy is an
+  estimate, not a measured value: do not use it where the quality of
+  the random numbers is critical. OpenSSL of `ports/libs/openssl` takes
+  its seed from this generator.

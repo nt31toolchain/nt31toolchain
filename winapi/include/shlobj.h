@@ -436,6 +436,8 @@ extern "C" {
 #endif
 BOOL WINAPI nt31_SHGetSpecialFolderPathW(HWND owner, LPWSTR path, int folder, BOOL create);
 BOOL WINAPI nt31_SHGetSpecialFolderPathA(HWND owner, LPSTR path, int folder, BOOL create);
+HRESULT WINAPI nt31_folder_path_w(HWND owner, int folder, HANDLE token, DWORD flags, LPWSTR path);
+HRESULT WINAPI nt31_folder_path_a(HWND owner, int folder, HANDLE token, DWORD flags, LPSTR path);
 /* The folder dialog for a system without SHBrowseForFolder. */
 LPITEMIDLIST WINAPI nt31_browse_for_folder_w(LPBROWSEINFOW info);
 LPITEMIDLIST WINAPI nt31_browse_for_folder_a(LPBROWSEINFOA info);
@@ -466,10 +468,6 @@ BOOL WINAPI nt31_path_from_id_list_a(LPCITEMIDLIST list, LPSTR path);
 /* Functions of Windows 2000 and later without a counterpart here: they
    fail. */
 #define SHGetKnownFolderPath(id, flags, token, path) ((void)(id), *(path) = NULL, (HRESULT)0x80004001L)
-#define SHGetFolderPathW(owner, folder, token, flags, path) \
-    (nt31_SHGetSpecialFolderPathW(owner, path, (folder) & ~CSIDL_FLAG_MASK, ((folder)&CSIDL_FLAG_CREATE) != 0) \
-         ? (HRESULT)0 \
-         : (HRESULT)0x80004005L)
 #define SHParseDisplayName(name, context, list, attributes, result) ((void)(name), *(list) = NULL, (HRESULT)0x80004001L)
 #define SHOpenFolderAndSelectItems(folder, count, items, flags) ((void)(folder), (HRESULT)0x80004001L)
 #define ILCreateFromPathW(path) ((void)(path), (LPITEMIDLIST)NULL)
@@ -582,7 +580,12 @@ MIDL_INTERFACE("DE5BF786-477A-11d2-839D-00C04FD918D0") IDragSourceHelper : publi
 extern "C"
 #endif
 int WINAPI nt31_SHCreateDirectoryExW(HWND owner, LPCWSTR path, const SECURITY_ATTRIBUTES *security);
+#ifdef __cplusplus
+extern "C"
+#endif
+int WINAPI nt31_SHCreateDirectory(HWND owner, LPCWSTR path);
 #define SHCreateDirectoryExW nt31_SHCreateDirectoryExW
+#define SHCreateDirectory nt31_SHCreateDirectory
 #ifdef UNICODE
 #define SHCreateDirectoryEx nt31_SHCreateDirectoryExW
 #endif

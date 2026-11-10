@@ -18,6 +18,9 @@ looks the real one up in the DLL at run time (the program has no import
 for it, so it loads on a system without it). If the system does not have
 it, the result is the fallback expression, which can use the parameters;
 "error(N)" in it sets the last error to N. Lines with "#" are comments.
+The C file also has the list nt31_winapi_exports<suffix> of the functions,
+for nt31_winapi_GetProcAddress (the suffix of the C file name after
+"nt31_winapi_shims").
 A DLL name with "@N" (user32@4) uses the function only on a system with
 major version N or later: for an export that an older system has but that
 does not work there.
@@ -61,6 +64,7 @@ def write_library(table, header_path, source_path, types):
     header = [title, "#ifdef __cplusplus", 'extern "C" {', "#endif"]
     macros = []
     all_names = set()
+    exports = []
     source = [title,
               "#include <windows.h>",
               "#include <%s>" % types,
@@ -72,6 +76,7 @@ def write_library(table, header_path, source_path, types):
         header.append(prototype + ";")
         macros.append("#define %s nt31_%s" % (name, name))
         all_names.add(name)
+        exports.append('    {"%s.dll", "%s", (FARPROC)nt31_%s},' % (dll, name, name))
         call = "function(%s)" % ", ".join(names)
         steps = [step.strip() for step in fallback.split(";") if step.strip()]
         body = ["%s {" % prototype,
@@ -96,6 +101,9 @@ def write_library(table, header_path, source_path, types):
             generic = name[:-1]
             macros += ["#ifndef %s" % generic, "#ifdef UNICODE", "#define %s nt31_%sW" % (generic, generic),
                        "#else", "#define %s nt31_%sA" % (generic, generic), "#endif", "#endif"]
+    suffix = source_path.split("/")[-1][len("nt31_winapi_shims"):-len(".c")]
+    source += ["const struct nt31_winapi_export nt31_winapi_exports%s[] = {" % suffix] + exports + \
+        ["    {NULL, NULL, NULL}};", ""]
     header += ["#ifdef __cplusplus", "}", "#endif"] + macros
     open(header_path, "w").write("\n".join(header) + "\n")
     open(source_path, "w").write("\n".join(source))

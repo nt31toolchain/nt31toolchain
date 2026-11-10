@@ -1,7 +1,10 @@
 /* The functions of the Windows API layer with own code (src/): path and
    string functions, the registry, drives, the screen, the bounds-checked
-   string functions of strsafe.h, identifiers and random numbers. */
+   string functions of strsafe.h, identifiers, random numbers, the
+   look-up of functions by name and dialogs from extended templates. */
+#include <winsock2.h>
 #include <windows.h>
+#include <aclapi.h>
 #include <ole2.h>
 #include <shlobj.h>
 #include <commctrl.h>
@@ -16,6 +19,11 @@
 
 void WINAPI nt31_random_own_generator(PVOID buffer, ULONG size);
 void WINAPI nt31_random_hash(const void *data, ULONG size, unsigned char digest[32]);
+DLGTEMPLATE *WINAPI nt31_plain_dialog_template(const void *extended);
+size_t lean_windows_guid_size(void);
+int lean_windows_socket_error(void);
+size_t lean_windows_packed_size(void);
+int windows_in_extern_c_sizes(void);
 
 static FARPROC WINAPI no_system_function(const char *dll, const char *name) { return NULL; }
 
@@ -38,6 +46,23 @@ TEST(path_parts)
     munit_assert_true(PathStripToRootW(path) && same(path, L"C:\\"));
     munit_assert_int(PathGetDriveNumberW(L"c:\\x"), ==, 2);
     munit_assert_int(PathGetDriveNumberW(L"\\\\server\\share"), ==, -1);
+}
+
+TEST(path_specifications)
+{
+    munit_assert_true(PathMatchSpecW(L"file.txt", L"*.txt"));
+    munit_assert_true(PathMatchSpecW(L"FILE.TXT", L"f?le.t*"));
+    munit_assert_false(PathMatchSpecW(L"file.txt", L"*.doc"));
+    munit_assert_false(PathMatchSpecW(L"file.txt", L"file"));
+    munit_assert_true(PathMatchSpecW(L"file.txt", L"*.doc; *.txt"));
+    munit_assert_true(PathMatchSpecW(L"file.txt", L"*"));
+    munit_assert_true(PathMatchSpecW(L"a\\b\\file", L"a*file"));
+    munit_assert_false(PathMatchSpecW(L"file.txt", L""));
+    munit_assert_false(PathMatchSpecW(L"file.txt", L"?"));
+    munit_assert_true(PathMatchSpecW(L"", L"*"));
+    munit_assert_true(PathMatchSpecA("Name.C", "*.h;*.c"));
+    munit_assert_false(PathMatchSpecA("Name.C", "*.h;*.cpp"));
+    munit_assert_false(PathMatchSpecA(NULL, "*"));
 }
 
 TEST(path_kinds)
@@ -78,17 +103,17 @@ TEST(files_and_drives)
 {
     WCHAR directory[MAX_PATH], root[4] = L"A:\\";
     DWORD written;
-    HANDLE file = CreateFileW(L"functions.tmp", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
+    HANDLE file = CreateFileW(L"funcs.tmp", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
 
     munit_assert_true(file != INVALID_HANDLE_VALUE);
     WriteFile(file, "x", 1, &written, NULL);
     CloseHandle(file);
-    munit_assert_true(PathFileExistsW(L"functions.tmp"));
+    munit_assert_true(PathFileExistsW(L"funcs.tmp"));
     munit_assert_false(PathFileExistsW(L"no such file.tmp"));
-    munit_assert_false(PathIsDirectoryW(L"functions.tmp"));
+    munit_assert_false(PathIsDirectoryW(L"funcs.tmp"));
     GetCurrentDirectoryW(MAX_PATH, directory);
     munit_assert_true(PathIsDirectoryW(directory));
-    DeleteFileW(L"functions.tmp");
+    DeleteFileW(L"funcs.tmp");
 
     /* The drive of the current directory: the answers agree with the
        functions of the system that they use. */
@@ -173,6 +198,8 @@ TEST(screen)
     munit_assert_int(GetSystemMetrics(SM_CXVIRTUALSCREEN), >=, GetSystemMetrics(SM_CXSCREEN));
     munit_assert_int(GetSystemMetrics(SM_CYVIRTUALSCREEN), >=, GetSystemMetrics(SM_CYSCREEN));
     munit_assert_int(GetSystemMetrics(SM_CMONITORS), >=, 1);
+    /* SM_REMOTESESSION: beyond the table of Windows NT 3.1. */
+    munit_assert_int(GetSystemMetrics(0x1000), ==, 0);
 }
 
 TEST(strsafe_functions)
@@ -199,6 +226,30 @@ TEST(strsafe_functions)
     munit_assert_true(StringCbCopyW(wide, sizeof(wide), L"bytes") == S_OK && same(wide, L"bytes"));
     munit_assert_true(StringCbLengthW(wide, sizeof(wide), &length) == S_OK && length == 5 * sizeof(WCHAR));
     munit_assert_true(StringCchCopyA(narrow, 0, "x") == STRSAFE_E_INVALID_PARAMETER);
+}
+
+/* The Ex forms give the end of the text and the rest of the target; the
+   layer has no flags. */
+TEST(strsafe_functions_with_rest)
+{
+    char narrow[8], *end = NULL;
+    WCHAR wide[8], *wide_end = NULL;
+    size_t rest = 0;
+
+    munit_assert_true(StringCbPrintfExA(narrow, sizeof(narrow), &end, &rest, 0, "%d;", 12) == S_OK);
+    munit_assert_string_equal(narrow, "12;");
+    munit_assert_true(end == narrow + 3 && rest == 5);
+    munit_assert_true(StringCbPrintfExA(end, rest, &end, &rest, 0, "%s", "ab") == S_OK);
+    munit_assert_string_equal(narrow, "12;ab");
+    munit_assert_true(end == narrow + 5 && rest == 3);
+    munit_assert_true(StringCbPrintfExA(end, rest, &end, &rest, 0, "%s", "longer") == STRSAFE_E_INSUFFICIENT_BUFFER);
+    munit_assert_string_equal(narrow, "12;ablo");
+    munit_assert_true(end == narrow + 7 && rest == 1);
+    munit_assert_true(StringCbPrintfExW(wide, sizeof(wide), &wide_end, &rest, 0, L"%d", 345) == S_OK);
+    munit_assert_true(same(wide, L"345") && wide_end == wide + 3 && rest == 5 * sizeof(WCHAR));
+    munit_assert_true(StringCchPrintfExW(wide, 8, NULL, NULL, 0, L"%s", L"x") == S_OK && same(wide, L"x"));
+    munit_assert_true(StringCbPrintfExA(narrow, sizeof(narrow), &end, &rest, 0x100, "x") == STRSAFE_E_INVALID_PARAMETER);
+    munit_assert_true(StringCbPrintfExA(narrow, 0, &end, &rest, 0, "x") == STRSAFE_E_INVALID_PARAMETER);
 }
 
 static int hash_is(const char *text, const char *expected)
@@ -385,6 +436,273 @@ TEST(extended_combo_box)
     DestroyWindow(parent);
 }
 
+/* The child of the test standard_handles_of_a_child writes to its
+   standard output and ends. */
+static void __attribute__((constructor)) standard_handle_child(void)
+{
+    char role[8];
+    DWORD written = 0;
+
+    if (GetEnvironmentVariableA("NT31_STDOUT_ROLE", role, sizeof(role)) == 0)
+        return;
+    ExitProcess(WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), "child", 5, &written, NULL) && written == 5 ? 0 : 1);
+}
+
+/* A process that inherits no handles has the standard handles of its
+   parent, also when they are not console handles (Windows NT 3.x gives
+   only the handle values: the layer makes the copies). */
+TEST(standard_handles_of_a_child)
+{
+    STARTUPINFOA startup;
+    PROCESS_INFORMATION process;
+    HANDLE reader, writer, saved = GetStdHandle(STD_OUTPUT_HANDLE);
+    char path[MAX_PATH], text[8] = "";
+    DWORD got = 0, code = 99;
+    BOOL created;
+
+    munit_assert_true(CreatePipe(&reader, &writer, NULL, 0));
+    memset(&startup, 0, sizeof(startup));
+    startup.cb = sizeof(startup);
+    GetModuleFileNameA(NULL, path, MAX_PATH);
+    SetEnvironmentVariableA("NT31_STDOUT_ROLE", "child");
+    SetStdHandle(STD_OUTPUT_HANDLE, writer);
+    created = CreateProcessA(path, NULL, NULL, NULL, FALSE, 0, NULL, NULL, &startup, &process);
+    SetStdHandle(STD_OUTPUT_HANDLE, saved);
+    SetEnvironmentVariableA("NT31_STDOUT_ROLE", NULL);
+    CloseHandle(writer);
+    munit_assert_true(created);
+    munit_assert_ulong(WaitForSingleObject(process.hProcess, 60000), ==, WAIT_OBJECT_0);
+    munit_assert_true(GetExitCodeProcess(process.hProcess, &code));
+    munit_assert_ulong(code, ==, 0);
+    munit_assert_true(ReadFile(reader, text, 5, &got, NULL));
+    munit_assert_ulong(got, ==, 5);
+    munit_assert_string_equal(text, "child");
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    CloseHandle(reader);
+}
+
+TEST(procedure_addresses)
+{
+    HMODULE user = GetModuleHandleA("user32.dll");
+
+    /* A function of a table: that of the layer; others: that of the system. */
+    munit_assert_ptr_equal(nt31_winapi_GetProcAddress(user, "LoadImageW"), (FARPROC)nt31_LoadImageW);
+    munit_assert_ptr_equal(nt31_winapi_GetProcAddress(user, "GetDC"), GetProcAddress(user, "GetDC"));
+    munit_assert_null(nt31_winapi_GetProcAddress(user, "NoSuchFunction"));
+    munit_assert_null(nt31_winapi_GetProcAddress(GetModuleHandleA("kernel32.dll"), "LoadImageW"));
+    /* A function with a fallback that does work, for a caller by name. */
+    munit_assert_ptr_equal(nt31_winapi_GetProcAddress(LoadLibraryA("shell32.dll"), "SHGetFolderPathW"),
+                           (FARPROC)nt31_SHGetFolderPathW);
+    /* Functions with own code that programs look up by name: those of the
+       system where it has them. */
+    {
+        HMODULE advapi = LoadLibraryA("advapi32.dll"), wsock = LoadLibraryA("wsock32.dll");
+        FARPROC system = GetProcAddress(advapi, "SystemFunction036");
+        munit_assert_ptr_equal(nt31_winapi_GetProcAddress(advapi, "SystemFunction036"),
+                               system ? system : (FARPROC)nt31_RtlGenRandom);
+        system = GetProcAddress(advapi, "SetEntriesInAclA");
+        munit_assert_ptr_equal(nt31_winapi_GetProcAddress(advapi, "SetEntriesInAclA"),
+                               system ? system : (FARPROC)SetEntriesInAclA);
+        system = GetProcAddress(wsock, "WSAEventSelect");
+        munit_assert_ptr_equal(nt31_winapi_GetProcAddress(wsock, "WSAEventSelect"),
+                               system ? system : (FARPROC)WSAEventSelect);
+    }
+}
+
+/* DIALOGEX: caption "ex", font "Helv" 8 point, a button "OK" (IDOK) and a
+   static text "text" (100). */
+static const union {
+    DWORD alignment;
+    WORD words[64];
+} extended_dialog = {.words = {
+    1, 0xFFFF, 0, 0, 0, 0, 0x00C0, 0x80C0, 2, 10, 10, 120, 60, 0, 0, 'e', 'x', 0, 8, 400, 0x0100, 'H', 'e', 'l',
+    'v', 0,
+    0, 0, 0, 0, 0x0000, 0x5001, 5, 5, 40, 14, IDOK, 0, 0xFFFF, 0x0080, 'O', 'K', 0, 0,
+    0, 0, 0, 0, 0x0000, 0x5000, 5, 25, 100, 10, 100, 0, 0xFFFF, 0x0082, 't', 'e', 'x', 't', 0, 0}};
+
+static BOOL CALLBACK dialog_procedure(HWND dialog, UINT message, WPARAM w, LPARAM l)
+{
+    if (message == WM_INITDIALOG && l == 42)
+        EndDialog(dialog, 42);
+    return message == WM_INITDIALOG;
+}
+
+static void check_dialog(HWND dialog)
+{
+    WCHAR text[16];
+
+    munit_assert_not_null(dialog);
+    GetWindowTextW(dialog, text, 16);
+    munit_assert_true(same(text, L"ex"));
+    GetDlgItemTextW(dialog, IDOK, text, 16);
+    munit_assert_true(same(text, L"OK"));
+    GetDlgItemTextW(dialog, 100, text, 16);
+    munit_assert_true(same(text, L"text"));
+    DestroyWindow(dialog);
+}
+
+/* Windows NT 3.1 creates dialogs only from DIALOG templates: each system
+   gets the dialog of an extended template. */
+TEST(extended_dialogs)
+{
+    HINSTANCE instance = GetModuleHandleW(NULL);
+    HWND desktop_test = CreateWindowW(L"STATIC", NULL, WS_POPUP, 0, 0, 10, 10, NULL, NULL, NULL, NULL);
+    DLGTEMPLATE *plain;
+
+    if (desktop_test == NULL)
+        return; /* no desktop, as with Wine without a display */
+    DestroyWindow(desktop_test);
+
+    plain = nt31_plain_dialog_template(&extended_dialog);
+    munit_assert_not_null(plain);
+    munit_assert_ulong(plain->style, ==, 0x80C000C0);
+    munit_assert_ulong(plain->dwExtendedStyle, ==, 0);
+    munit_assert_int(plain->cdit, ==, 2);
+    munit_assert_int(plain->cx, ==, 120);
+    munit_assert_int(plain->cy, ==, 60);
+    check_dialog(CreateDialogIndirectParamW(instance, plain, NULL, dialog_procedure, 0));
+    HeapFree(GetProcessHeap(), 0, plain);
+
+    check_dialog(CreateDialogIndirectParamW(instance, (LPCDLGTEMPLATEW)&extended_dialog, NULL, dialog_procedure, 0));
+    check_dialog(CreateDialogIndirectParamA(instance, (LPCDLGTEMPLATEA)&extended_dialog, NULL, dialog_procedure, 0));
+    munit_assert_int(DialogBoxIndirectParamW(instance, (LPCDLGTEMPLATEW)&extended_dialog, NULL, dialog_procedure, 42),
+                     ==, 42);
+    munit_assert_int(DialogBoxIndirectParamA(instance, (LPCDLGTEMPLATEA)&extended_dialog, NULL, dialog_procedure, 42),
+                     ==, 42);
+    munit_assert_int(DialogBoxParamW(instance, L"NOSUCHDIALOG", NULL, dialog_procedure, 42), ==, -1);
+    munit_assert_null(CreateDialogParamA(instance, "NOSUCHDIALOG", NULL, dialog_procedure, 0));
+}
+
+/* Windows NT 3.x fails for the flags of later versions (ERROR_INVALID_FLAGS)
+   before it examines the menu: with the flags that the layer passes on, a
+   call without a menu fails for the menu. No menu opens. */
+TEST(popup_menu_flags)
+{
+    HWND window = CreateWindowW(L"STATIC", NULL, WS_POPUP, 0, 0, 10, 10, NULL, NULL, NULL, NULL);
+
+    if (window == NULL)
+        return; /* no desktop, as with Wine without a display */
+    SetLastError(0);
+    munit_assert_int(TrackPopupMenu(NULL, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, 0, 0, 0, window, NULL), ==,
+                     0);
+    munit_assert_ulong(GetLastError(), ==, ERROR_INVALID_MENU_HANDLE);
+    DestroyWindow(window);
+}
+
+#ifdef _M_IX86
+/* Windows NT 3.x and 4.0 refuse SSE instructions; the test of the layer
+   catches the exception. Wine permits them on each version. */
+TEST(sse_probe)
+{
+    BOOL keeps = nt31_SystemKeepsSSE();
+    BOOL wine = GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version") != NULL;
+
+    munit_assert_int(nt31_SystemKeepsSSE(), ==, keeps);
+    if (!wine && LOBYTE(LOWORD(GetVersion())) < 5)
+        munit_assert_false(keeps);
+}
+#endif
+
+/* A message that is in the queue already ends the wait with
+   MWMO_INPUTAVAILABLE, also with the wake bits of later versions, which
+   GetQueueStatus of Windows NT 3.x refuses. */
+TEST(wait_for_queued_message)
+{
+    HWND window = CreateWindowW(L"STATIC", NULL, WS_POPUP, 0, 0, 10, 10, NULL, NULL, NULL, NULL);
+    MSG message;
+
+    if (window == NULL)
+        return; /* no desktop, as with Wine without a display */
+    PostMessageW(window, WM_USER + 1, 0, 0);
+    munit_assert_true(PeekMessageW(&message, NULL, WM_USER + 1, WM_USER + 1, PM_NOREMOVE));
+    munit_assert_ulong(MsgWaitForMultipleObjectsEx(0, NULL, 0, QS_ALLINPUT | 0x400, MWMO_INPUTAVAILABLE), ==,
+                       WAIT_OBJECT_0);
+    while (PeekMessageW(&message, NULL, 0, 0, PM_REMOVE))
+        ;
+    DestroyWindow(window);
+}
+
+/* A child window with a sunken edge of later versions gets the frame of
+   Windows NT 3.x there; later systems draw the edge. */
+TEST(sunken_edges)
+{
+    HWND parent = CreateWindowExA(0, "STATIC", NULL, WS_POPUP, 0, 0, 100, 100, NULL, NULL, NULL, NULL);
+    HWND child;
+    BOOL old_system = LOBYTE(LOWORD(GetVersion())) < 4;
+
+    if (parent == NULL)
+        return; /* no desktop, as with Wine without a display */
+    /* A static control keeps WS_BORDER in its style (an edit control
+       draws the frame itself and removes the bit). */
+    child = CreateWindowExA(WS_EX_CLIENTEDGE, "STATIC", "", WS_CHILD, 0, 0, 50, 20, parent, NULL, NULL, NULL);
+    munit_assert_not_null(child);
+    munit_assert_int(!!(GetWindowLongA(child, GWL_STYLE) & WS_BORDER), ==, old_system);
+    DestroyWindow(parent);
+}
+
+/* The brush of a system colour, also where the system has no
+   GetSysColorBrush (Windows NT 3.x). */
+TEST(system_colour_brush)
+{
+    HDC screen = GetDC(NULL), memory;
+    HBITMAP bitmap, previous;
+    RECT rect = {0, 0, 4, 4};
+
+    if (screen == NULL)
+        return; /* no desktop */
+    memory = CreateCompatibleDC(screen);
+    bitmap = CreateCompatibleBitmap(screen, 4, 4);
+    ReleaseDC(NULL, screen);
+    previous = (HBITMAP)SelectObject(memory, bitmap);
+    FillRect(memory, &rect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+    munit_assert_int(FillRect(memory, &rect, GetSysColorBrush(COLOR_WINDOW)), !=, 0);
+    munit_assert_int(GetPixel(memory, 2, 2), ==, GetNearestColor(memory, GetSysColor(COLOR_WINDOW)));
+    SelectObject(memory, previous);
+    DeleteObject(bitmap);
+    DeleteDC(memory);
+}
+
+/* SHCreateDirectory makes the missing directories above the directory. */
+TEST(directories_with_parents)
+{
+    WCHAR base[MAX_PATH], path[MAX_PATH];
+
+    GetTempPathW(MAX_PATH, base);
+    lstrcatW(base, L"nt31shd");
+    lstrcpyW(path, base);
+    lstrcatW(path, L"\\a\\b");
+    munit_assert_int(SHCreateDirectory(NULL, path), ==, ERROR_SUCCESS);
+    munit_assert_true(GetFileAttributesW(path) != 0xFFFFFFFF);
+    munit_assert_int(SHCreateDirectory(NULL, path), ==, ERROR_ALREADY_EXISTS);
+    RemoveDirectoryW(path);
+    path[lstrlenW(path) - 2] = 0;
+    RemoveDirectoryW(path);
+    RemoveDirectoryW(base);
+}
+
+/* RegQueryInfoKey with NULL for the results that are not needed. */
+TEST(registry_key_information)
+{
+    HKEY key;
+    DWORD max_name = 0, max_data = 0, values = 0;
+
+    munit_assert_long(RegOpenKeyExW(HKEY_CURRENT_USER, L"Software", 0, KEY_READ, &key), ==, ERROR_SUCCESS);
+    munit_assert_long(RegQueryInfoKeyW(key, NULL, NULL, NULL, NULL, NULL, NULL, &values, &max_name, &max_data, NULL,
+                                       NULL), ==, ERROR_SUCCESS);
+    munit_assert_long(RegQueryInfoKeyA(key, NULL, NULL, NULL, &values, NULL, NULL, NULL, NULL, NULL, NULL, NULL), ==,
+                      ERROR_SUCCESS);
+    RegCloseKey(key);
+}
+
+TEST(lean_windows_header)
+{
+    munit_assert_size(lean_windows_guid_size(), ==, 16);
+    munit_assert_int(lean_windows_socket_error(), ==, 10035);
+    munit_assert_size(lean_windows_packed_size(), ==, 5);
+    munit_assert_true(windows_in_extern_c_sizes());
+}
+
 static MunitTest tests[] = {
     NT31_TEST_ENTRY(extended_combo_box),
     NT31_TEST_ENTRY(environment_and_object_names),
@@ -396,8 +714,23 @@ static MunitTest tests[] = {
     NT31_TEST_ENTRY(strings),
     NT31_TEST_ENTRY(registry_values),
     NT31_TEST_ENTRY(screen),
+    NT31_TEST_ENTRY(path_specifications),
     NT31_TEST_ENTRY(strsafe_functions),
+    NT31_TEST_ENTRY(strsafe_functions_with_rest),
     NT31_TEST_ENTRY(random_numbers),
+    NT31_TEST_ENTRY(procedure_addresses),
+    NT31_TEST_ENTRY(standard_handles_of_a_child),
+    NT31_TEST_ENTRY(extended_dialogs),
+    NT31_TEST_ENTRY(popup_menu_flags),
+    NT31_TEST_ENTRY(wait_for_queued_message),
+    NT31_TEST_ENTRY(lean_windows_header),
+    NT31_TEST_ENTRY(registry_key_information),
+    NT31_TEST_ENTRY(directories_with_parents),
+    NT31_TEST_ENTRY(sunken_edges),
+    NT31_TEST_ENTRY(system_colour_brush),
+#ifdef _M_IX86
+    NT31_TEST_ENTRY(sse_probe),
+#endif
     NT31_TEST_END};
 
 NT31_TEST_MAIN("/winapi_functions", tests)

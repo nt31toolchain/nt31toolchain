@@ -14,6 +14,11 @@
 #define RICHEDIT_CLASS RICHEDIT_CLASSA
 #endif
 
+/* The clipboard formats of rich edit controls. */
+#define CF_RTF TEXT("Rich Text Format")
+#define CF_RTFNOOBJS TEXT("Rich Text Format Without Objects")
+#define CF_RETEXTOBJ TEXT("RichEdit Text and Objects")
+
 #define EM_CANPASTE (WM_USER + 50)
 #define EM_EXGETSEL (WM_USER + 52)
 #define EM_EXLIMITTEXT (WM_USER + 53)

@@ -17,6 +17,15 @@
 #define CONNECT_DEFERRED 0x00000400
 #endif
 #ifndef RC_INVOKED
+#ifdef __cplusplus
+extern "C" {
+#endif
+/* WNetFormatNetworkNameW without the function of the system: the name as
+   it is (nt31_winapi.c). */
+DWORD WINAPI nt31_wnet_format_network_name(LPCWSTR name, LPWSTR buffer, LPDWORD length);
+#ifdef __cplusplus
+}
+#endif
 #include <nt31_winapi_shims_mpr.h>
 #endif
 #endif

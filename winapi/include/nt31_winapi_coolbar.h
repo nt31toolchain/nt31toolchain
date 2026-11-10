@@ -1,16 +1,9 @@
 #ifndef NT31_WINAPI_COOLBAR_H
 #define NT31_WINAPI_COOLBAR_H
-/* Controls of comctl32.dll 4.70 and later: the extended combo box
-   (ComboBoxEx32), the rebar (ReBarWindow32), the image lists and the
-   button texts of the toolbar. comctl32.dll of Windows NT 3.51 has none of
-   them. On such a system, InitCommonControls and InitCommonControlsEx of
-   this layer register a ComboBoxEx32 of its own, and the toolbars of the
-   program get a window procedure that turns the image lists, the text
-   pointers of the buttons and the Unicode messages into the messages of
-   the toolbar of Windows 95 (nt31_winapi_comctl.c). A program that creates
-   a rebar gets no window there; programs that test the version of
-   comctl32.dll (DllGetVersion, which Windows NT 3.51 does not have) use no
-   rebar. Included by commctrl.h. */
+/* ComboBoxEx32, the rebar, image lists and button texts of comctl32.dll
+   4.70. Without them in the system, ComboBoxEx32 and the toolbar come from
+   nt31_winapi_comctl.c, and a rebar gets no window. Included by
+   commctrl.h. */
 
 /* --- Toolbar --- */
 

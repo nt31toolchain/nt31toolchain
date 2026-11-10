@@ -104,6 +104,8 @@ BOOL WINAPI nt31_get_menu_item_rect(HWND window, HMENU menu, UINT item, LPRECT r
 BOOL WINAPI nt31_check_menu_radio_item(HMENU menu, UINT first, UINT last, UINT check, UINT flags);
 int WINAPI nt31_set_scroll_info(HWND window, int bar, LPCSCROLLINFO information, BOOL redraw);
 BOOL WINAPI nt31_get_scroll_info(HWND window, int bar, LPSCROLLINFO information);
+HWND WINAPI nt31_find_window_ex_a(HWND parent, HWND after, LPCSTR class_name, LPCSTR title);
+HWND WINAPI nt31_find_window_ex_w(HWND parent, HWND after, LPCWSTR class_name, LPCWSTR title);
 #ifdef __cplusplus
 }
 #endif
@@ -313,6 +315,18 @@ typedef WNDCLASSEXA WNDCLASSEX, *PWNDCLASSEX, *LPWNDCLASSEX;
 #define RegisterClassEx RegisterClassExA
 #define GetClassInfoEx GetClassInfoExA
 #endif
+#ifdef __cplusplus
+extern "C" {
+#endif
+/* RegisterClassEx and GetClassInfoEx for Windows NT 3.1: the classes have
+   no small icon. */
+ATOM WINAPI nt31_register_class_ex_a(const WNDCLASSEXA *window_class);
+ATOM WINAPI nt31_register_class_ex_w(const WNDCLASSEXW *window_class);
+BOOL WINAPI nt31_get_class_info_ex_a(HINSTANCE instance, LPCSTR name, LPWNDCLASSEXA window_class);
+BOOL WINAPI nt31_get_class_info_ex_w(HINSTANCE instance, LPCWSTR name, LPWNDCLASSEXW window_class);
+#ifdef __cplusplus
+}
+#endif
 
 typedef const RECT *LPCRECT;
 #ifdef STRICT
@@ -333,6 +347,16 @@ typedef struct tagMONITORINFO {
     RECT rcWork;
     DWORD dwFlags;
 } MONITORINFO, *LPMONITORINFO;
+/* As in later SDK versions: in C++ the extended structure is derived from
+   MONITORINFO, so that GetMonitorInfo takes it. */
+#ifdef __cplusplus
+typedef struct tagMONITORINFOEXW : public tagMONITORINFO {
+    WCHAR szDevice[32];
+} MONITORINFOEXW, *LPMONITORINFOEXW;
+typedef struct tagMONITORINFOEXA : public tagMONITORINFO {
+    CHAR szDevice[32];
+} MONITORINFOEXA, *LPMONITORINFOEXA;
+#else
 typedef struct tagMONITORINFOEXW {
     DWORD cbSize;
     RECT rcMonitor;
@@ -347,6 +371,7 @@ typedef struct tagMONITORINFOEXA {
     DWORD dwFlags;
     CHAR szDevice[32];
 } MONITORINFOEXA, *LPMONITORINFOEXA;
+#endif
 #ifdef UNICODE
 typedef MONITORINFOEXW MONITORINFOEX, *LPMONITORINFOEX;
 #else
@@ -419,8 +444,37 @@ HMONITOR WINAPI MonitorFromRect(LPCRECT rect, DWORD flags);
 BOOL WINAPI GetMonitorInfoW(HMONITOR monitor, LPMONITORINFO information);
 BOOL WINAPI GetMonitorInfoA(HMONITOR monitor, LPMONITORINFO information);
 BOOL WINAPI nt31_enum_display_settings(DWORD mode, LPVOID information, BOOL wide);
+/* LoadImage on Windows NT 3.x (nt31_winapi_image.c): bitmaps, icons and
+   cursors of resources, and bitmap files (LR_LOADFROMFILE). */
+HANDLE WINAPI nt31_load_image(HINSTANCE instance, const void *name, UINT type, int width, int height, UINT flags,
+                              BOOL wide);
 BOOL WINAPI EnumDisplayMonitors(HDC dc, LPCRECT clip, MONITORENUMPROC procedure, LPARAM data);
 HWND WINAPI GetAncestor(HWND window, UINT kind);
+/* Dialogs that also take extended templates (DIALOGEX) on Windows NT 3.1
+   (nt31_winapi_dialog.c). */
+HWND WINAPI nt31_CreateDialogParamW(HINSTANCE instance, LPCWSTR name, HWND parent, DLGPROC procedure,
+                                    LPARAM parameter);
+HWND WINAPI nt31_CreateDialogParamA(HINSTANCE instance, LPCSTR name, HWND parent, DLGPROC procedure,
+                                    LPARAM parameter);
+HWND WINAPI nt31_CreateDialogIndirectParamW(HINSTANCE instance, LPCDLGTEMPLATEW dialog_template, HWND parent,
+                                            DLGPROC procedure, LPARAM parameter);
+HWND WINAPI nt31_CreateDialogIndirectParamA(HINSTANCE instance, LPCDLGTEMPLATEA dialog_template, HWND parent,
+                                            DLGPROC procedure, LPARAM parameter);
+int WINAPI nt31_DialogBoxParamW(HINSTANCE instance, LPCWSTR name, HWND parent, DLGPROC procedure, LPARAM parameter);
+int WINAPI nt31_DialogBoxParamA(HINSTANCE instance, LPCSTR name, HWND parent, DLGPROC procedure, LPARAM parameter);
+int WINAPI nt31_DialogBoxIndirectParamW(HINSTANCE instance, LPCDLGTEMPLATEW dialog_template, HWND parent,
+                                       DLGPROC procedure, LPARAM parameter);
+int WINAPI nt31_DialogBoxIndirectParamA(HINSTANCE instance, LPCDLGTEMPLATEA dialog_template, HWND parent,
+                                       DLGPROC procedure, LPARAM parameter);
+/* TrackPopupMenu with the flags of later versions on Windows NT 3.x
+   (nt31_winapi_gui.c). */
+BOOL WINAPI nt31_TrackPopupMenu(HMENU menu, UINT flags, int x, int y, int reserved, HWND window, const RECT *rectangle);
+/* CreateWindowEx: before Windows NT 4.0 a child window with a sunken edge
+   of later versions gets the frame of Windows NT 3.x (nt31_winapi_gui.c). */
+HWND WINAPI nt31_CreateWindowExA(DWORD ex_style, LPCSTR class_name, LPCSTR name, DWORD style, int x, int y,
+                                 int width, int height, HWND parent, HMENU menu, HINSTANCE instance, LPVOID parameter);
+HWND WINAPI nt31_CreateWindowExW(DWORD ex_style, LPCWSTR class_name, LPCWSTR name, DWORD style, int x, int y,
+                                 int width, int height, HWND parent, HMENU menu, HINSTANCE instance, LPVOID parameter);
 #ifdef __cplusplus
 }
 #endif
@@ -429,6 +483,17 @@ HWND WINAPI GetAncestor(HWND window, UINT kind);
 #else
 #define GetMonitorInfo GetMonitorInfoA
 #endif
+#define CreateDialogParamW nt31_CreateDialogParamW
+#define CreateDialogParamA nt31_CreateDialogParamA
+#define CreateDialogIndirectParamW nt31_CreateDialogIndirectParamW
+#define CreateDialogIndirectParamA nt31_CreateDialogIndirectParamA
+#define DialogBoxParamW nt31_DialogBoxParamW
+#define DialogBoxParamA nt31_DialogBoxParamA
+#define DialogBoxIndirectParamW nt31_DialogBoxIndirectParamW
+#define DialogBoxIndirectParamA nt31_DialogBoxIndirectParamA
+#define TrackPopupMenu nt31_TrackPopupMenu
+#define CreateWindowExA nt31_CreateWindowExA
+#define CreateWindowExW nt31_CreateWindowExW
 #define CWP_ALL 0x0000
 #define CWP_SKIPINVISIBLE 0x0001
 #define CWP_SKIPDISABLED 0x0002
@@ -1747,6 +1812,36 @@ typedef struct tagWINDOWINFO {
 #endif
 #ifndef TPM_RETURNCMD
 #define TPM_RETURNCMD 0x100
+#endif
+#ifndef TPM_VCENTERALIGN
+#define TPM_VCENTERALIGN 0x10
+#define TPM_BOTTOMALIGN 0x20
+#define TPM_HORIZONTAL 0x0
+#define TPM_VERTICAL 0x40
+#endif
+/* Notifications of buttons with BS_NOTIFY (Windows NT 3.51 and later). */
+#ifndef BN_SETFOCUS
+#define BN_PUSHED BN_HILITE
+#define BN_UNPUSHED BN_UNHILITE
+#define BN_DBLCLK BN_DOUBLECLICKED
+#define BN_SETFOCUS 6
+#define BN_KILLFOCUS 7
+#endif
+#ifndef MB_HELP
+#define MB_HELP 0x4000L
+#endif
+/* The data of WM_HELP. */
+#ifndef HELPINFO_WINDOW
+#define HELPINFO_WINDOW 0x0001
+#define HELPINFO_MENUITEM 0x0002
+typedef struct tagHELPINFO {
+    UINT cbSize;
+    int iContextType;
+    int iCtrlId;
+    HANDLE hItemHandle;
+    DWORD_PTR dwContextId;
+    POINT MousePos;
+} HELPINFO, *LPHELPINFO;
 #endif
 #ifndef IDC_HAND
 #define IDC_HAND MAKEINTRESOURCE(32649)

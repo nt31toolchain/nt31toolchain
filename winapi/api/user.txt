@@ -4,13 +4,13 @@
 #
 # dll | return type | name | parameters | fallback
 
-user32 | ATOM | RegisterClassExA | const WNDCLASSEXA *window_class | error(ERROR_CALL_NOT_IMPLEMENTED); 0
-user32 | ATOM | RegisterClassExW | const WNDCLASSEXW *window_class | error(ERROR_CALL_NOT_IMPLEMENTED); 0
-user32 | BOOL | GetClassInfoExA | HINSTANCE instance, LPCSTR name, LPWNDCLASSEXA window_class | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
-user32 | BOOL | GetClassInfoExW | HINSTANCE instance, LPCWSTR name, LPWNDCLASSEXW window_class | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+user32 | ATOM | RegisterClassExA | const WNDCLASSEXA *window_class | nt31_register_class_ex_a(window_class)
+user32 | ATOM | RegisterClassExW | const WNDCLASSEXW *window_class | nt31_register_class_ex_w(window_class)
+user32 | BOOL | GetClassInfoExA | HINSTANCE instance, LPCSTR name, LPWNDCLASSEXA window_class | nt31_get_class_info_ex_a(instance, name, window_class)
+user32 | BOOL | GetClassInfoExW | HINSTANCE instance, LPCWSTR name, LPWNDCLASSEXW window_class | nt31_get_class_info_ex_w(instance, name, window_class)
 gdi32 | HBITMAP | CreateDIBSection | HDC dc, const BITMAPINFO *information, UINT usage, VOID **bits, HANDLE section, DWORD offset | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
-user32 | HWND | FindWindowExA | HWND parent, HWND after, LPCSTR class_name, LPCSTR title | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
-user32 | HWND | FindWindowExW | HWND parent, HWND after, LPCWSTR class_name, LPCWSTR title | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
+user32 | HWND | FindWindowExA | HWND parent, HWND after, LPCSTR class_name, LPCSTR title | nt31_find_window_ex_a(parent, after, class_name, title)
+user32 | HWND | FindWindowExW | HWND parent, HWND after, LPCWSTR class_name, LPCWSTR title | nt31_find_window_ex_w(parent, after, class_name, title)
 # Windows NT 3.51 exports this function, but it gives no fonts there:
 # nt31_winapi_gui.c has it on EnumFontFamiliesW.
 gdi32@4 | int | EnumFontFamiliesExW | HDC dc, LPLOGFONTW font, FONTENUMPROCW procedure, LPARAM data, DWORD flags | nt31_enum_font_families_ex(dc, font, procedure, data)
@@ -30,7 +30,9 @@ user32 | BOOL | DrawEdge | HDC dc, LPRECT rect, UINT edge, UINT flags | FALSE
 gdi32 | DWORD | SetLayout | HDC dc, DWORD layout | error(ERROR_CALL_NOT_IMPLEMENTED); 0xFFFFFFFF
 gdi32 | DWORD | GetLayout | HDC dc | 0xFFFFFFFF
 user32 | UINT | SendInput | UINT count, LPINPUT inputs, int size | error(ERROR_CALL_NOT_IMPLEMENTED); 0
-user32 | int | ToUnicodeEx | UINT key, UINT scan, const BYTE *state, LPWSTR buffer, int size, UINT flags, HKL layout | ToUnicode(key, scan, (PBYTE)state, buffer, size, flags)
+# Windows NT 3.51 exports ToUnicodeEx, but it fails with
+# ERROR_CALL_NOT_IMPLEMENTED.
+user32@4 | int | ToUnicodeEx | UINT key, UINT scan, const BYTE *state, LPWSTR buffer, int size, UINT flags, HKL layout | ToUnicode(key, scan, (PBYTE)state, buffer, size, flags)
 user32 | UINT | MapVirtualKeyExA | UINT code, UINT type, HKL layout | MapVirtualKeyA(code, type)
 user32 | UINT | MapVirtualKeyExW | UINT code, UINT type, HKL layout | MapVirtualKeyW(code, type)
 user32 | int | SetWindowRgn | HWND window, HRGN region, BOOL redraw | 0
@@ -40,11 +42,17 @@ user32 | BOOL | GetWindowInfo | HWND window, PWINDOWINFO information | error(ERR
 user32 | BOOL | TrackMouseEvent | LPTRACKMOUSEEVENT event | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
 user32 | BOOL | FlashWindowEx | PFLASHWINFO information | FlashWindow(information->hwnd, (information->dwFlags & FLASHW_ALL) != 0)
 user32 | BOOL | GetGUIThreadInfo | DWORD thread, PGUITHREADINFO information | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
-user32 | HANDLE | LoadImageA | HINSTANCE instance, LPCSTR name, UINT type, int width, int height, UINT flags | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
-user32 | HANDLE | LoadImageW | HINSTANCE instance, LPCWSTR name, UINT type, int width, int height, UINT flags | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
+# Windows NT 3.51 has LoadImage, but it cannot read a file: nt31_winapi_image.c
+# on all versions 3.x.
+user32@4 | HANDLE | LoadImageA | HINSTANCE instance, LPCSTR name, UINT type, int width, int height, UINT flags | nt31_load_image(instance, name, type, width, height, flags, FALSE)
+user32@4 | HANDLE | LoadImageW | HINSTANCE instance, LPCWSTR name, UINT type, int width, int height, UINT flags | nt31_load_image(instance, name, type, width, height, flags, TRUE)
 user32 | DWORD | InSendMessageEx | LPVOID reserved | InSendMessage() ? ISMEX_SEND : ISMEX_NOSEND
 gdi32 | int | GetRandomRgn | HDC dc, HRGN region, INT code | -1
 gdi32 | int | AddFontResourceExW | LPCWSTR file, DWORD flags, PVOID reserved | 0
+gdi32 | int | AddFontResourceExA | LPCSTR file, DWORD flags, PVOID reserved | 0
+# The colour table of a DIB section (Windows NT 3.5 and later).
+gdi32 | UINT | SetDIBColorTable | HDC dc, UINT start, UINT count, const RGBQUAD *colors | error(ERROR_CALL_NOT_IMPLEMENTED); 0
+gdi32 | UINT | GetDIBColorTable | HDC dc, UINT start, UINT count, RGBQUAD *colors | error(ERROR_CALL_NOT_IMPLEMENTED); 0
 user32 | int | MessageBoxIndirectA | const MSGBOXPARAMSA *parameters | MessageBoxA(parameters->hwndOwner, parameters->lpszText, parameters->lpszCaption, parameters->dwStyle & ~MB_USERICON)
 user32 | int | MessageBoxIndirectW | const MSGBOXPARAMSW *parameters | MessageBoxW(parameters->hwndOwner, parameters->lpszText, parameters->lpszCaption, parameters->dwStyle & ~MB_USERICON)
 user32 | LPSTR | CharNextExA | WORD code_page, LPCSTR current, DWORD flags | CharNextA(current)
@@ -66,6 +74,11 @@ user32@4 | BOOL | GetMenuItemInfoA | HMENU menu, UINT item, BOOL by_position, LP
 user32@4 | BOOL | GetMenuItemInfoW | HMENU menu, UINT item, BOOL by_position, LPMENUITEMINFOW information | nt31_get_menu_item_info(menu, item, by_position, information, TRUE)
 user32@4 | BOOL | SetMenuItemInfoA | HMENU menu, UINT item, BOOL by_position, LPCMENUITEMINFOA information | nt31_set_menu_item_info(menu, item, by_position, (LPCMENUITEMINFOW)information, FALSE)
 user32@4 | BOOL | SetMenuItemInfoW | HMENU menu, UINT item, BOOL by_position, LPCMENUITEMINFOW information | nt31_set_menu_item_info(menu, item, by_position, information, TRUE)
+# Windows NT 3.x menus have no default item.
+user32@4 | UINT | GetMenuDefaultItem | HMENU menu, UINT by_position, UINT flags | (UINT)-1
+user32@4 | BOOL | SetMenuDefaultItem | HMENU menu, UINT item, UINT by_position | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+# The keyboard layout of the thread: Windows NT 3.x has one layout.
+user32@4 | int | ToAsciiEx | UINT key, UINT scan, const BYTE *state, LPWORD character, UINT flags, HKL layout | ToAscii(key, scan, (PBYTE)state, character, flags)
 user32@4 | BOOL | GetMenuItemRect | HWND window, HMENU menu, UINT item, LPRECT rectangle | nt31_get_menu_item_rect(window, menu, item, rectangle)
 user32@4 | BOOL | CheckMenuRadioItem | HMENU menu, UINT first, UINT last, UINT check, UINT flags | nt31_check_menu_radio_item(menu, first, last, check, flags)
 # Windows 2000: no windows with transparency.

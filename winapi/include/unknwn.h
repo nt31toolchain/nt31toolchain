@@ -36,4 +36,11 @@ typedef struct IClassFactory IClassFactory;
 #endif
 typedef IUnknown *LPUNKNOWN;
 typedef IClassFactory *LPCLASSFACTORY;
+/* As in later SDK versions: a source that includes this header first gets
+   the OLE declarations with it (not if an OLE header includes it). */
+#if !defined(COM_NO_WINDOWS_H) && !defined(NT31_WINAPI_OLE2_H) && !defined(NT31_WINAPI_OBJBASE_H) && \
+    !defined(NT31_WINAPI_OBJIDL_H)
+#include <ole2.h>
+#include <oleauto.h>
+#endif
 #endif

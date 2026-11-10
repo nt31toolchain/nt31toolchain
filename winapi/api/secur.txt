@@ -1,0 +1,8 @@
+# The user name formats of the security support provider interface
+# (secur32.dll of Windows 2000); see gen_shims.py for the format. Windows
+# NT 3.x has the account name only (GetUserName).
+#
+# dll | return type | name | parameters | fallback
+
+secur32 | BOOLEAN | GetUserNameExA | EXTENDED_NAME_FORMAT format, LPSTR name, PULONG size | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+secur32 | BOOLEAN | GetUserNameExW | EXTENDED_NAME_FORMAT format, LPWSTR name, PULONG size | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE

@@ -1,17 +1,10 @@
-/* Controls of comctl32.dll 4.70 and later for a system whose
-   comctl32.dll is older (Windows NT 3.x, Windows NT 4.0 without Internet
-   Explorer 3); see include/nt31_winapi_coolbar.h.
-
-   - The extended combo box (ComboBoxEx32): a window with a plain combo box
-     in it, which takes the messages and sends the notifications of the
-     control of comctl32.dll 4.70. Items have no images; an indented item
-     starts with spaces.
-   - The toolbar: a window procedure in front of the one of comctl32.dll
-     that turns image lists into bitmaps of the toolbar, text pointers of
-     buttons into strings of the toolbar, and the Unicode messages into the
-     messages of the toolbar of Windows 95. */
+/* ComboBoxEx32 and the toolbar of comctl32.dll 4.70 for an older
+   comctl32.dll: the combo box has no images, and the toolbar procedure
+   turns image lists, text pointers and Unicode messages into those of the
+   toolbar of Windows 95. */
 #include <windows.h>
 #include <commctrl.h>
+#include <string.h>
 
 #include "nt31_winapi_lookup.h"
 
@@ -452,6 +445,7 @@ struct toolbar {
     HBITMAP *bitmaps;
     int bitmap_count;
     DWORD extended_style;
+    BOOL nt31; /* the toolbar of comctl32.dll of Windows NT 3.1 */
 };
 
 static WNDPROC toolbar_class_procedure;
@@ -485,7 +479,100 @@ static void detach_toolbar(HWND window, struct toolbar *bar) {
     HeapFree(GetProcessHeap(), 0, bar);
 }
 
+/* The toolbar of Windows NT 3.1: buttons without data and text index, and
+   other numbers for the messages from TB_BUTTONCOUNT on. */
+typedef struct {
+    int iBitmap;
+    int idCommand;
+    BYTE fsState;
+    BYTE fsStyle;
+    BYTE reserved[2];
+    int idsHelp;
+} NT31_TBBUTTON;
+
+#define NT31_TB_BUTTONCOUNT (WM_USER + 25)
+#define NT31_TB_COMMANDTOINDEX (WM_USER + 26)
+#define NT31_TB_GETBUTTONRECT (WM_USER + 27)
+#define NT31_TB_SAVERESTORE (WM_USER + 28)
+#define NT31_TB_CUSTOMIZE (WM_USER + 29)
+
+static NT31_TBBUTTON *nt31_buttons(const TBBUTTON *buttons, int count, UINT size) {
+    NT31_TBBUTTON *result = (NT31_TBBUTTON *)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY,
+                                                       (count > 0 ? count : 1) * sizeof(NT31_TBBUTTON));
+    int index;
+    if (result == NULL)
+        return NULL;
+    for (index = 0; index < count; index++) {
+        const TBBUTTON *button = (const TBBUTTON *)((const BYTE *)buttons + index * size);
+        result[index].iBitmap = button->iBitmap;
+        result[index].idCommand = button->idCommand;
+        result[index].fsState = button->fsState;
+        result[index].fsStyle = button->fsStyle;
+    }
+    return result;
+}
+
+static LRESULT send_nt31(HWND window, struct toolbar *bar, UINT message, WPARAM wParam, LPARAM lParam) {
+    WNDPROC old = bar->procedure;
+    switch (message) {
+    case TB_ADDBUTTONSA:
+    case TB_ADDBUTTONSW:
+    case TB_INSERTBUTTONA:
+    case TB_INSERTBUTTONW: {
+        BOOL add = message == TB_ADDBUTTONSA || message == TB_ADDBUTTONSW;
+        NT31_TBBUTTON *buttons = nt31_buttons((const TBBUTTON *)lParam, add ? (int)wParam : 1, sizeof(TBBUTTON));
+        LRESULT result;
+        if (buttons == NULL)
+            return FALSE;
+        result = CallWindowProcW(old, window, add ? TB_ADDBUTTONSA : TB_INSERTBUTTONA, wParam, (LPARAM)buttons);
+        HeapFree(GetProcessHeap(), 0, buttons);
+        return result;
+    }
+    case TB_GETBUTTON: {
+        NT31_TBBUTTON button;
+        TBBUTTON *result = (TBBUTTON *)lParam;
+        if (result == NULL || !CallWindowProcW(old, window, TB_GETBUTTON, wParam, (LPARAM)&button))
+            return FALSE;
+        memset(result, 0, sizeof(*result));
+        result->iBitmap = button.iBitmap;
+        result->idCommand = button.idCommand;
+        result->fsState = button.fsState;
+        result->fsStyle = button.fsStyle;
+        return TRUE;
+    }
+    case TB_ADDBITMAP: {
+        /* lParam is hInst and the ID in the words of one value: only a
+           bitmap handle that fits into the high word is possible. */
+        const TBADDBITMAP *add = (const TBADDBITMAP *)lParam;
+        if (add == NULL || add->hInst != NULL || add->nID > 0xFFFF)
+            return -1;
+        return CallWindowProcW(old, window, TB_ADDBITMAP, wParam, MAKELONG(0, add->nID));
+    }
+    case TB_BUTTONCOUNT:
+        return CallWindowProcW(old, window, NT31_TB_BUTTONCOUNT, wParam, lParam);
+    case TB_COMMANDTOINDEX:
+        return CallWindowProcW(old, window, NT31_TB_COMMANDTOINDEX, wParam, lParam);
+    case TB_GETITEMRECT:
+        return CallWindowProcW(old, window, NT31_TB_GETBUTTONRECT, wParam, lParam);
+    case TB_SAVERESTOREA:
+        return CallWindowProcW(old, window, NT31_TB_SAVERESTORE, wParam, lParam);
+    case TB_CUSTOMIZE:
+        return CallWindowProcW(old, window, NT31_TB_CUSTOMIZE, wParam, lParam);
+    case TB_AUTOSIZE:
+        return CallWindowProcW(old, window, WM_SIZE, 0, 0);
+    case TB_BUTTONSTRUCTSIZE:
+        return 0;
+    }
+    /* Later messages: the numbers from TB_BUTTONCOUNT on have other
+       meanings for this toolbar, or none. */
+    if (message >= TB_BUTTONCOUNT && message < WM_USER + 0x100)
+        return 0;
+    return CallWindowProcW(old, window, message, wParam, lParam);
+}
+
 static LRESULT send_old(HWND window, struct toolbar *bar, UINT message, WPARAM wParam, LPARAM lParam) {
+    if (bar->nt31)
+        return send_nt31(window, bar, message, wParam, lParam);
     return CallWindowProcW(bar->procedure, window, message, wParam, lParam);
 }
 
@@ -742,11 +829,40 @@ BOOL WINAPI nt31_init_common_controls_ex(const INITCOMMONCONTROLSEX *classes) {
     return TRUE;
 }
 
+/* CreateToolbar of comctl32.dll of Windows NT 3.1, which has no
+   CreateToolbarEx: a toolbar whose messages go through send_nt31. */
+static HWND create_nt31_toolbar(HWND parent, DWORD style, UINT id, int bitmaps, HINSTANCE bitmapInstance,
+                                UINT_PTR bitmapId, LPCTBBUTTON buttons, int count, UINT structSize) {
+    typedef HWND(WINAPI * create_toolbar)(HWND, DWORD, WORD, int, HINSTANCE, WORD, NT31_TBBUTTON *, int);
+    create_toolbar create = (create_toolbar)nt31_winapi_lookup("comctl32.dll", "CreateToolbar", 0);
+    NT31_TBBUTTON *converted;
+    struct toolbar *bar;
+    HWND window;
+    if (create == NULL)
+        return NULL;
+    converted = nt31_buttons(buttons, count, structSize >= sizeof(NT31_TBBUTTON) ? structSize : sizeof(TBBUTTON));
+    if (converted == NULL)
+        return NULL;
+    window = create(parent, style, (WORD)id, bitmaps, bitmapInstance, (WORD)bitmapId, converted, count);
+    HeapFree(GetProcessHeap(), 0, converted);
+    if (window == NULL)
+        return NULL;
+    bar = attach_toolbar(window, (WNDPROC)GetWindowLongW(window, GWL_WNDPROC));
+    if (bar != NULL) {
+        bar->nt31 = TRUE;
+        SetWindowLongW(window, GWL_WNDPROC, (LONG)toolbar_procedure);
+    }
+    return window;
+}
+
 HWND WINAPI nt31_create_toolbar_ex(HWND parent, DWORD style, UINT id, int bitmaps, HINSTANCE bitmapInstance,
                                    UINT_PTR bitmapId, LPCTBBUTTON buttons, int count, int buttonWidth,
                                    int buttonHeight, int bitmapWidth, int bitmapHeight, UINT structSize) {
     HWND window = nt31_CreateToolbarEx(parent, style, id, bitmaps, bitmapInstance, bitmapId, buttons, count,
                                        buttonWidth, buttonHeight, bitmapWidth, bitmapHeight, structSize);
+    if (window == NULL && nt31_winapi_lookup("comctl32.dll", "CreateToolbarEx", 0) == NULL)
+        return create_nt31_toolbar(parent, style, id, bitmaps, bitmapInstance, bitmapId, buttons, count,
+                                   structSize);
     if (window != NULL && toolbar_of(window) == NULL && old_controls()) {
         WNDPROC procedure = (WNDPROC)GetWindowLongW(window, GWL_WNDPROC);
         if (attach_toolbar(window, procedure) != NULL) {
@@ -756,4 +872,79 @@ HWND WINAPI nt31_create_toolbar_ex(HWND parent, DWORD style, UINT id, int bitmap
         }
     }
     return window;
+}
+
+/* --- Status bar of Windows NT 3.1 ---
+   comctl32.dll of Windows NT 3.1 has CreateStatusWindow and DrawStatusText
+   with ANSI text only, and a status bar without the Unicode messages. */
+
+#define STATUS_PROPERTY L"nt31_winapi_status"
+
+static char *ansi_text(LPCWSTR text) {
+    int size = text != NULL ? WideCharToMultiByte(CP_ACP, 0, text, -1, NULL, 0, NULL, NULL) : 0;
+    char *result = size > 0 ? (char *)HeapAlloc(GetProcessHeap(), 0, size) : NULL;
+    if (result != NULL)
+        WideCharToMultiByte(CP_ACP, 0, text, -1, result, size, NULL, NULL);
+    return result;
+}
+
+static LRESULT CALLBACK status_procedure(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
+    WNDPROC old = (WNDPROC)GetPropW(window, STATUS_PROPERTY);
+    switch (message) {
+    case SB_SETTEXTW: {
+        char *text = ansi_text((LPCWSTR)lParam);
+        LRESULT result = CallWindowProcW(old, window, SB_SETTEXTA, wParam, (LPARAM)(text != NULL ? text : ""));
+        if (text != NULL)
+            HeapFree(GetProcessHeap(), 0, text);
+        return result;
+    }
+    case SB_GETTEXTLENGTHW:
+        return CallWindowProcW(old, window, SB_GETTEXTLENGTHA, wParam, lParam);
+    case SB_GETTEXTW: {
+        LRESULT length = CallWindowProcW(old, window, SB_GETTEXTLENGTHA, wParam, 0);
+        char *text = (char *)HeapAlloc(GetProcessHeap(), 0, LOWORD(length) + 1);
+        LRESULT result;
+        if (text == NULL)
+            return 0;
+        result = CallWindowProcW(old, window, SB_GETTEXTA, wParam, (LPARAM)text);
+        text[LOWORD(result)] = 0;
+        MultiByteToWideChar(CP_ACP, 0, text, -1, (LPWSTR)lParam, LOWORD(result) + 1);
+        HeapFree(GetProcessHeap(), 0, text);
+        return result;
+    }
+    case WM_NCDESTROY:
+        RemovePropW(window, STATUS_PROPERTY);
+        SetWindowLongW(window, GWL_WNDPROC, (LONG)old);
+        break;
+    }
+    return CallWindowProcW(old, window, message, wParam, lParam);
+}
+
+HWND WINAPI nt31_create_status_window(LONG style, const void *text, HWND parent, UINT id, BOOL wide) {
+    typedef HWND(WINAPI * create_status)(LONG, LPSTR, HWND, WORD);
+    create_status create = (create_status)nt31_winapi_lookup("comctl32.dll", "CreateStatusWindow", 0);
+    char *ansi = wide ? ansi_text((LPCWSTR)text) : NULL;
+    HWND window;
+    if (create == NULL) {
+        SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
+        return NULL;
+    }
+    window = create(style, wide ? (ansi != NULL ? ansi : (LPSTR) "") : (LPSTR)text, parent, (WORD)id);
+    if (ansi != NULL)
+        HeapFree(GetProcessHeap(), 0, ansi);
+    if (window != NULL) {
+        SetPropW(window, STATUS_PROPERTY, (HANDLE)GetWindowLongW(window, GWL_WNDPROC));
+        SetWindowLongW(window, GWL_WNDPROC, (LONG)status_procedure);
+    }
+    return window;
+}
+
+void WINAPI nt31_draw_status_text(HDC dc, LPRECT rectangle, const void *text, UINT flags, BOOL wide) {
+    typedef void(WINAPI * draw_status)(HDC, LPRECT, LPSTR, UINT);
+    draw_status draw = (draw_status)nt31_winapi_lookup("comctl32.dll", "DrawStatusText", 0);
+    char *ansi = wide ? ansi_text((LPCWSTR)text) : NULL;
+    if (draw != NULL)
+        draw(dc, rectangle, wide ? (ansi != NULL ? ansi : (LPSTR) "") : (LPSTR)text, flags);
+    if (ansi != NULL)
+        HeapFree(GetProcessHeap(), 0, ansi);
 }

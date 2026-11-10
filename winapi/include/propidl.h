@@ -40,9 +40,12 @@ struct tagPROPVARIANT {
         IStorage *pStorage;
     };
 };
+#ifndef _REFPROPVARIANT_DEFINED
+#define _REFPROPVARIANT_DEFINED
 #ifdef __cplusplus
 #define REFPROPVARIANT const PROPVARIANT &
 #else
 #define REFPROPVARIANT const PROPVARIANT *
+#endif
 #endif
 #endif

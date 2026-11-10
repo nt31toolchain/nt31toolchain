@@ -11,9 +11,13 @@
 /* A resource script gets the SDK header and the style numbers only. */
 #ifndef RC_INVOKED
 #include <nt31_winapi_win.h>
+/* As in later SDK versions (winnt.h): the GUID type, also for
+   WIN32_LEAN_AND_MEAN. */
+#include <guiddef.h>
 /* As in later SDK versions: the OLE declarations. */
 #ifndef WIN32_LEAN_AND_MEAN
 #include <ole2.h>
+#include <wincrypt.h>
 #endif
 #else
 /* As in later SDK versions: the control styles. */

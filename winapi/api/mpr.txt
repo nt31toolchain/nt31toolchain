@@ -8,3 +8,7 @@ mpr | DWORD | WNetGetResourceParentA | LPNETRESOURCEA resource, LPVOID buffer, L
 mpr | DWORD | WNetGetResourceParentW | LPNETRESOURCEW resource, LPVOID buffer, LPDWORD size | ERROR_NOT_SUPPORTED
 mpr | DWORD | WNetGetResourceInformationA | LPNETRESOURCEA resource, LPVOID buffer, LPDWORD size, LPSTR *system | ERROR_NOT_SUPPORTED
 mpr | DWORD | WNetGetResourceInformationW | LPNETRESOURCEW resource, LPVOID buffer, LPDWORD size, LPWSTR *system | ERROR_NOT_SUPPORTED
+# Windows NT 3.1 does not have these two: the network name stays as it is,
+# and the restore of a connection is not supported.
+mpr | DWORD | WNetFormatNetworkNameW | LPCWSTR provider, LPCWSTR remote_name, LPWSTR formatted_name, LPDWORD length, DWORD flags, DWORD average_characters | nt31_wnet_format_network_name(remote_name, formatted_name, length)
+mpr | DWORD | WNetRestoreConnectionW | HWND window, LPCWSTR device | ERROR_NOT_SUPPORTED

@@ -1,14 +1,6 @@
-/* Glyph index functions of GDI for ported programs on Windows NT 3.x.
-
-   Windows NT 3.51 has the functions that take characters (ExtTextOut,
-   GetGlyphOutline, GetCharWidth32), and GetFontData. It does not have the
-   forms that take glyph indices (ETO_GLYPH_INDEX, GGO_GLYPH_INDEX,
-   GetGlyphIndices, GetCharWidthI), which the font code of the platform
-   uses. The functions here read the character map of the font ('cmap',
-   format 4) and change a glyph index back to a character for the system
-   function. A glyph that no character maps to cannot be drawn.
-
-   On Windows NT 4.0 and later the functions of the system are used. */
+/* The glyph index forms of the GDI text functions for Windows NT 3.x:
+   they map a glyph index back to a character with the 'cmap' table of the
+   font. A glyph without a character cannot be drawn. */
 #include <windows.h>
 #include "nt31_winapi_lookup.h"
 #include <stdlib.h>

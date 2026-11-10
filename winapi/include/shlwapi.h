@@ -25,6 +25,8 @@ int WINAPI nt31_PathGetDriveNumberW(LPCWSTR path);
 LPWSTR WINAPI nt31_PathFindFileNameW(LPCWSTR path);
 LPWSTR WINAPI nt31_PathFindExtensionW(LPCWSTR path);
 LPWSTR WINAPI nt31_StrStrIW(LPCWSTR text, LPCWSTR part);
+BOOL WINAPI nt31_PathMatchSpecW(LPCWSTR file, LPCWSTR specification);
+BOOL WINAPI nt31_PathMatchSpecA(LPCSTR file, LPCSTR specification);
 #ifdef __cplusplus
 }
 #endif
@@ -44,7 +46,10 @@ LPWSTR WINAPI nt31_StrStrIW(LPCWSTR text, LPCWSTR part);
 #define PathFindFileNameW nt31_PathFindFileNameW
 #define PathFindExtensionW nt31_PathFindExtensionW
 #define StrStrIW nt31_StrStrIW
+#define PathMatchSpecW nt31_PathMatchSpecW
+#define PathMatchSpecA nt31_PathMatchSpecA
 #ifdef UNICODE
+#define PathMatchSpec nt31_PathMatchSpecW
 #define PathRemoveFileSpec nt31_PathRemoveFileSpecW
 #define PathAppend nt31_PathAppendW
 #define PathCombine nt31_PathCombineW
@@ -53,6 +58,8 @@ LPWSTR WINAPI nt31_StrStrIW(LPCWSTR text, LPCWSTR part);
 #define PathFindFileName nt31_PathFindFileNameW
 #define PathFindExtension nt31_PathFindExtensionW
 #define StrStrI nt31_StrStrIW
+#else
+#define PathMatchSpec nt31_PathMatchSpecA
 #endif
 #ifdef __cplusplus
 extern "C"
