@@ -2,7 +2,8 @@
 
 The current source of the File Manager of Windows NT 3.x and 4.0
 (<https://github.com/microsoft/winfile>, version 10.4.0.0), built for
-Windows NT 3.51. The submodule `src` is the source without changes.
+Windows NT 3.1 and later. The submodule `src` is the source with small
+changes for these systems (see [../../CHANGES.md](../../CHANGES.md)).
 
 Build (see [../../README.md](../../README.md)):
 
@@ -41,3 +42,7 @@ Limits on Windows NT 3.x:
 - "Format Drive" uses `SHFormatDrive` of the system.
 - The dialogs for Hebrew use a window style for a layout from right to
   left, which the system does not know.
+- Windows NT 3.1: WinFile works with toolbar and status bar (the
+  controls of `comctl32.dll` of that version, through the Windows API
+  layer), without drag and drop and OLE clipboard (no OLE 2), and with
+  network names as the provider gives them.

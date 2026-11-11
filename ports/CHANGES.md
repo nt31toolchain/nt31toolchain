@@ -39,6 +39,11 @@ with generative AI: these changes are not for SDL.
    `SDL_GetDirect3D9AdapterIndex` reports "unsupported", as on Xbox.
 4. **Joystick drivers of Windows only with DirectInput or XInput**
    (`CMakeLists.txt`): without both, the dummy joystick and haptic drivers.
+5. **Window framebuffer without DIB sections**
+   (`src/video/windows/SDL_windowsframebuffer.c`, `SDL_windowswindow.h`):
+   under `__NT31_SDK__`, if `CreateDIBSection` fails (Windows NT 3.1),
+   the pixels are in memory and `SetDIBitsToDevice` copies them to the
+   window.
 
 ## apps/isle (isle-portable)
 
@@ -76,7 +81,11 @@ Changes of the build (`CMakeLists.txt`, `miniwin/CMakeLists.txt`):
 2. **Entropy source for a system without one.** New file
    `providers/implementations/rands/seeding/rand_nt31.c`, its entry in
    `build.info`, and the guard in `rand_win.c`
-   (`OPENSSL_RAND_SEED_NT31`).
+   (`OPENSSL_RAND_SEED_NT31`). The seed comes from `RtlGenRandom` of
+   the Windows API layer of the toolchain (`nt31_winapi`), not from the
+   performance data of the registry: its libraries fail on Windows NT
+   3.x (a double free of a heap block on 3.1, a division by zero on
+   3.51).
 3. **Thread support.** `include/internal/thread_arch.h`: the locks for old
    Windows versions from Windows NT 3.1 on.
 
@@ -100,6 +109,11 @@ The C changes are under `MS_WINDOWS_NT3`.
    `_overlapped` starts without the extension functions that the system
    lacks (their methods fail), and the default event loop is the selector
    loop.
+8. **Icons for Windows NT 3.x** (`PC/icons/python.ico`,
+   `PC/icons/pythonw.ico`, `Lib/idlelib/Icons/idle.ico`): the 32x32 and
+   16x16 images with 16 colours of the icons of earlier CPython versions
+   (`PC/pycon.ico`, the earlier `idle.ico`), which the Program Manager
+   of Windows NT 3.x shows; the images for later systems stay.
 
 ## apps/python/launcher (simple_launcher, the launchers of distlib)
 
@@ -113,8 +127,12 @@ The C changes are under `MS_WINDOWS_NT3`.
 1. **Language of the user interface on Windows NT 3.x** (`wfinit.c`,
    `wfinfo.c`, `wfdirrd.c`): the thread locale from the language of the
    system, also in the threads of the program.
-2. **Network functions** (`wfinfo.c`): the restore of network connections
-   is optional; Windows NT 3.x does not have it.
+2. **Network functions** (`wfinfo.c`): `WNetFormatNetworkNameW` and the
+   restore of network connections come from the Windows API layer when
+   `mpr.dll` does not have them (Windows NT 3.1).
+3. **Without OLE 2 and toolbar** (`wfinit.c`, `winfile.c`): on Windows NT
+   3.1 a failed `OleInitialize` (no drag and drop, no OLE clipboard) and a
+   missing toolbar do not end WinFile.
 
 ## apps/openssh (Win32 port of OpenSSH, v9.8.3.0)
 
@@ -141,7 +159,30 @@ All under `__NT31_SDK__`, in the Windows layer
    (`Contrib/System/Source/System.c`, `System.h`).
 5. **Licence page with RichEdit 1.0** (`Source/exehead/Ui.c`): a Unicode
    installer gives plain licence text in the ANSI code page to the control
-   of Windows NT 3.x, which does not take Unicode text.
+   of Windows NT 3.x, which does not take Unicode text. Without a rich edit
+   control (Windows NT 3.1), an edit control shows the licence as plain
+   text.
+6. **System plug-in: functions of the Windows API layer**
+   (`Contrib/System/Source/System.c`): a call by name also finds the
+   functions of `winapi/` for later systems, for example `LoadImage` of
+   the Modern UI.
+7. **8.3 names in `$PLUGINSDIR`** (`Source/build.cpp`, `build.h`,
+   `script.cpp`, `Contrib/Modern UI*`): plug-in DLLs and the bitmaps of the
+   Modern UI get names that the FAT file system of Windows NT 3.1 takes
+   (`nsDialogs.dll` becomes `nsDial~1.dll`, `modern-header.bmp`
+   `mheader.bmp`).
+8. **Plug-in calls without OLE** (`Source/exehead/exec.c`): only
+   `RegDLL` needs `OleInitialize`. Windows NT 3.1 has no OLE 2: without
+   this change, the stub refuses each plug-in call there.
+9. **Controls for Windows NT 3.1** (new file
+   `Source/exehead/nt31ctl.c`, `Main.c`, `ui.h`): if the system has no
+   tree view, list view or progress bar (`comctl32.dll` of Windows NT
+   3.1), the stub registers own classes with these names. The tree view
+   of the components page is a flat list box with check marks in the
+   text, the list view of the details a list box (a click with the right
+   mouse button opens the menu "Copy Details To Clipboard"), the progress
+   bar a bar of one colour. They have only the messages that the stub and
+   the Modern UI use.
 
 ## apps/palemoon (Pale Moon 35.0.2)
 
@@ -154,7 +195,11 @@ All under `__NT31_SDK__`, in the Windows layer
 3. **Branding "Old Moon"**: new directory `palemoon/branding/oldmoon` (the
    unofficial branding with another name and the images of
    `ports/apps/palemoon/branding/make_icons.py`).
-4. **Submodule URL** (`.gitmodules`): `platform` points to the fork of
+4. **Slow scripts** (`palemoon/branding/oldmoon/pref/palemoon-branding.js`):
+   `dom.always_stop_slow_scripts` is false, so that the browser asks
+   before it stops a long script. Without a JIT compiler and on slow
+   machines, the scripts of large pages run longer than the limit.
+5. **Submodule URL** (`.gitmodules`): `platform` points to the fork of
    UXP with the changes below.
 
 ## apps/palemoon/src/platform (UXP, the commit that Pale Moon 35.0.2 names)
@@ -174,16 +219,27 @@ that keeps the error code of the system, the object namespaces
    build system that is not Windows. The resource compiler gets the
    target of the toolchain (`i686-pc-windows-msvc`,
    `mipsel-windows-msvc`). The programs with a window link with the
-   subsystem `windows` (no console window).
+   subsystem `windows` (no console window). The AltiVec check of
+   `old-configure.in` and the AltiVec code of `media/libjpeg/moz.build`
+   are off under `MOZ_NT3_SDK`: no PowerPC processor of Windows NT has
+   AltiVec.
 2. **JavaScript engine** (`js/src`): MIPS sections (stack, byte order,
    code memory), atomic operations of the compiler, no stack walker,
-   libffi for MIPS (`o32_nt.S`), the script
-   cache decoder on MIPS (`jsatom.cpp`).
-3. **ICU and NSPR** (`intl/icu`, `intl/lwbrk`, `nsprpub/pr`): no locale
-   name functions of Windows Vista; MIPS.
+   the script cache decoder on MIPS (`jsatom.cpp`). `ctypes` uses the
+   shared libffi port (`--with-system-ffi` in `port.cmake`) on all
+   three processors; the libffi copy of the tree has no change.
+3. **ICU and NSPR** (`intl/icu`, `intl/lwbrk`, `nsprpub/pr`): no
+   date and number formats of Windows (they need the formatting functions
+   of Windows Vista); MIPS. The locale name functions come from the
+   Windows API layer.
 4. **XPCOM** (`xpcom/reflect`, `xpcom/base`, `xpcom/build`, `mfbt`): the
    calls between XPCOM and JavaScript for MIPS
-   (`xptcinvoke_mips_nt.cpp`, `xptcstubs_mips_nt.cpp`).
+   (`xptcinvoke_mips_nt.cpp`, `xptcstubs_mips_nt.cpp`) and for PowerPC
+   (`xptcinvoke_ppc_nt.cpp`, `xptcstubs_ppc_nt.cpp`, `xptcppc_nt.h`,
+   `xptcinvoke_asm_ppc_nt.s`, `xptcstubs_asm_ppc_nt.s`). MIPS passes
+   every argument as a plain integer word. PowerPC has a separate
+   floating-point register file, so its files place each argument by
+   hand, in hand-written assembly, instead of a typed function pointer.
 5. **mozglue** (`mozglue/build`, `mozglue/misc`): SSE only if the system
    keeps the registers; alignment faults on MIPS; time stamps.
 6. **Graphics without DirectX** (`gfx/*`, `widget/GfxInfoBase.cpp`,
@@ -193,7 +249,9 @@ that keeps the error code of the system, the object namespaces
    with portable C code.
 7. **Media** (`dom/media`, `media/*`, `layout/media`): no Media
    Foundation; ffvpx, libvpx, libtheora, libwebp, libstagefright with
-   portable C code; MIPS byte order.
+   portable C code; MIPS byte order; PowerPC in libstagefright's
+   `ntohl`/`htons` compatibility header
+   (`media/libstagefright/ports/win32/include/netinet/in.h`).
 8. **Widget layer** (`widget/windows`): no visual styles, window manager
    composition, text services, taskbar, ink; the file dialog
    `nsFilePickerNT3.cpp`; the audio session `AudioSessionNT3.cpp`; fonts
@@ -205,13 +263,24 @@ that keeps the error code of the system, the object namespaces
    menu bar, menus, text fields, pane selector of the preferences). The
    native theme (`widget/windows/nsNativeThemeWin.cpp`) draws buttons,
    check boxes, radio buttons, drop-down lists, fields, groups, tabs and
-   menu items as that system does, in the chrome and in pages.
+   menu items as that system does, in the chrome and in pages. It fills
+   with `GetSysColorBrush`: `FillRect` of Windows NT 3.1 does not take a
+   system colour index in place of a brush.
 10. **Toolkit** (`toolkit/xre`, `toolkit/profile`, `toolkit/components`):
-   profile directory, no data execution prevention check, parts that are
-   off.
+   profile directory (a message and end if its drive has no long file
+   names), no data execution prevention check, parts that are off.
 11. **Network and system services** (`netwerk/*`, `dom/system`,
     `dom/geolocation`, `hal`, `extensions/auth`, `security/manager`,
     `ipc/*`, `dom/ipc`, `dom/bindings`): interfaces of later systems off
     or replaced.
 12. **Packaging** (`python/mozbuild/mozpack/mozjar.py`): the host tool
     name in a cross build.
+13. **Drawing without DIB sections** (`gfx/cairo/cairo/src/cairo-win32-font.c`,
+    `gfx/thebes/gfxWindowsNativeDrawing.cpp`,
+    `widget/windows/nsWindowGfx.cpp`, `WinCompositorWidget.cpp`,
+    `WinUtils.cpp`): Windows NT 3.1 has no
+    `CreateDIBSection`. There the image of a glyph is its filled outline
+    (`GetGlyphOutline`), text on a GDI surface goes through these images,
+    a window is drawn into memory and copied to its DC
+    (`SetDIBitsToDevice`), and the controls of the native theme are drawn
+    into a compatible bitmap and read with `GetDIBits`.

@@ -120,23 +120,60 @@ static int start(SC_HANDLE manager)
     return result;
 }
 
-/* Stops the service and waits until it has stopped. */
+/* Stops the service and waits until it has stopped. Windows NT 3.1 can
+   report an error (ERROR_BAD_PIPE) for a service that stops: the state
+   decides. */
 static int stop_service(SC_HANDLE service)
 {
     SERVICE_STATUS status;
+    DWORD control_error = 0;
     int seconds;
 
-    if (!ControlService(service, SERVICE_CONTROL_STOP, &status))
-        return GetLastError() == ERROR_SERVICE_NOT_ACTIVE ? 0 : failure("ControlService");
+    if (!ControlService(service, SERVICE_CONTROL_STOP, &status)) {
+        control_error = GetLastError();
+        if (control_error == ERROR_SERVICE_NOT_ACTIVE)
+            return 0;
+    }
     for (seconds = 0; seconds < STOP_WAIT_SECONDS; ++seconds) {
         if (!QueryServiceStatus(service, &status))
             return failure("QueryServiceStatus");
         if (status.dwCurrentState == SERVICE_STOPPED)
             return 0;
+        if (control_error != 0 && status.dwCurrentState == SERVICE_RUNNING && seconds >= 2) {
+            SetLastError(control_error);
+            return failure("ControlService");
+        }
         Sleep(1000);
     }
     SetLastError(ERROR_SERVICE_REQUEST_TIMEOUT);
     return failure("stop");
+}
+
+/* Waits until no process has the program file open: the service reports
+   that it stopped before its process has ended, and a copy of the file
+   (the installer) fails while the process runs. */
+static int wait_for_program_file(const char *program)
+{
+    char path[MAX_PATH];
+    int seconds;
+
+    if (program == NULL) {
+        if (!default_program(path, sizeof(path)))
+            return failure("path of sshd.exe");
+        program = path;
+    }
+    for (seconds = 0; seconds < STOP_WAIT_SECONDS; ++seconds) {
+        HANDLE file = CreateFileA(program, GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL);
+
+        if (file != INVALID_HANDLE_VALUE) {
+            CloseHandle(file);
+            return 0;
+        }
+        if (GetLastError() != ERROR_SHARING_VIOLATION)
+            return 0;
+        Sleep(1000);
+    }
+    return failure(program);
 }
 
 static int stop(SC_HANDLE manager)
@@ -221,6 +258,8 @@ int main(int argc, char **argv)
             result = stop(manager);
         else
             result = remove_service(manager);
+        if (result == 0 && runs > 0 && strcmp(command, "start") != 0)
+            result = wait_for_program_file(program);
     }
     CloseServiceHandle(manager);
     return result;

@@ -10,19 +10,6 @@
 
 #include <windows.h>
 
-#ifndef KEYEVENTF_EXTENDEDKEY
-# define KEYEVENTF_EXTENDEDKEY 0x0001
-# define KEYEVENTF_KEYUP 0x0002
-#endif
-#ifndef MOUSEEVENTF_LEFTDOWN
-# define MOUSEEVENTF_LEFTDOWN 0x0002
-# define MOUSEEVENTF_LEFTUP 0x0004
-# define MOUSEEVENTF_RIGHTDOWN 0x0008
-# define MOUSEEVENTF_RIGHTUP 0x0010
-# define MOUSEEVENTF_MIDDLEDOWN 0x0020
-# define MOUSEEVENTF_MIDDLEUP 0x0040
-#endif
-
 enum { BYTES_PER_PIXEL = 4, BAND_ROWS = 16, BLOCK_PIXELS = 64 };
 
 static const char stop_event_name[] = "nt31vnc_stop";
@@ -150,6 +137,40 @@ static void send_changes(rfbScreenInfoPtr screen)
     }
 }
 
+/*
+ * Windows NT 3.1 restores a minimized console window on the second click of
+ * a double-click and then waits for the end of its mouse capture in a thread
+ * of CSRSS that polls at a high priority; no button event ends that capture,
+ * and no other thread runs. The server restores such a window itself
+ * instead: Escape closes the Control menu of the first click.
+ */
+static int restore_console_icon(int x, int y)
+{
+    DWORD version = GetVersion();
+    POINT point;
+    HWND window;
+    char name[32];
+
+    if (LOBYTE(LOWORD(version)) != 3 || HIBYTE(LOWORD(version)) >= 50)
+        return 0;
+    point.x = x;
+    point.y = y;
+    window = WindowFromPoint(point);
+    if (window == NULL || !GetClassNameA(window, name, sizeof name))
+        return 0;
+    if (strcmp(name, "#32772") == 0) { /* the title under an icon */
+        window = GetWindow(window, GW_OWNER);
+        if (window == NULL || !GetClassNameA(window, name, sizeof name))
+            return 0;
+    }
+    if (strcmp(name, "ConsoleWindowClass") != 0 || !IsIconic(window))
+        return 0;
+    keybd_event(VK_ESCAPE, (BYTE)MapVirtualKey(VK_ESCAPE, 0), 0, 0);
+    keybd_event(VK_ESCAPE, (BYTE)MapVirtualKey(VK_ESCAPE, 0), KEYEVENTF_KEYUP, 0);
+    PostMessage(window, WM_SYSCOMMAND, SC_RESTORE, 0);
+    return 1;
+}
+
 static void pointer_event(int buttons, int x, int y, rfbClientPtr client)
 {
     static const struct {
@@ -160,14 +181,31 @@ static void pointer_event(int buttons, int x, int y, rfbClientPtr client)
         { 2, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP },
         { 4, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP },
     };
-    static int pressed;
+    static int pressed, skipped;
+    static DWORD last_click;
+    static int last_x, last_y;
     int i;
 
     SetCursorPos(x, y);
+    if ((buttons & ~pressed) & 1) {
+        DWORD now = GetTickCount();
+
+        if (now - last_click <= GetDoubleClickTime() && abs(x - last_x) <= 4 && abs(y - last_y) <= 4
+            && restore_console_icon(x, y)) {
+            skipped = 1;
+            last_click = now - GetDoubleClickTime() - 1;
+        } else {
+            last_click = now;
+            last_x = x;
+            last_y = y;
+        }
+    }
     for (i = 0; i < 3; i++)
-        if ((buttons ^ pressed) & map[i].mask)
+        if ((buttons ^ pressed) & map[i].mask && !(map[i].mask == 1 && skipped))
             mouse_event(buttons & map[i].mask ? map[i].down : map[i].up,
                         0, 0, 0, 0);
+    if (!(buttons & 1))
+        skipped = 0;
     pressed = buttons;
     rfbDefaultPtrAddEvent(buttons, x, y, client);
 }

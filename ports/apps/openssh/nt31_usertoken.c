@@ -15,11 +15,6 @@
 #include "misc_internal.h"
 #include "debug.h"
 
-#ifndef LOGON32_LOGON_INTERACTIVE
-#define LOGON32_LOGON_INTERACTIVE 2
-#define LOGON32_PROVIDER_DEFAULT 0
-#endif
-
 HANDLE nt31_create_user_token(const wchar_t *user);
 
 HANDLE password_auth_token = NULL;
@@ -84,10 +79,6 @@ load_user_profile(HANDLE user_token, char *user)
 int
 windows_password_auth(const char *username, const char *password)
 {
-	typedef BOOL(WINAPI *logon_function)(LPCWSTR, LPCWSTR, LPCWSTR, DWORD, DWORD, PHANDLE);
-	HMODULE advapi = GetModuleHandleA("advapi32.dll");
-	logon_function logon =
-	    advapi != NULL ? (logon_function)GetProcAddress(advapi, "LogonUserW") : NULL;
 	wchar_t *user_utf16 = utf8_to_utf16(username);
 	wchar_t *pwd_utf16 = utf8_to_utf16(password);
 	wchar_t *name = user_utf16, *domain = NULL, *backslash;
@@ -96,10 +87,6 @@ windows_password_auth(const char *username, const char *password)
 
 	if (user_utf16 == NULL || pwd_utf16 == NULL) {
 		debug("out of memory");
-		goto done;
-	}
-	if (logon == NULL) {
-		error("password authentication needs LogonUser of Windows NT 3.51");
 		goto done;
 	}
 	if ((backslash = wcschr(user_utf16, L'\\')) != NULL) {
@@ -118,7 +105,7 @@ windows_password_auth(const char *username, const char *password)
 		}
 		domain = account_domain;
 	}
-	if (logon(name, domain, pwd_utf16, LOGON32_LOGON_INTERACTIVE,
+	if (LogonUserW(name, domain, pwd_utf16, LOGON32_LOGON_INTERACTIVE,
 	    LOGON32_PROVIDER_DEFAULT, &token))
 		password_auth_token = token;
 	else if (GetLastError() == ERROR_PRIVILEGE_NOT_HELD)

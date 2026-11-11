@@ -22,6 +22,8 @@ cmake_minimum_required(VERSION 3.20)
 project(nt31-ports LANGUAGES NONE)
 include(ExternalProject)
 include(ProcessorCount)
+# The installers convert their icons with a script (cmake/nt3_icon.py).
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 
 set(NT31_SDK "" CACHE PATH "The installed NT 3.1 SDK toolchain (with the imported Microsoft SDK)")

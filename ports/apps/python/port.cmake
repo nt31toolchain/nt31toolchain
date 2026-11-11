@@ -9,4 +9,4 @@ ExternalProject_Add(python
 nt31_require_port(nsis)
 nt31_port_installer(python NAME "Python" VERSION 3.13.7 STAGE ${NT31_DIST}/python
   MARKER python.exe NT3_DIRECTORY PYTHON LICENSE ${python_source}/LICENSE
-  ITEMS "Python|python.exe" "IDLE|pythonw.exe|-m idlelib")
+  ITEMS "Python|python.exe" "IDLE|pythonw.exe|-m idlelib|1")

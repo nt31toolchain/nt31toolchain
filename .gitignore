@@ -5,6 +5,8 @@
 
 # Build directories and results
 /build*/
+/out/
+/ports/build/
 __pycache__/
 *.exe
 *.dll

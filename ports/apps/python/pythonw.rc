@@ -1,0 +1,3 @@
+/* The icons of pythonw.exe: its own and that of IDLE (index 1). */
+1 ICON "pythonw.ico"
+2 ICON "idle.ico"

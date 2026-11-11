@@ -62,12 +62,13 @@ How it is done:
   that the system cannot do fails with `ERROR_CALL_NOT_IMPLEMENTED`.
 - `nt31_python.h` is included ahead of every CPython source file, and
   `nt31_python.c` is in each program and module. They have what only
-  CPython needs: the standard handles for a new process, the functions
-  of later systems that ctypes callers look up by name, and the C forms
-  of the COM functions of `_ctypes`.
+  CPython needs: the application data directories of this Python, for
+  ctypes callers that look `SHGetFolderPathW` up by name. All other
+  functions of later systems that ctypes looks up by name come from the
+  Windows API layer (`nt31_winapi_GetProcAddress`).
 - The submodule changes CPython where a declaration is not enough
   (about 15 places, all under `MS_WINDOWS_NT3`): socket creation,
-  locale data, the certificate store, `sys.winver`.
+  the certificate store, `sys.winver`.
 - `ctypes` uses libffi. For i386, libffi's own sources build as they
   are. For MIPS, `ports/libs/libffi/ffi_mips_o32.S` replaces libffi's assembly file,
   which is for ELF; it has function table entries so that exception
@@ -78,6 +79,11 @@ How it is done:
   the program item "IDLE" (`pythonw.exe -m idlelib`); `idlelib` is a
   directory in `Lib`, not in the zip file, as IDLE reads its
   configuration files and icons by path.
+- `python.exe` and `pythonw.exe` have the icons of CPython
+  (`python.rc`, `pythonw.rc`; the second icon of `pythonw.exe` is that of
+  IDLE, for its program item). The submodule adds to these icons the
+  32x32 and 16x16 images with 16 colours of earlier CPython versions,
+  which the Program Manager of Windows NT 3.x shows.
 
 Installation on the target: run the installer, or copy the directory
 `dist/python`.
@@ -90,9 +96,11 @@ things make that possible:
   is part of the program.
 - pip asks the system for the application data directories with
   `SHGetFolderPathW`, which Windows NT 3.x does not have. For `ctypes`
-  callers, `GetProcAddress` also finds a short list of such functions
-  that the port implements itself (`nt31_python.c`). The directories
-  of the user are below the home directory `%HOMEDRIVE%%HOMEPATH%`.
+  callers, `GetProcAddress` finds the function of the port
+  (`nt31_python.c`), which gives each application data directory its
+  own directory (the Windows API layer gives the home directory for all
+  of them). The directories of the user are below the home directory
+  `%HOMEDRIVE%%HOMEPATH%`.
 - `CommonAppData\pip\pip.ini` in the directory of `python.exe` is
   pip's configuration for this
   Python and its environments. It selects pip's own CA list

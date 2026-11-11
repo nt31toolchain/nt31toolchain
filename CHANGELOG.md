@@ -51,4 +51,4 @@ project follows [Semantic Versioning](https://semver.org/).
   OpenSSH (client and server, the server also as a service on Windows NT
   3.1), SQLite, SDL 3, 7-Zip with its File Manager, Vim and gVim, the
   Windows File Manager, a VNC server, NSIS, LEGO Island (isle-portable)
-  and the Pale Moon browser ("Old Moon"; not for PowerPC).
+  and the Pale Moon browser ("Old Moon").

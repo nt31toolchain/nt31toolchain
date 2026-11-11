@@ -491,6 +491,22 @@ A C++ program of this kind calls `__nt31_run_global_constructors()`
 first: the start-up code of the C runtime, which such a program does not
 have, calls the constructors of global objects.
 
+### File names on Windows NT 3.1
+
+On a FAT drive, Windows NT 3.1 takes only 8.3 names (up to 8 characters,
+a dot and up to 3 characters); a longer name fails with
+`ERROR_INVALID_NAME`. NTFS and HPFS drives take long names, and Windows
+NT 3.5 and later also have long names on FAT. A program or an installer
+for Windows NT 3.1 must give its files 8.3 names, or install them only to
+a drive with long names.
+
+> **Warning.** On Windows NT 3.1, put the system drive, the home
+> directory of the users and the directory of `TEMP`/`TMP` on NTFS (or
+> HPFS). Many programs make files with long names there: temporary files
+> (`tmpwuf11bty`), the profiles of the browser, the settings of Python.
+> On a FAT drive of Windows NT 3.1 these programs fail. Windows NT 3.5
+> and 3.51 are not affected: they have long names on FAT.
+
 ### State of the tests
 
 - MIPS: on Windows NT 3.51 (QEMU, machine `magnum`): all programs of

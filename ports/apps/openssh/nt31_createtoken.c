@@ -97,6 +97,54 @@ add_named_group(struct token_parts *parts, const wchar_t *name, DWORD attributes
 		add_group(parts, (PSID)sid, attributes);
 }
 
+/* 1 if a member of the list is the user or a group that the token has. */
+static int
+has_member(const struct token_parts *parts, PSID user, const LOCALGROUP_MEMBERS_INFO_0 *members,
+    DWORD count)
+{
+	DWORD member;
+	int index;
+
+	for (member = 0; member < count; member++) {
+		if (EqualSid(members[member].lgrmi0_sid, user))
+			return 1;
+		for (index = 0; index < parts->group_count; index++)
+			if (EqualSid(members[member].lgrmi0_sid, (PSID)parts->sids[index]))
+				return 1;
+	}
+	return 0;
+}
+
+/* Windows NT 3.1 has no NetUserGetLocalGroups (ERROR_INVALID_PARAMETER):
+   the local groups come from their member lists. parts must hold the global
+   groups of the user. */
+static void
+add_local_groups_by_members(struct token_parts *parts, PSID user, DWORD attributes)
+{
+	LOCALGROUP_INFO_0 *groups = NULL;
+	LOCALGROUP_MEMBERS_INFO_0 *members;
+	DWORD count = 0, total = 0, member_count, member_total, index;
+	DWORD_PTR resume = 0;
+
+	if (NetLocalGroupEnum(NULL, 0, (LPBYTE *)&groups, (DWORD)-1, &count, &total, &resume) !=
+	    NERR_Success || groups == NULL)
+		return;
+	for (index = 0; index < count; index++) {
+		DWORD_PTR member_resume = 0;
+
+		members = NULL;
+		member_count = 0;
+		if (NetLocalGroupGetMembers(NULL, groups[index].lgrpi0_name, 0, (LPBYTE *)&members,
+		    (DWORD)-1, &member_count, &member_total, &member_resume) != NERR_Success ||
+		    members == NULL)
+			continue;
+		if (has_member(parts, user, members, member_count))
+			add_named_group(parts, groups[index].lgrpi0_name, attributes);
+		NetApiBufferFree(members);
+	}
+	NetApiBufferFree(groups);
+}
+
 static void
 add_privilege(struct token_parts *parts, LUID luid, DWORD attributes)
 {
@@ -200,7 +248,8 @@ add_account_groups(struct token_parts *parts, const wchar_t *name, PSID user, DW
 		for (index = 0; index < count; index++)
 			add_named_group(parts, local[index].lgrui0_name, enabled);
 		NetApiBufferFree(local);
-	}
+	} else
+		add_local_groups_by_members(parts, user, enabled);
 
 	InitializeSid((PSID)administrators, (PSID_IDENTIFIER_AUTHORITY)&nt_authority, 2);
 	*GetSidSubAuthority((PSID)administrators, 0) = SECURITY_BUILTIN_DOMAIN_RID;

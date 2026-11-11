@@ -1,23 +1,6 @@
-# The OpenSSH client and server programs for Windows NT 3.51, from the
-# Windows port of OpenSSH (https://github.com/PowerShell/openssh-portable).
-# See README.md in this directory.
-#
-# The build works on a copy of the source (the submodule src with the
-# changes for Windows NT 3.x, under #ifdef __NT31_SDK__) and uses the file
-# lists of the Visual Studio projects (contrib/win32/openssh/*.vcxproj).
-# What this directory adds:
-#   nt31_openssh.h       prefix header for all files
-#   include/             header names of later SDKs
-#   nt31_*.c             replacements: logon and tokens (nt31_usertoken.c,
-#                        nt31_createtoken.c), entry point (nt31_main.c),
-#                        small functions (nt31_openssh.c)
-#   nt31_shellhost.c     ssh-shellhost.exe, the pseudo terminal of sshd
-#   nt31_service.c       sshd-service.exe, registers sshd as a service
-# Settings:
-#   config.h             from config.h.vs, without GSSAPI, PKCS#11 and FIDO
-#   -Dmain=...           nt31_main.c has main and calls the wmain of a program
-#   -fcommon, -Wno-error=...
-#                        the sources rely on Microsoft compiler behaviour
+# The OpenSSH client and server of openssh-portable for Windows NT 3.x; see
+# README.md. The file lists come from contrib/win32/openssh/*.vcxproj; the
+# build works on a copy of the source.
 cmake_minimum_required(VERSION 3.20)
 project(nt31-openssh C)
 
@@ -31,7 +14,29 @@ set(W ${CMAKE_BINARY_DIR}/source)
 set(compat contrib/win32/win32compat)
 set(HERE ${CMAKE_CURRENT_SOURCE_DIR})
 
-# The copy of the source, once.
+# The copy of the source. A source file that changes later is copied again:
+# the build runs CMake again when one of them changes.
+file(GLOB_RECURSE sources RELATIVE ${OPENSSH_SOURCE}
+  ${OPENSSH_SOURCE}/*.c ${OPENSSH_SOURCE}/*.h ${OPENSSH_SOURCE}/contrib/win32/openssh/config.h.vs)
+if(EXISTS ${W}/.prepared)
+  foreach(file ${sources})
+    if(${OPENSSH_SOURCE}/${file} IS_NEWER_THAN ${W}/.prepared)
+      configure_file(${OPENSSH_SOURCE}/${file} ${W}/${file} COPYONLY)
+      if(file MATCHES "config[.]h[.]vs$")
+        file(REMOVE ${W}/.prepared)
+        break()
+      endif()
+      if(file MATCHES "[.][ch]$")
+        execute_process(COMMAND sed -i "/#include/s|\\\\|/|g" ${W}/${file} COMMAND_ERROR_IS_FATAL ANY)
+      endif()
+    endif()
+  endforeach()
+  if(EXISTS ${W}/.prepared)
+    file(TOUCH ${W}/.prepared)
+  endif()
+endif()
+list(TRANSFORM sources PREPEND ${OPENSSH_SOURCE}/ OUTPUT_VARIABLE source_paths)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${source_paths})
 if(NOT EXISTS ${W}/.prepared)
   file(REMOVE_RECURSE ${W})
   file(COPY ${OPENSSH_SOURCE}/ DESTINATION ${W} PATTERN ".git" EXCLUDE)
@@ -45,9 +50,10 @@ if(NOT EXISTS ${W}/.prepared)
     -e "s/^#define HAVE_EVP_CIPHER_CTX_SET_IV 1$/#define HAVE_EVP_CIPHER_CTX_IV_NOCONST 1/"
     ${W}/contrib/win32/openssh/config.h.vs
     OUTPUT_FILE ${W}/config.h COMMAND_ERROR_IS_FATAL ANY)
-  # The headers of the POSIX layer include the headers of the C runtime by
-  # path. The last file that the compiler opens for a name is the one of
-  # the SDK (the files before it are wrappers that include the next one).
+  # The POSIX layer includes the C runtime headers by path: the last file
+  # that the compiler opens for a name (the SDK header). For sys/stat.h a
+  # file also includes the wrapper with struct _stat64: from the POSIX header
+  # of the same name, the wrapper finds no next header.
   set(crtheaders "")
   foreach(header stdio.h string.h sys/types.h ctype.h stdlib.h sys/stat.h fcntl.h time.h)
     file(WRITE ${CMAKE_BINARY_DIR}/probe.c "#include <${header}>\n")
@@ -56,13 +62,19 @@ if(NOT EXISTS ${W}/.prepared)
       OUTPUT_VARIABLE preprocessed COMMAND_ERROR_IS_FATAL ANY)
     get_filename_component(name ${header} NAME)
     string(REGEX MATCHALL "# 1 \"[^\"\n]*[/\\\\]${name}\" 1" markers "${preprocessed}")
+    list(GET markers 0 first)
     list(POP_BACK markers marker)
     string(REGEX REPLACE "^# 1 \"(.*)\" 1$" "\\1" path "${marker}")
+    string(REGEX REPLACE "^# 1 \"(.*)\" 1$" "\\1" wrapper "${first}")
     if(NOT path)
       message(FATAL_ERROR "cannot find <${header}> of the C runtime")
     endif()
     string(TOUPPER "${header}" macro)
     string(REGEX REPLACE "[./]" "_" macro "${macro}")
+    if(header STREQUAL "sys/stat.h" AND NOT wrapper STREQUAL path)
+      file(WRITE ${W}/${compat}/inc/nt31_${macro}.h "#include \"${path}\"\n#include \"${wrapper}\"\n")
+      set(path ${W}/${compat}/inc/nt31_${macro}.h)
+    endif()
     string(APPEND crtheaders "#define ${macro} \"${path}\"\n")
   endforeach()
   file(WRITE ${W}/${compat}/inc/crtheaders.h "${crtheaders}")
@@ -89,7 +101,11 @@ function(project_files variable project)
   set(${variable} ${files} PARENT_SCOPE)
 endfunction()
 
+# The functions and headers of later Windows versions: the Windows API
+# layer of the toolchain.
+include(NT31WinAPI)
 add_library(settings INTERFACE)
+target_link_libraries(settings INTERFACE nt31::winapi)
 target_compile_options(settings INTERFACE
   -O2 -w -fcommon --include=${HERE}/nt31_openssh.h
   -Wno-error=implicit-function-declaration -Wno-error=implicit-int

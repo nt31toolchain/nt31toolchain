@@ -27,7 +27,6 @@ State:
   dialogs of the system (`results/gvim-nt351-mips.png`).
 - Not examined: work in the console window with the keyboard, the mouse,
   printing, the file dialogs.
-- The i386 programs were built; `vim.exe` ran under Wine in script mode.
 
 How it is done:
 
