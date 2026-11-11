@@ -65,3 +65,12 @@ Limits on Windows NT 3.x:
   Explorer.
 - `7zG.exe` (the dialogs for the Explorer menu) is not built: Windows
   NT 3.x has no Explorer.
+- Windows NT 3.1: the File Manager ends at its start without a window
+  (exit code 0). `comctl32.dll` of that version has no list view
+  (`SysListView32`), tree view, rebar and progress bar classes and no
+  image list functions (`ImageList_Create` is not there), and the
+  toolbar, status bar and header have other class names. The main
+  window of the File Manager needs the list view (a virtual list,
+  `LVS_OWNERDATA`) and image lists. The Windows API layer has
+  replacements for the toolbar, the status bar and `ComboBoxEx32` only.
+  The console program `7zz.exe` works.

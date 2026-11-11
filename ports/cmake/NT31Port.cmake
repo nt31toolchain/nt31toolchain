@@ -143,8 +143,10 @@ endfunction()
 #                  directory that has it
 #   NT3_DIRECTORY  the default directory name on the system drive of Windows
 #                  NT 3.x (8 characters); later systems: Program Files\<name>
+#   ICON           the icon of the installer and of the removal program; it
+#                  gets the 16-colour images of Windows NT 3.x (nt3_icon.py)
 #   ITEMS          programs for a group of the Program Manager, each
-#                  "<title>|<file in STAGE>[|<arguments>]"
+#                  "<title>|<file in STAGE>[|<arguments>[|<icon index>]]"
 #   INCLUDE        a file of NSIS macros with the additions of the port; see
 #                  installer.nsi.in
 # The installer is for the same target as the port. It needs the port nsis.
@@ -167,8 +169,11 @@ function(nt31_port_installer port)
   endif()
   set(INSTALLER_OUTPUT ${NT31_DIST}/installers/${port}-${arg_VERSION}-nt3-${NT31_ARCH}-setup.exe)
   set(INSTALLER_ICON_LINES "")
+  set(icon_command "")
   if(arg_ICON)
-    set(INSTALLER_ICON_LINES "!define MUI_ICON \"${arg_ICON}\"\n!define MUI_UNICON \"${arg_ICON}\"")
+    set(icon ${CMAKE_BINARY_DIR}/installers/${port}.ico)
+    set(INSTALLER_ICON_LINES "!define MUI_ICON \"${icon}\"\n!define MUI_UNICON \"${icon}\"")
+    set(icon_command COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/nt3_icon.py ${arg_ICON} ${icon})
   endif()
   set(INSTALLER_LICENSE_LINES "")
   if(arg_LICENSE)
@@ -188,15 +193,19 @@ function(nt31_port_installer port)
       list(GET fields 0 title)
       list(GET fields 1 file)
       set(arguments "")
+      set(icon_index 0)
       list(LENGTH fields field_count)
       if(field_count GREATER 2)
         list(GET fields 2 arguments)
         set(arguments " ${arguments}")
       endif()
+      if(field_count GREATER 3)
+        list(GET fields 3 icon_index)
+      endif()
       string(REPLACE "/" "\\" file "${file}")
       string(APPEND INSTALLER_GROUP_LINES
         "  GetFullPathName /SHORT $1 \"$INSTDIR\\${file}\"\n"
-        "  \${ProgManAddItem} \"\${NAME}\" \"${title}\" \"$1${arguments}\" \"$1\" 0\n")
+        "  \${ProgManAddItem} \"\${NAME}\" \"${title}\" \"$1${arguments}\" \"$1\" ${icon_index}\n")
     endforeach()
     string(APPEND INSTALLER_GROUP_LINES
       "  GetFullPathName /SHORT $1 \"$INSTDIR\\uninstall.exe\"\n"
@@ -206,11 +215,15 @@ function(nt31_port_installer port)
   endif()
   set(script ${CMAKE_BINARY_DIR}/installers/${port}.nsi)
   configure_file(${CMAKE_SOURCE_DIR}/cmake/installer.nsi.in ${script} @ONLY)
+  # The programs of a port link the run-time library: its notices go with
+  # them (share/doc/nt31/runtime of the SDK).
   ExternalProject_Add_Step(${port} installer
+    COMMAND ${CMAKE_COMMAND} -E copy ${NT31_SDK}/share/doc/nt31/runtime/THIRD-PARTY-NOTICES.txt ${arg_STAGE}/
     COMMAND ${CMAKE_COMMAND} -E make_directory ${NT31_DIST}/installers
+    ${icon_command}
     COMMAND ${CMAKE_COMMAND} -E env NSISDIR=${NT31_DIST}/nsis ${NT31_DIST}/nsis/makensis -V2 ${script}
     DEPENDEES install
-    DEPENDS ${script} ${arg_INCLUDE}
+    DEPENDS ${script} ${arg_INCLUDE} ${arg_ICON}
     COMMENT "Making the installer of ${port}")
   ExternalProject_Add_StepDependencies(${port} installer nsis)
 endfunction()

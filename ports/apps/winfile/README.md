@@ -41,3 +41,7 @@ Limits on Windows NT 3.x:
 - "Format Drive" uses `SHFormatDrive` of the system.
 - The dialogs for Hebrew use a window style for a layout from right to
   left, which the system does not know.
+- Windows NT 3.1 (tested 2026-11-03, i386): WinFile works with toolbar
+  and status bar (the controls of `comctl32.dll` of that version, through
+  the Windows API layer), without drag and drop and OLE clipboard (no
+  OLE 2), and with network names as the provider gives them.

@@ -156,6 +156,22 @@ void ffi_closure_helper_NT(ffi_closure *closure, unsigned *words, double *fprs, 
   }
 }
 
+/* A closure's tramp[] is its descriptor, and the code it points to
+   (ffi_closure_NT_code) is shared by every closure: nothing is generated
+   at run time, unlike the other libffi backends' closures.c, so a plain
+   malloc is enough. (closure and code are the same address: the
+   descriptor itself is what calling code uses as the function pointer.) */
+void *ffi_closure_alloc(size_t size, void **code) {
+  void *p = malloc(size);
+  if (code)
+    *code = p;
+  return p;
+}
+
+void ffi_closure_free(void *closure) {
+  free(closure);
+}
+
 ffi_status ffi_prep_closure_loc(ffi_closure *closure, ffi_cif *cif,
                                 void (*fun)(ffi_cif *, void *, void **, void *), void *user_data,
                                 void *codeloc) {

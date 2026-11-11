@@ -19,10 +19,13 @@ The libraries are in `<build>/prefix/openssl`, the programs in
 - `providers/implementations/rands/seeding/rand_nt31.c` (new file in the
   submodule) is used in place of the Windows entropy source of OpenSSL. Windows NT
   3.x has no system random number generator (the CryptoAPI came with
-  Windows NT 4.0). The file uses the CryptoAPI if the system has it;
-  if not, it collects system performance data, timing variations and
-  memory and input state, as OpenSSL before version 1.1.0 did. The
-  entropy that it claims is an estimate. Do not use keys that were
+  Windows NT 4.0). The file takes the seed from `RtlGenRandom` of the
+  Windows API layer of the toolchain (`winapi/`), the one source of
+  random numbers for all ports: the generator of the system if it has
+  one; if not, a generator that collects system counters, timing
+  variations and memory and input state. Its entropy is an estimate.
+  A program that links `libcrypto` thus links `nt31_winapi` (and
+  `gdi32`) too. Do not use keys that were
   generated on Windows NT 3.x where the quality of the random numbers
   is critical.
 - Options: no assembler modules, static libraries only, no loadable

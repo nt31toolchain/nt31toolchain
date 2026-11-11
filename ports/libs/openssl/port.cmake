@@ -38,6 +38,6 @@ ExternalProject_Add_Step(openssl tlstest
   COMMAND ${CMAKE_COMMAND} -E make_directory ${NT31_DIST}/openssl
   COMMAND ${NT31_SDK}/bin/${NT31_TRIPLE}-clang -fms-runtime-lib=dll -O2 -I${NT31_PREFIX_openssl}/include
           ${CMAKE_CURRENT_LIST_DIR}/tlstest.c -o ${NT31_DIST}/openssl/tlstest.exe
-          -L${NT31_PREFIX_openssl}/lib -lssl -lcrypto -ladvapi32 -luser32 -lws2_32
+          -L${NT31_PREFIX_openssl}/lib -lssl -lcrypto -lnt31_winapi -ladvapi32 -luser32 -lgdi32 -lws2_32
   COMMAND ${CMAKE_COMMAND} -E copy ${NT31_PREFIX_openssl}/bin/openssl.exe ${NT31_DIST}/openssl/
   DEPENDEES install)

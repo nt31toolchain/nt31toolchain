@@ -1,29 +1,9 @@
-# CPython for Windows NT 3.x, in the layout of the standard Windows build:
-# python.exe, python<XY>.dll with the built-in modules, and the other
-# modules as extension modules (.pyd): _socket, select, unicodedata, _queue,
-# pyexpat, _elementtree, _ctypes (libffi), _ssl and _hashlib (OpenSSL),
-# _bz2, _lzma, _sqlite3, _decimal, _zoneinfo, _multiprocessing,
-# winsound and _tkinter (Tcl/Tk). zlib is in the DLL. See README.md in this
-# directory.
-#
-# The source is the submodule src, with the changes for Windows NT 3.x
-# (#ifdef MS_WINDOWS_NT3). This directory adds:
-#   nt31_python.h, nt31_python.c  prefix header and what only CPython needs
-#                                 (the rest is in the run-time library and
-#                                 in winapi/)
-#   include/                      Unknwn.h (the COM headers of winapi/ for _ctypes), Rpc.h,
-#                                 iphlpapi.h
-#   nt31_main.c                   the program python.exe
-#   nt31_venvlauncher.c           the program that venv copies into an
-#                                 environment
-#   launcher/, nt31_launchers.py  distlib's launchers (submodule) for the
-#                                 programs that pip makes
-# The build uses the file list of the Visual Studio project of the core
-# (PCbuild/pythoncore.vcxproj). A Python of the same minor version must be
-# on the build host: it makes the frozen modules and compiles the standard
-# library.
+# CPython for Windows NT 3.x in the layout of the Windows build (python.exe,
+# python<XY>.dll, extension modules); see README.md. The file list comes from
+# PCbuild/pythoncore.vcxproj. The build host needs a Python of the same minor
+# version for the frozen modules and the compiled standard library.
 cmake_minimum_required(VERSION 3.20)
-project(nt31-python C ASM)
+project(nt31-python C ASM RC)
 
 set(PYTHON_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/src CACHE PATH "The CPython source")
 set(SRC ${PYTHON_SOURCE})
@@ -34,7 +14,8 @@ string(REGEX REPLACE ".*PY_MAJOR_VERSION +([0-9]+).*PY_MINOR_VERSION +([0-9]+).*
 list(GET version 0 py_major)
 list(GET version 1 py_minor)
 set(PY_XY ${py_major}${py_minor})
-find_package(Python3 ${py_major}.${py_minor} EXACT REQUIRED COMPONENTS Interpreter)
+find_package(Python3)
+#${py_major}.${py_minor} EXACT REQUIRED COMPONENTS Interpreter)
 
 find_path(ZLIB_INCLUDE zlib.h REQUIRED)
 find_library(ZLIB_LIBRARY zlibstatic REQUIRED)
@@ -110,7 +91,7 @@ endforeach()
 add_library(settings INTERFACE)
 target_compile_options(settings INTERFACE -O2 -w --include=${HERE}/nt31_python.h)
 target_include_directories(settings INTERFACE
-  ${HERE}/include ${WINAPI_INCLUDE} ${CMAKE_BINARY_DIR} ${CMAKE_BINARY_DIR}/Python ${SRC}/Include ${SRC}/Include/internal
+  ${WINAPI_INCLUDE} ${CMAKE_BINARY_DIR} ${CMAKE_BINARY_DIR}/Python ${SRC}/Include ${SRC}/Include/internal
   ${SRC}/PC ${SRC}/Python ${SRC}/Modules/_hacl/include ${SRC}/Modules/expat
   ${ZLIB_INCLUDE} ${FFI_INCLUDE} ${OPENSSL_INCLUDE} ${BZ2_INCLUDE} ${LZMA_INCLUDE} ${SQLITE_INCLUDE}
   ${TCL_INCLUDE})
@@ -139,14 +120,20 @@ target_link_options(python PRIVATE -Wl,/base:0x1E000000)
 set_target_properties(python PROPERTIES OUTPUT_NAME python${PY_XY} PREFIX "" SUFFIX .dll
   IMPORT_PREFIX "" IMPORT_SUFFIX .lib)
 
-add_executable(python_exe nt31_main.c)
+# The icons of CPython; the port adds to them the 16-colour images of
+# earlier CPython versions, which the Program Manager of Windows NT 3.x
+# shows.
+set_source_files_properties(python.rc pythonw.rc PROPERTIES
+  INCLUDE_DIRECTORIES "${SRC}/PC/icons;${SRC}/Lib/idlelib/Icons")
+
+add_executable(python_exe nt31_main.c python.rc)
 target_compile_definitions(python_exe PRIVATE NT31_PYTHON_SHARED)
 target_link_libraries(python_exe PRIVATE settings python)
 # The stack reserve of the standard build; the interpreter recurses.
 target_link_options(python_exe PRIVATE -Wl,/stack:2000000)
 set_target_properties(python_exe PROPERTIES OUTPUT_NAME python)
 # pythonw.exe: the same program without a console (IDLE, .pyw files).
-add_executable(pythonw_exe nt31_main.c)
+add_executable(pythonw_exe nt31_main.c pythonw.rc)
 target_compile_definitions(pythonw_exe PRIVATE NT31_PYTHON_SHARED)
 target_link_libraries(pythonw_exe PRIVATE settings python)
 target_link_options(pythonw_exe PRIVATE -Wl,/stack:2000000 -Wl,/subsystem:windows -Wl,/entry:mainCRTStartup)

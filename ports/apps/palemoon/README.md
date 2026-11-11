@@ -52,6 +52,24 @@ State: the four steps give a browser that starts; see step 4 for the limits.
    (`nsFilePickerNT3.cpp`). The browser needs much memory: the test
    system has 191 MB of RAM and needed a larger page file; the start
    takes some minutes on the emulated R4000.
+   Large pages are slow: there is no JIT compiler, so all scripts run in
+   the interpreter. The main script of youtube.com runs longer than the
+   limit for scripts (20 seconds); the browser then asks whether the
+   script may continue. If it stops the script, only the page frame is
+   drawn. On Windows NT 3.51 for MIPS (192 MB of RAM, 2026-11-11) the
+   start page of youtube.com is complete after about 50 minutes and 38
+   answers "Continue"; the commit charge has a peak of 432 MB. The check
+   box "Don't ask me again" removes the limit. Memory is not the
+   limit: on Windows NT 3.1 (i386, 64 MB of RAM) the commit charge stays
+   near 220 MB of 578 MB. On the PowerPC test system (192 MB of RAM,
+   commit limit 390 MB) the system stops about 3 minutes into the load
+   of youtube.com (2 of 2 runs, commit charge 275 MB at the last sample):
+   the kernel repeats a page fault on its processor control region
+   (`DAR` 0xffffd4a8). A program cannot change that mapping, so the cause
+   is probably in the system or in the emulator under memory pressure
+   (not confirmed; a larger page file was not tested). At the first
+   start the question for the default browser waits until it is
+   answered.
 
 Build (see [../../README.md](../../README.md)):
 
@@ -111,8 +129,9 @@ How the port works:
   patch adds each for MIPS with the Microsoft ABI: the calls between
   XPCOM and JavaScript (`xptcinvoke_mips_nt.cpp`, in C++ only: after the
   object pointer the o32 rules pass all arguments as integer words;
-  `xptcstubs_mips_nt.cpp` with one shared assembly entry), libffi for
-  `ctypes` (`o32_nt.S`), and the stack and byte order sections of step 1.
+  `xptcstubs_mips_nt.cpp` with one shared assembly entry), and the stack
+  and byte order sections of step 1. `ctypes` uses the libffi port of
+  `ports/libs/libffi`, also zlib and bzip2 come from `ports/libs/`.
   The media libraries use their portable C code.
 - **Fonts.** The font code of the platform works with glyph indices.
   Windows NT 3.51 has only the GDI functions that take characters, and
@@ -130,6 +149,9 @@ How the port works:
   process sets from the home directory of the account), or in the
   Windows directory if there is none. An account without a home
   directory gets `\users\default`: such accounts share one directory.
+  The profile needs long file names: on a drive without them (FAT of
+  Windows NT 3.1) the browser shows a message and ends
+  (`toolkit/xre/nsXREDirProvider.cpp`). NTFS and HPFS have long names.
 - **Fonts of the user interface.** The user interface of Windows NT
   3.x has the System font (menus, titles, message boxes). The table of
   fonts of later systems (`SPI_GETNONCLIENTMETRICS`) gives values there
@@ -177,8 +199,8 @@ How the port works:
   portable C code, and so does libjpeg-turbo. This is not done yet
   for pixman and libyuv; Wine does not show the defect.
 - **Source changes** are under `#ifdef __NT31_SDK__`:
-  ICU without the locale name functions of Windows Vista (the locale
-  comes from the locale identifier and the tables of ICU), no stack
+  ICU without the date and number formats of Windows (the locale names
+  come from the Windows API layer), no stack
   walker, MIPS sections in NSPR and in the engine (stack base, byte
   order, address range for code memory), atomic operations of the
   compiler in place of the ones of the JIT.
@@ -205,10 +227,11 @@ the same sources, both without JIT.
 
 Limits:
 
-- Not available for PowerPC: the build system of UXP does not know
-  little-endian PowerPC, and `xul.dll` has far more global symbols than
-  the TOC of a PowerPC image (64 KB, about 16000 symbols) can address.
-- The i386 programs ran under Wine only.
+- PowerPC. On Windows NT 3.51 for PowerPC (QEMU) `xpcshell.exe` with
+  `ctypes` ran, and the browser starts and loads a local page and
+  https://example.org/ (2026-11-11). `xpcshell_check.js` and
+  `render_check.js` did not run there yet.
+- The i386 programs ran on Windows NT 3.1 and under Wine.
 - Windows NT 3.x has no random number generator. `nt31_winapi_random.c`
   supplies `RtlGenRandom`, from which NSS, `Math.random` and the hash
   seeds get their values. Its seed comes from 1024 readings of the
@@ -231,3 +254,8 @@ Limits:
   zone is UTC.
 - Memory that the garbage collector no longer needs stays committed
   (`MEM_RESET` is not available).
+
+Open:
+
+- PowerPC: `getTOCEntry` of LLVM uses the large form for each TOC
+  access on Windows NT; the small form is a decision of the user.

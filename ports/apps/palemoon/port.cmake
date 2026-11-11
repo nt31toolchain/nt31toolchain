@@ -22,19 +22,15 @@
 #                        needs plug-ins and system functions that this
 #                        system does not have; installer/oldmoon.nsi is the
 #                        installer of the port
+#   -mcmodel=large (PowerPC only)  xul.dll has far more global symbols than
+#                        the 64 KB TOC of a PowerPC image can address; the
+#                        large code model addresses this module's own
+#                        globals directly instead of through the TOC.
 #
 # The build host needs autoconf 2.13 (the build system of UXP uses this
 # version), yasm, zip and a C and C++ compiler for the host. With
 # CMAKE_C_COMPILER_LAUNCHER (ccache) the build system of UXP gets its option
 # --with-ccache.
-#
-# PowerPC: not available. UXP does not know little-endian PowerPC, and
-# xul.dll has far more global symbols than the TOC of a PowerPC image
-# (64 KB) can address.
-if(NT31_TARGET STREQUAL "powerpcle")
-  message(STATUS "palemoon: not available for PowerPC")
-  return()
-endif()
 nt31_port_source(palemoon_source apps/palemoon)
 if(NOT EXISTS ${palemoon_source}/platform/configure.py)
   message(FATAL_ERROR
@@ -42,6 +38,9 @@ if(NOT EXISTS ${palemoon_source}/platform/configure.py)
     "  git submodule update --init --depth 1 platform")
 endif()
 nt31_require_port(nsis)
+nt31_require_port(libffi)
+nt31_require_port(zlib)
+nt31_require_port(bzip2)
 find_program(NT31_AUTOCONF213 NAMES autoconf2.13 autoconf-2.13 autoconf213 HINTS /opt/autoconf213/bin
   DOC "autoconf 2.13, for the build system of UXP")
 if(NOT NT31_AUTOCONF213)
@@ -49,7 +48,12 @@ if(NOT NT31_AUTOCONF213)
 endif()
 
 # -Wno-ignored-attributes: on MIPS each __stdcall gives a warning.
+# -mcmodel=large on PowerPC: xul.dll has more global symbols than the 64 KB
+# TOC of a PowerPC image can address (see the note at the top of this file).
 set(palemoon_flags "--target=${NT31_TRIPLE} -fms-runtime-lib=dll -DSTRICT -Wno-ignored-attributes -I${NT31_WINAPI_INCLUDE}")
+if(NT31_TARGET STREQUAL "powerpcle")
+  set(palemoon_flags "${palemoon_flags} -mcmodel=large")
+endif()
 set(palemoon_env ${CMAKE_COMMAND} -E env
   "PATH=${NT31_SDK}/bin:$ENV{PATH}"
   AUTOCONF=${NT31_AUTOCONF213}
@@ -57,7 +61,10 @@ set(palemoon_env ${CMAKE_COMMAND} -E env
   HOST_CC=gcc HOST_CXX=g++ AR=llvm-ar RANLIB=llvm-ranlib WINDRES=llvm-windres
   # The directory has shlwapi.lib without imports: the functions are in
   # nt31_winapi.lib.
-  "LDFLAGS=-L${NT31_SDK}/lib/nt31/${NT31_TRIPLE}/winapi" LIBS=-lnt31_winapi)
+  "LDFLAGS=-L${NT31_SDK}/lib/nt31/${NT31_TRIPLE}/winapi" LIBS=-lnt31_winapi
+  # --with-system-ffi finds libffi with pkg-config: only the port of
+  # libffi, not the one of the build host.
+  "PKG_CONFIG_LIBDIR=${NT31_PREFIX_libffi}/lib/pkgconfig")
 set(palemoon_ccache)
 if(NT31_COMPILER_LAUNCHER)
   set(palemoon_ccache --with-ccache=${NT31_COMPILER_LAUNCHER})
@@ -68,10 +75,15 @@ endif()
 nt31_copy_source_command(palemoon_copy ${palemoon_source})
 set(palemoon_stage ${NT31_DIST}/palemoon)
 ExternalProject_Add(palemoon
+  DEPENDS libffi zlib bzip2
   SOURCE_DIR ${CMAKE_BINARY_DIR}/src/palemoon
   DOWNLOAD_COMMAND ${palemoon_copy}
   # The makefiles stop if these generated scripts are older than their sources.
   COMMAND ${CMAKE_COMMAND} -E touch <SOURCE_DIR>/platform/configure <SOURCE_DIR>/platform/js/src/configure
+  # A generated old-configure in the source tree can be out of date: the
+  # build makes it again.
+  COMMAND ${CMAKE_COMMAND} -E remove -f <SOURCE_DIR>/platform/old-configure
+    <SOURCE_DIR>/platform/js/src/old-configure
   CONFIGURE_COMMAND ${palemoon_env} OLD_CONFIGURE=<SOURCE_DIR>/platform/old-configure
     python3 <SOURCE_DIR>/configure.py --with-external-source-dir=<SOURCE_DIR>
     --enable-application=palemoon --with-branding=palemoon/branding/oldmoon --disable-devtools
@@ -81,6 +93,10 @@ ExternalProject_Add(palemoon
     --disable-maintenance-service --disable-npapi --disable-sandbox --disable-gamepad
     --disable-necko-wifi --disable-parental-controls --disable-wmf --disable-ffmpeg
     --enable-fmp4 --disable-av1
+    # The ports of ports/libs/ in place of the copies in the source tree.
+    --with-system-ffi
+    --with-system-zlib=${NT31_PREFIX_zlib}
+    --with-system-bz2=${NT31_PREFIX_bzip2}
   BUILD_COMMAND ${palemoon_env} make -j${NT31_JOBS} MAKENSISU=
   # The files as they are installed (dist/palemoon): the resources in one
   # file. The list of the application names the removal program, which the

@@ -28,6 +28,9 @@ State, on Windows NT 3.51 for MIPS:
 - Not examined: work in the console window with the keyboard, the mouse,
   printing, the file dialogs.
 - The i386 programs were built; `vim.exe` ran under Wine in script mode.
+- Windows NT 3.1 for i386 (2026-11-03): `vim.exe --version`, and
+  `gvim.exe` on the desktop with menu bar and scroll bar, but without
+  tab line and tool tips: `comctl32.dll` of Windows NT 3.1 has neither.
 
 How it is done:
 

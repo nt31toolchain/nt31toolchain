@@ -13,8 +13,7 @@ cmake --build <ports build directory> --target openssh
 ```
 
 The programs are in `<build>/dist/openssh`, with an installer in
-`<build>/dist/installers`. They need Windows NT 3.51: the logon
-functions and socket handle inheritance of that version.
+`<build>/dist/installers`. They run on Windows NT 3.1 and later.
 
 The server:
 
@@ -40,7 +39,9 @@ The server:
   the token of the user itself (`NtCreateToken`, which the system
   account may call), with the groups and privileges that the account
   database gives the user (`nt31_createtoken.c`). An account of a
-  domain must use its password.
+  domain must use its password. Windows NT 3.1 has no `LogonUser` and
+  no `CreateProcessAsUser`: there sshd uses those of the Windows API
+  layer (`winapi/src/nt31_winapi_logon.c`).
 - With the default configuration, the keys of a member of the group
   Administrators are in
   `%SystemRoot%\ssh\administrators_authorized_keys`.
@@ -62,16 +63,35 @@ How it is done:
   log file in place of event tracing, the hidden console of the pseudo
   terminal, 32-bit `time_t`, and the end of a session.
 - `nt31_usertoken.c` and `nt31_createtoken.c` replace the logon code
-  (S4U, user profiles); `nt31_openssh.c` has small functions of later
-  systems and the replacement for job objects: when a session process
-  ends, it ends the processes that it started and their children.
-- `nt31_openssh.c` also has the `fstat` of the Windows layer: its
-  `struct w32_stat` has 16-bit device numbers, the `_fstat64` of the
-  run-time library 32-bit ones.
+  (S4U, user profiles). The session process starts with
+  `CreateProcessAsUser`; on Windows NT 3.x the Windows API layer gives
+  the user access to the window station and desktop of the service
+  first, which a console program needs.
+- Windows NT 3.1 has one control pipe for all services. A program that
+  calls `StartServiceCtrlDispatcher` there waits 15 seconds for the
+  pipe, and it takes the connection of a service that starts in that
+  time. Thus on Windows NT 3.1 `sshd` asks the service controller only
+  if it has no arguments and runs with the system account
+  (`nt31_can_be_service`).
+- The functions and headers of later Windows versions and C runtimes
+  come from the toolchain (`winapi/`, `runtime/`). `nt31_openssh.c` has
+  only the functions of this port: the service start rule, the wait for
+  a connection without `AcceptEx`, the `PATH` of a session, the end of
+  the session jobs and the telemetry functions, which do nothing.
+- OpenSSH puts the command of a session into a job object. Before
+  Windows 2000 a job is a list of the Windows API layer, which the
+  system does not end with the process: `sshd-session` ends the jobs of
+  its sessions when it ends (`nt31_end_session_jobs`).
+- `struct w32_stat` of the Windows layer must equal `struct _stat64`.
+  `_dev_t` of the C runtime of 1993 has 16 bits, the device numbers of
+  `struct _stat64` have 32: `dev_t` has 32 bits in this port.
 - The home directory of a user is `%HOMEDRIVE%%HOMEPATH%` for the user
   of the process, and the home directory of the account
   (`NetUserGetInfo`) for another user; an account without one gets
   `\users\default` on the system drive.
+- Windows NT 3.1 has no `NetUserGetLocalGroups` (it fails with
+  `ERROR_INVALID_PARAMETER`): the local groups of the token come from
+  the member lists of all local groups (`NetLocalGroupGetMembers`).
 - An exception that no handler takes is written to
   `%SystemRoot%\ssh\logs\crash.log`, with the code addresses of the
   stack; the linker map files are in `<build directory>/obj`.

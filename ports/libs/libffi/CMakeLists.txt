@@ -35,6 +35,7 @@ string(REPLACE "@HAVE_LONG_DOUBLE@" "0" text "${text}")
 string(REPLACE "@HAVE_LONG_DOUBLE_VARIANT@" "0" text "${text}")
 string(REPLACE "@FFI_EXEC_TRAMPOLINE_TABLE@" "0" text "${text}")
 file(WRITE ${generated}/ffi.h "${text}")
+file(COPY ${ffi_dir}/ffitarget.h DESTINATION ${generated})
 file(WRITE ${generated}/fficonfig.h [=[
 /* Made by ports/libs/libffi/CMakeLists.txt in place of the configure
    script of libffi. */
@@ -65,6 +66,13 @@ add_library(ffi STATIC ${S}/src/prep_cif.c ${S}/src/types.c ${ffi_dir}/ffi.c ${f
 target_include_directories(ffi PRIVATE ${generated} ${S}/include ${ffi_dir})
 target_compile_definitions(ffi PRIVATE FFI_STATIC_BUILD)
 target_compile_options(ffi PRIVATE -w)
+if(ffi_closures)
+  # dlmalloc.c (bundled in closures.c) passes void* where its generic
+  # spin lock expects the Win32 LONG that InterlockedCompareExchange
+  # takes; safe on every 32-bit target this toolchain has (sizeof(LONG)
+  # == sizeof(void*)), just stricter typing than this 2010s code expects.
+  set_source_files_properties(${ffi_closures} PROPERTIES COMPILE_OPTIONS -Wno-int-conversion)
+endif()
 if(CMAKE_SYSTEM_PROCESSOR STREQUAL "x86")
   # The x86 assembly file of libffi is empty with _MSC_VER.
   set_source_files_properties(${ffi_assembly} PROPERTIES COMPILE_OPTIONS -U_MSC_VER)
@@ -79,3 +87,19 @@ install(FILES ${generated}/ffi.h ${ffi_dir}/ffitarget.h DESTINATION include)
 if(CMAKE_SYSTEM_PROCESSOR STREQUAL "mips")
   install(FILES ${generated}/sgidefs.h DESTINATION include)
 endif()
+
+# A pkg-config file for applications that look for libffi with
+# pkg-config. FFI_STATIC_BUILD: the library is static, not a DLL.
+set(pc_text [=[
+prefix=${pcfiledir}/../..
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: libffi
+Description: Library supporting Foreign Function Interfaces
+Version: 3.4.6
+Libs: -L${libdir} -lffi
+Cflags: -I${includedir} -DFFI_STATIC_BUILD
+]=])
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/libffi.pc "${pc_text}")
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/libffi.pc DESTINATION lib/pkgconfig)

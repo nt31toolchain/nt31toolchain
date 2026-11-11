@@ -33,8 +33,10 @@ foreach(target i686 mipsel powerpcle)
     CMAKE_ARGS
       -DCMAKE_TOOLCHAIN_FILE=${NT31_SDK}/share/nt31/cmake/nt31-${target}.cmake
       -DNT31_CRT=dll -DCMAKE_BUILD_TYPE= -DCMAKE_INSTALL_PREFIX=${nsis_root}
-      -DNSIS_SOURCE=${nsis_work} -DNSIS_CONFIG=${nsis_work}/build/urelease/config)
+      -DNSIS_SOURCE=${nsis_work} -DNSIS_CONFIG=${nsis_work}/build/urelease/config
+      -DNSIS_UIS=${nsis_uis})
   list(APPEND nsis_parts nsis-${target})
+  set(nsis_uis OFF)
 endforeach()
 
 # The files for makensis that are not programs.
