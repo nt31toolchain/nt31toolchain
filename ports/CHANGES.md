@@ -20,6 +20,30 @@ build from the unchanged source.
    the toolbar of a panel clips its siblings, so that it does not paint
    over the address bar on it.
 
+## apps/classicube (ClassiCube 1.3.9)
+
+Local changes of this port. ClassiCube does not take contributions that
+are made with generative AI: these changes are not for ClassiCube.
+
+1. **Name of a type** (`misc/windows/min-winuser.h`,
+   `src/Window_Win.c`): `_SIZE_T` is a macro of the `<stddef.h>` of
+   clang; the type is `cc_SIZE_T`.
+2. **Fonts of Windows NT 3.x** (`src/Platform_Windows.c`): the search
+   for TrueType fonts also looks in the `system` directory of the Windows
+   directory (before: only `C:/WINNT35/system`).
+3. **No warning for missing libraries** (`misc/windows/min-winsock2.h`,
+   `misc/windows/min-wincrypt.h`): without `ws2_32.dll` the program uses
+   `wsock32.dll`, and without `crypt32.dll` it continues, without a
+   message box at each start.
+4. **Rows wider than 640 pixels** (`src/Window_Win.c`): the drawing
+   without DIB sections wrote rows of the 854 pixels wide window into a
+   buffer of 640 pixels on the stack; it now draws a row in parts.
+5. **Register dump of MIPS** (`src/win32/Plat_Win32.inc`): two errors
+   that stopped the compilation.
+6. **Icon for Windows NT 3.x** (`misc/CCicon.ico`): 32x32 and 16x16
+   images with the 16 standard colours, which the Program Manager of
+   Windows NT 3.x shows; the images for later systems stay.
+
 ## libs/sdl3 (SDL 3.4.18)
 
 Local changes of this port. SDL does not take contributions that are made
