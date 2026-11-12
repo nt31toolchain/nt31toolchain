@@ -85,3 +85,7 @@
 [submodule "ports/apps/isle/src"]
 	path = ports/apps/isle/src
 	url = ../isle-portable.git
+[submodule "ports/apps/classicube/src"]
+	path = ports/apps/classicube/src
+	url = ../ClassiCube.git
+	shallow = true

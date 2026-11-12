@@ -30,6 +30,7 @@ other programs.
 | `apps/vim` | 9.2.1178 | Vim: `vim.exe`, `gvim.exe`, `xxd.exe` and the runtime files, `:py3` and `:tcl` with the ports Python and Tcl | Windows NT 3.51 MIPS, Wine (script mode) |
 | `apps/isle` | (2026-10-18) | isle-portable: LEGO Island on SDL 3 (software renderer; game data from the original CD-ROM) | Windows NT 3.51 MIPS (the Information Center; play and sound not tested) |
 | `apps/palemoon` | 35.0.2 | the Pale Moon browser as "Old Moon" | Windows NT 3.51 MIPS, Wine (no display) |
+| `apps/classicube` | 1.3.9 | ClassiCube, a game with blocks (software renderer; game data downloaded at the first start) | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
 
 Each application and the larger library ports (OpenSSL, SQLite, SDL 3,
 Tcl, Tk) have a `README.md` with the state, the details and the limits.
