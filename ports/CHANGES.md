@@ -44,6 +44,18 @@ are made with generative AI: these changes are not for ClassiCube.
    images with the 16 standard colours, which the Program Manager of
    Windows NT 3.x shows; the images for later systems stay.
 
+## apps/putty (PuTTY 0.85)
+
+1. **Version** (`version.h`): the version numbers of the release, as in
+   the release archive of PuTTY (the source in git has none).
+2. **No COM** (`windows/window.c`): under `__NT31_SDK__`, PuTTY starts
+   when `CoInitialize` fails with `E_NOTIMPL` (Windows NT 3.1 has no
+   32-bit COM); only the jump list needs COM.
+3. **Tree view for Windows NT 3.1** (new file `windows/nt31tree.c`;
+   `windows/controls.c`, `windows/platform.h`, `windows/CMakeLists.txt`):
+   under `__NT31_SDK__`, a list box replaces the tree view of the
+   settings dialog where `comctl32.dll` does not have one.
+
 ## libs/sdl3 (SDL 3.4.18)
 
 Local changes of this port. SDL does not take contributions that are made

@@ -88,4 +88,7 @@
 [submodule "ports/apps/classicube/src"]
 	path = ports/apps/classicube/src
 	url = ../ClassiCube.git
+[submodule "ports/apps/putty/src"]
+	path = ports/apps/putty/src
+	url = ../putty.git
 	shallow = true
