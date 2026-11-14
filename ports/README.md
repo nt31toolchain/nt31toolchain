@@ -20,6 +20,7 @@ other programs.
 | `libs/libvncserver` | 0.9.15 | static library with zlib, JPEG and PNG | (used by the VNC server) |
 | `libs/sdl3` | 3.4.18 | static library: Windows video, software renderer, waveOut audio | Windows NT 3.51 MIPS (video; audio without sound card) |
 | `libs/iniparser` | 4.2.6 | static library | (used by isle-portable) |
+| `libs/pcre2` | 10.49 | static library (8 bit, no JIT), `pcre2grep.exe`, `pcre2test.exe` | Wine (`pcre2test`, inputs 1, 4, 6, 7) |
 | `apps/curl` | 8.14.1 | `curl.exe` with HTTPS, gzip and zstd | Windows NT 3.51 MIPS, Wine |
 | `apps/python` | 3.13.7 | CPython with `ssl`, `ctypes`, `sqlite3`, `bz2`, `lzma`, `decimal`, `tkinter`, IDLE, pip and venv | Windows NT 3.51 MIPS, Wine |
 | `apps/openssh` | 9.8.3.0 | OpenSSH client and server | Windows NT 3.51 MIPS, Wine |
@@ -32,6 +33,7 @@ other programs.
 | `apps/palemoon` | 35.0.2 | the Pale Moon browser as "Old Moon" | Windows NT 3.51 MIPS, Wine (no display) |
 | `apps/classicube` | 1.3.9 | ClassiCube, a game with blocks (software renderer; game data downloaded at the first start) | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
 | `apps/putty` | 0.85 | PuTTY: `putty.exe`, `plink.exe`, `pscp.exe`, `psftp.exe`, `pageant.exe`, `puttygen.exe` | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
+| `apps/nginx` | 1.31.8 | nginx with HTTP/2, TLS, PCRE2, gzip, stream and mail modules; `nginx-service.exe` | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
 
 Each application and the larger library ports (OpenSSL, SQLite, SDL 3,
 Tcl, Tk) have a `README.md` with the state, the details and the limits.

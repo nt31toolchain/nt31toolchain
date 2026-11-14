@@ -91,4 +91,10 @@
 [submodule "ports/apps/putty/src"]
 	path = ports/apps/putty/src
 	url = ../putty.git
+[submodule "ports/apps/nginx/src"]
+	path = ports/apps/nginx/src
+	url = ../nginx.git
+[submodule "ports/libs/pcre2/src"]
+	path = ports/libs/pcre2/src
+	url = https://github.com/PCRE2Project/pcre2.git
 	shallow = true

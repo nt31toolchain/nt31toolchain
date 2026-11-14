@@ -8,6 +8,7 @@ changed submodule, on the default branch of its fork in
 ## No changes
 
 `apps/curl` (curl 8.14.1) and the libraries `libs/iniparser`, `libs/zlib`, `libs/bzip2`, `libs/xz`,
+`libs/pcre2`,
 `libs/zstd`, `libs/libpng`, `libs/libjpeg`, `libs/tcl` and `libs/sqlite`
 build from the unchanged source.
 
@@ -43,6 +44,13 @@ are made with generative AI: these changes are not for ClassiCube.
 6. **Icon for Windows NT 3.x** (`misc/CCicon.ico`): 32x32 and 16x16
    images with the 16 standard colours, which the Program Manager of
    Windows NT 3.x shows; the images for later systems stay.
+
+## apps/nginx (nginx 1.31.8)
+
+1. **Installed libraries for Windows** (`auto/lib/pcre/conf`,
+   `auto/lib/openssl/conf`, `auto/lib/zlib/conf`): with gcc or clang,
+   configure looks for installed PCRE2, OpenSSL and zlib also for
+   Windows (`--crossbuild=win32`), as for other systems.
 
 ## apps/putty (PuTTY 0.85)
 
