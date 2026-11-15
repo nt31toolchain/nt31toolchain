@@ -7,10 +7,10 @@ changed submodule, on the default branch of its fork in
 
 ## No changes
 
-`apps/curl` (curl 8.14.1) and the libraries `libs/iniparser`, `libs/zlib`, `libs/bzip2`, `libs/xz`,
-`libs/pcre2`,
-`libs/zstd`, `libs/libpng`, `libs/libjpeg`, `libs/tcl` and `libs/sqlite`
-build from the unchanged source.
+`apps/curl` (curl 8.14.1) and the libraries `libs/zlib`, `libs/bzip2`,
+`libs/xz`, `libs/zstd`, `libs/libpng`, `libs/libjpeg`, `libs/tcl`,
+`libs/sqlite`, `libs/libffi`, `libs/libvncserver`, `libs/iniparser`,
+`libs/pcre2` and `libs/freetype` build from the unchanged source.
 
 ## apps/7zip (7-Zip 26.04)
 
@@ -44,6 +44,22 @@ are made with generative AI: these changes are not for ClassiCube.
 6. **Icon for Windows NT 3.x** (`misc/CCicon.ico`): 32x32 and 16x16
    images with the 16 standard colours, which the Program Manager of
    Windows NT 3.x shows; the images for later systems stay.
+
+## apps/mupdf (MuPDF 1.28.6)
+
+1. **C++ of HarfBuzz** (`Makelists`): `-std=gnu++14` in place of
+   `-std=gnu++11`. clang in the mode of Visual C++ compiles the code of
+   HarfBuzz for Visual C++, which needs C++14.
+2. **Icon for Windows NT 3.x** (`platform/x11/mupdf.ico`): 32x32 and
+   16x16 images with the 16 standard colours, which the Program Manager
+   of Windows NT 3.x shows; the images for later systems stay.
+3. **Submodule URLs** (`.gitmodules`): the submodules of `thirdparty/`
+   have the URLs of the repositories of Artifex on GitHub, not URLs
+   relative to the repository of MuPDF, which a fork does not have.
+4. **Colours of any alignment** (`source/fitz/draw-paint.c`,
+   `source/fitz/paint-glyph.h`): the painters copy the bytes of a colour
+   into a word. The colour arrays on the stack are not always aligned,
+   and MIPS stops at an unaligned read of a word.
 
 ## apps/nginx (nginx 1.31.8)
 

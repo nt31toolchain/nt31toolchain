@@ -97,4 +97,10 @@
 [submodule "ports/libs/pcre2/src"]
 	path = ports/libs/pcre2/src
 	url = https://github.com/PCRE2Project/pcre2.git
+[submodule "ports/apps/mupdf/src"]
+	path = ports/apps/mupdf/src
+	url = ../mupdf.git
 	shallow = true
+[submodule "ports/libs/freetype/src"]
+	path = ports/libs/freetype/src
+	url = https://gitlab.freedesktop.org/freetype/freetype.git
