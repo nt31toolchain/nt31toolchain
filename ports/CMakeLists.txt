@@ -29,7 +29,7 @@ list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 
 set(NT31_SDK "" CACHE PATH "The installed NT 3.1 SDK toolchain (with the imported Microsoft SDK)")
 set(NT31_TARGET "i686" CACHE STRING "The target processor: i686 or mipsel")
-set(NT31_ALL_PORTS zlib bzip2 xz zstd libpng libjpeg tcl tk openssl sqlite libffi libvncserver sdl3 iniparser curl python openssh vnc nsis 7zip winfile vim isle palemoon classicube putty pcre2 nginx)
+set(NT31_ALL_PORTS zlib bzip2 xz zstd libpng libjpeg tcl tk openssl sqlite libffi libvncserver sdl3 iniparser curl python openssh vnc nsis 7zip winfile vim isle palemoon classicube putty pcre2 nginx mupdf freetype)
 set(NT31_PORTS "zlib;bzip2;xz;zstd;libpng;libjpeg;tcl;tk;openssl;sqlite;libffi;libvncserver;sdl3;iniparser;curl;python;openssh;vnc;7zip;winfile;vim;isle;classicube;putty" CACHE STRING
   "The ports to build (all: ${NT31_ALL_PORTS}); what a port needs is added")
 
@@ -50,6 +50,7 @@ set(NT31_PORT_DIR_libvncserver libs/libvncserver)
 set(NT31_PORT_DIR_sdl3 libs/sdl3)
 set(NT31_PORT_DIR_iniparser libs/iniparser)
 set(NT31_PORT_DIR_pcre2 libs/pcre2)
+set(NT31_PORT_DIR_freetype libs/freetype)
 set(NT31_PORT_DIR_curl apps/curl)
 set(NT31_PORT_DIR_python apps/python)
 set(NT31_PORT_DIR_openssh apps/openssh)
@@ -63,6 +64,7 @@ set(NT31_PORT_DIR_palemoon apps/palemoon)
 set(NT31_PORT_DIR_classicube apps/classicube)
 set(NT31_PORT_DIR_putty apps/putty)
 set(NT31_PORT_DIR_nginx apps/nginx)
+set(NT31_PORT_DIR_mupdf apps/mupdf)
 
 # A port file can ask for another port with nt31_require_port().
 foreach(port ${NT31_PORTS})

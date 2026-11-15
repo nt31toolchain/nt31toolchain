@@ -21,6 +21,7 @@ other programs.
 | `libs/sdl3` | 3.4.18 | static library: Windows video, software renderer, waveOut audio | Windows NT 3.51 MIPS (video; audio without sound card) |
 | `libs/iniparser` | 4.2.6 | static library | (used by isle-portable) |
 | `libs/pcre2` | 10.49 | static library (8 bit, no JIT), `pcre2grep.exe`, `pcre2test.exe` | Wine (`pcre2test`, inputs 1, 4, 6, 7) |
+| `libs/freetype` | 2.15.0 | static library with zlib, bzip2 and libpng | (used by Simutrans) |
 | `apps/curl` | 8.14.1 | `curl.exe` with HTTPS, gzip and zstd | Windows NT 3.51 MIPS, Wine |
 | `apps/python` | 3.13.7 | CPython with `ssl`, `ctypes`, `sqlite3`, `bz2`, `lzma`, `decimal`, `tkinter`, IDLE, pip and venv | Windows NT 3.51 MIPS, Wine |
 | `apps/openssh` | 9.8.3.0 | OpenSSH client and server | Windows NT 3.51 MIPS, Wine |
@@ -34,6 +35,7 @@ other programs.
 | `apps/classicube` | 1.3.9 | ClassiCube, a game with blocks (software renderer; game data downloaded at the first start) | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
 | `apps/putty` | 0.85 | PuTTY: `putty.exe`, `plink.exe`, `pscp.exe`, `psftp.exe`, `pageant.exe`, `puttygen.exe` | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
 | `apps/nginx` | 1.31.8 | nginx with HTTP/2, TLS, PCRE2, gzip, stream and mail modules; `nginx-service.exe` | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
+| `apps/mupdf` | 1.28.6 | MuPDF: `mupdf.exe` (viewer), `mutool.exe`; PDF, XPS, EPUB, CBZ | Windows NT 3.1 i386 |
 
 Each directory has a `README.md` with the details and the limits.
 
