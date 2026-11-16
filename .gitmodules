@@ -100,6 +100,9 @@
 [submodule "ports/apps/mupdf/src"]
 	path = ports/apps/mupdf/src
 	url = ../mupdf.git
+[submodule "ports/apps/simutrans/src"]
+	path = ports/apps/simutrans/src
+	url = ../simutrans.git
 	shallow = true
 [submodule "ports/libs/freetype/src"]
 	path = ports/libs/freetype/src

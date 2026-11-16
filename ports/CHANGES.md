@@ -61,6 +61,26 @@ are made with generative AI: these changes are not for ClassiCube.
    into a word. The colour arrays on the stack are not always aligned,
    and MIPS stops at an unaligned read of a word.
 
+## apps/simutrans (Simutrans 125.0.1)
+
+1. **Sound without XAudio2** (`CMakeLists.txt`,
+   `cmake/SimutransCompileOptions.cmake`): the option
+   `SIMUTRANS_USE_XAUDIO2` (on by default); off, the GDI backend uses the
+   waveOut sound code of Simutrans (`win32_sound.cc`) and does not link
+   XAudio2, which needs Windows 8.
+2. **Argument of swprintf** (`src/simutrans/sys/simsys.cc`): the text of a
+   `U16View` object as `LPCWSTR`; clang does not pass an object with a
+   destructor through `...`.
+3. **Aligned pixel copy on RISC processors**
+   (`src/simutrans/display/simgraph16.cc`): the 32-bit read of two
+   pixels from an address that is not aligned is only for x86 Visual C++
+   targets; MIPS and PowerPC get an alignment fault.
+4. **Icons for Windows NT 3.x** (`src/Windows/stormoog.ico`,
+   `src/Windows/simutrans.ico`): 32x32 images with 16 colours, which the
+   Program Manager of Windows NT 3.x shows: `simutrans.ico` gets the one
+   of its earlier version, `stormoog.ico` (the first icon of the program)
+   one with the 16 standard colours. The images for later systems stay.
+
 ## apps/nginx (nginx 1.31.8)
 
 1. **Installed libraries for Windows** (`auto/lib/pcre/conf`,
