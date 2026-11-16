@@ -103,7 +103,9 @@
 [submodule "ports/apps/simutrans/src"]
 	path = ports/apps/simutrans/src
 	url = ../simutrans.git
-	shallow = true
+[submodule "ports/apps/openttd/src"]
+	path = ports/apps/openttd/src
+	url = ../OpenTTD.git
 [submodule "ports/libs/freetype/src"]
 	path = ports/libs/freetype/src
 	url = https://gitlab.freedesktop.org/freetype/freetype.git

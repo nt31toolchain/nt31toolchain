@@ -52,6 +52,6 @@ project follows [Semantic Versioning](https://semver.org/).
   3.1), SQLite, SDL 3, 7-Zip with its File Manager, Vim and gVim, the
   Windows File Manager, a VNC server, NSIS, LEGO Island (isle-portable),
   the Pale Moon browser ("Old Moon"), ClassiCube, PuTTY, nginx (with a
-  program that runs it as a service), MuPDF and Simutrans. Library ports:
-  PCRE2 and FreeType. The games download their game data, or take it from
-  a separate download.
+  program that runs it as a service), MuPDF, Simutrans and OpenTTD.
+  Library ports: PCRE2 and FreeType. The games download their game data,
+  or take it from a separate download.

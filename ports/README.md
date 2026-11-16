@@ -37,6 +37,7 @@ other programs.
 | `apps/nginx` | 1.31.8 | nginx with HTTP/2, TLS, PCRE2, gzip, stream and mail modules; `nginx-service.exe` | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
 | `apps/mupdf` | 1.28.6 | MuPDF: `mupdf.exe` (viewer), `mutool.exe`; PDF, XPS, EPUB, CBZ | Windows NT 3.1 i386 |
 | `apps/simutrans` | 125.0.1 | Simutrans with the GDI backend (game and server; pakset not included) | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
+| `apps/openttd` | 15.3 | OpenTTD with the GDI driver and the dedicated server (base graphics not included) | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
 
 Each application and the larger library ports (OpenSSL, SQLite, SDL 3,
 Tcl, Tk) have a `README.md` with the state, the details and the limits.
