@@ -89,6 +89,34 @@ are made with generative AI: these changes are not for ClassiCube.
    Windows (`--crossbuild=win32`), as for other systems. Before, nginx
    for Windows used only the sources of the libraries.
 
+## apps/openttd (OpenTTD 15.3)
+
+Local changes of this port. OpenTTD does not take contributions that are
+made with generative AI: these changes are not for OpenTTD.
+
+1. **HTTP through curl on Windows** (`CMakeLists.txt`,
+   `src/network/core/CMakeLists.txt`): the option
+   `OPTION_WIN32_USE_CURL`; on, the content download uses libcurl in
+   place of WinHttp, which Windows NT 3.x does not have.
+2. **No DirectMusic** (`CMakeLists.txt`, `src/music/CMakeLists.txt`): the
+   option `OPTION_WIN32_NO_DIRECTMUSIC`; on, the build has the MIDI
+   driver of Windows only.
+3. **Sprite font on Windows NT 3.x** (`src/os/windows/font_win32.cpp`):
+   under `__NT31_SDK__`, a TrueType font that the system cannot render by
+   glyph index (Windows NT 3.x) is not used, without a message; OpenTTD
+   takes its sprite font.
+4. **Video without DIB sections** (`src/video/win32_v.cpp`,
+   `src/video/win32_v.h`): under `__NT31_SDK__`, the GDI driver keeps
+   its picture in its own buffer and draws it with `SetDIBitsToDevice`
+   when `CreateDIBSection` does not exist (Windows NT 3.1).
+5. **Crash log on other processors** (`src/os/windows/crashlog_win.cpp`):
+   the x86 inline assembly that records the stack pointer for the crash
+   window is only for Intel 386; on MIPS and PowerPC OpenTTD writes the
+   crash log without the crash window.
+6. **Icon for Windows NT 3.x** (`os/windows/openttd.ico`): 32x32 and
+   16x16 images with the 16 standard colours, which the Program Manager
+   of Windows NT 3.x shows; the images for later systems stay.
+
 ## apps/putty (PuTTY 0.85)
 
 1. **Version** (`version.h`): the version numbers of the release, as in
