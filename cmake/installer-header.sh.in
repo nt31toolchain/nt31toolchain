@@ -16,7 +16,8 @@ Usage: $0 [options]
   --download-sdk[=<images>]
                      take the SDKs from archive.org (only the files that
                      the import reads): without a list the Windows NT 3.1
-                     SDK and the Win32 SDK for Windows NT 3.51
+                     SDK, the SDK for Alpha AXP and the Win32 SDK for
+                     Windows NT 3.51
   --no-import        do not ask for the Microsoft SDK
   --libs=<list>      the optional libraries to install: "all", "none", or
                      names with commas (@CPACK_NT31_LIBS@)

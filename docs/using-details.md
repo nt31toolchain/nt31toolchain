@@ -15,11 +15,38 @@ clang++ hello.cpp -o hello.exe
 clang --target=mipsel-windows-msvc hello.c -o hello.exe   # MIPS
 clang++ --target=mipsel-windows-msvc hello.cpp -o hello.exe
 clang --target=powerpcle-windows-msvc hello.c -o hello.exe  # PowerPC
+clang --target=alpha-windows-msvc hello.c -o hello.exe      # Alpha
 ```
 
 `i686-pc-windows-msvc-clang`, `mipsel-windows-msvc-clang`,
-`powerpcle-windows-msvc-clang` and the `-clang++` names select the
-target by program name (Linux hosts).
+`powerpcle-windows-msvc-clang`, `alpha-windows-msvc-clang` and the
+`-clang++` names select the target by program name (Linux hosts).
+
+Alpha (experimental) differs from the other targets:
+
+- The static C runtime and the Microsoft start-up code come from the
+  Windows NT 3.1 SDK for Alpha AXP, if the SDK import has it; without it
+  there is only the DLL C runtime (`crtdll.dll`), and a program that asks
+  for the static one gets the DLL one.
+- Windows NT 3.1 for Alpha stops a program at a floating-point division
+  by zero, an overflow, a denormal operand or a signaling NaN, also when
+  the exception is masked (on QEMU also at an underflow); Inf and quiet NaN
+  as operands work. The toolchain builds code for Alpha with `-mieee`
+  (`/QAieee` with `clang-cl`), which gets the IEEE results (NaN, infinity,
+  denormal numbers): the run-time library completes these exceptions on
+  Windows NT 3.1, later versions do it themselves (not tested). The
+  completion runs in the unhandled exception filter of the program: a
+  program that sets its own filter, or a `__except` block that takes all
+  exceptions, stops it. `-mno-ieee` gives faster code that stops there.
+- The 21064 has no byte and word stores: a store to a `char` or a `short`
+  reads and writes the 8 bytes around it. If two threads write to
+  neighbouring bytes at the same time, one write can be lost (the compiler
+  of Microsoft has the same limit). Atomic operations (`std::atomic`,
+  `Interlocked*`) are not affected.
+- The assembler takes `$0`-`$31`, `$f0`-`$f31` and the names of the
+  software convention (`$sp`, `$ra`, `$a0`, ...), `%hi(sym)`, `%lo(sym)`
+  and `disp($reg)`; inline assembly takes the constraints `r`, `f`, `I`
+  (0 to 255) and `J` (0).
 The triples of the RISC targets have no vendor name (`pc` is the name
 for a PC-compatible machine, which these machines are not); clang
 completes them, for example to `mipsel-unknown-windows-msvc`.
@@ -345,6 +372,13 @@ How it works:
   `crtdll.lib` of the SDK without `operator new` and `operator delete`,
   which the C++ library of the toolchain defines. The order of the
   libraries at link time then has no effect.
+- `libcmt.lib` has start-up code for `main`, `WinMain` and DLLs, and each
+  part has its own copy of `_amsg_exit` and `_aexit_rtn`. The linker of
+  the SDK chose the entry point first and so took only one; lld-link
+  chooses it last. The import gives the identical copies of the parts
+  for `WinMain` and DLLs other names, so every program takes those of
+  the part for `main`; its reference to `main` goes to a function of the
+  runtime when the program has no `main`.
 - The runtime names that clang and build systems put into object files
   (`libcmt.lib`, `msvcrt.lib`, the debug names) are empty libraries
   (`<prefix>/msdk/lib/<arch>/alias`): only `_DLL` decides, together with the
@@ -353,9 +387,9 @@ How it works:
   the SDK headers declare the data of the runtime (`_iob`, `_pctype`,
   ...) differently for each kind. The prefix header marks each object
   (`#pragma detect_mismatch`), and the linker refuses a mix.
-- With `crtdll.dll`, the start-up code comes from `crtdll.lib` (PowerPC
-  without the Win32 SDK for Windows NT 3.51: from
-  `nt31_crtdll_startup.lib` of the toolchain). The functions
+- With `crtdll.dll`, the start-up code of programs comes from
+  `crtdll.lib` (PowerPC without the Win32 SDK for Windows NT 3.51, and
+  Alpha: from `nt31_crtdll_startup.lib` of the toolchain). The functions
   that the run-time library adds are in each module; only what
   `crtdll.dll` exports is shared.
 - The start-up code of DLLs with `crtdll.dll` comes from
@@ -462,7 +496,8 @@ Limits of the COFF format and of its readers:
 `__try`/`__except`/`__finally`/`__leave`, `GetExceptionCode`,
 `GetExceptionInformation` and `AbnormalTermination` work in C and C++
 code on all targets. clang generates the code for the handlers
-`_except_handler3` (i386) and `__nt31_C_specific_handler` (MIPS, PowerPC); the
+`_except_handler3` (i386) and `__nt31_C_specific_handler` (MIPS, PowerPC,
+Alpha); the
 SDK runtime has neither, so `nt31_crt.lib` has them
 (`nt31_seh_i386.c`, `nt31_seh_mips.c`).
 
@@ -519,8 +554,12 @@ a drive with long names.
   `ports/`.
 - PowerPC: on Windows NT 3.51 (QEMU, machine `40p`): all programs of
   `tests/` at `-O0` and `-O2` with both C runtimes, 7-Zip and OpenSSH.
-- i386: under Wine. Wine runs the same code of the SDK C runtime, but it
-  is not Windows NT 3.1.
+- i386: on Windows NT 3.1 (QEMU, machine `pc`): all programs of
+  `tests/` at `-O0` and `-O2` with both C runtimes, on NTFS and on FAT;
+  also on Windows 11 and under Wine.
+- Alpha: on Windows NT 3.1 (QEMU, machine `jensen`): all programs of
+  `tests/` at `-O0` and `-O2` with both C runtimes. See the known limits
+  in [internals.md](internals.md#known-limits).
 
 [tests/README.md](../tests/README.md) lists the tests.
 

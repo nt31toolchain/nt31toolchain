@@ -46,6 +46,10 @@ elseif(NT31_TARGET STREQUAL "powerpcle")
   # Not "PowerPC": that adds the AltiVec programs, and the processors of
   # Windows NT (601 to 604) have no AltiVec.
   set(ARCH PowerPC-NT)
+elseif(NT31_TARGET STREQUAL "alpha")
+  # The test-suite has no lists for Alpha; the C torture tests are added
+  # below, as for PowerPC.
+  set(ARCH Alpha-NT)
 else()
   set(ARCH x86)
   set(X86CPU_ARCH unknown)
@@ -61,7 +65,7 @@ include(SingleMultiSource)
 add_subdirectory(${NT31_TEST_SUITE}/SingleSource SingleSource)
 # The test-suite has the C torture tests of GCC only for the processors in
 # SingleSource/Regression/C/CMakeLists.txt.
-if(ARCH STREQUAL "PowerPC-NT")
+if(ARCH STREQUAL "PowerPC-NT" OR ARCH STREQUAL "Alpha-NT")
   add_subdirectory(${NT31_TEST_SUITE}/SingleSource/Regression/C/gcc-c-torture
                    SingleSource/Regression/C/gcc-c-torture)
 endif()

@@ -22,6 +22,7 @@ DLLTOOL = "llvm-dlltool"
 IMAGE_FILE_MACHINE_R3000 = 0x0162
 IMAGE_FILE_MACHINE_R4000 = 0x0166
 IMAGE_FILE_MACHINE_POWERPC = 0x01F0
+IMAGE_FILE_MACHINE_ALPHA = 0x0184
 IMAGE_SCN_CNT_CODE = 0x00000020
 IMAGE_SCN_CNT_INITIALIZED_DATA = 0x00000040
 IMAGE_SCN_CNT_UNINITIALIZED_DATA = 0x00000080
@@ -198,6 +199,8 @@ def _fix_object(member):
         struct.pack_into("<H", buf, 0, IMAGE_FILE_MACHINE_R4000)
     is_mips = machine in (IMAGE_FILE_MACHINE_R3000, IMAGE_FILE_MACHINE_R4000)
     is_ppc = machine == IMAGE_FILE_MACHINE_POWERPC
+    # Alpha has the same alignment rules as MIPS.
+    is_risc = is_mips or machine == IMAGE_FILE_MACHINE_ALPHA
 
     for hdr_off, vaddr, relptr, nrel, schars, sname in sections:
         for r in range(nrel):
@@ -234,17 +237,11 @@ def _fix_object(member):
                 schars |= IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_WRITE
             struct.pack_into("<I", buf, hdr_off + 36, schars)  # Characteristics
 
-        # The objects have no IMAGE_SCN_ALIGN_* flags. The era's linker
-        # aligned every contribution anyway; lld-link takes "no flag" as
-        # byte alignment and packs word data at odd addresses. x86 accepts
-        # that. On MIPS an unaligned load is a fault: for example the
-        # exception scope table of mainCRTStartup landed on an odd address
-        # and every non-C++ exception then ended the process silently.
-        # Tables that the linker concatenates (.pdata, .xdata, .CRT$X*,
-        # .idata$*) are marked IMAGE_SCN_TYPE_NO_PAD or have another name;
-        # they get the pointer alignment, so no padding appears between
-        # entries.
-        if is_mips and not schars & (IMAGE_SCN_ALIGN_MASK | IMAGE_SCN_LNK_INFO
+        # The objects have no alignment flags, which lld takes as byte
+        # alignment; on MIPS and Alpha unaligned data faults. Tables that the
+        # linker concatenates get the pointer alignment (no padding between
+        # entries).
+        if is_risc and not schars & (IMAGE_SCN_ALIGN_MASK | IMAGE_SCN_LNK_INFO
                                      | IMAGE_SCN_LNK_REMOVE):
             if (schars & IMAGE_SCN_TYPE_NO_PAD or sname.split(b"$")[0]
                     not in (b".text", b".data", b".rdata", b".bss")):
@@ -311,10 +308,16 @@ def _external_definitions(member):
             if sclass == 2 and secnum > 0}
 
 
+# Alpha relocations whose symbol field is not a symbol index: ABSOLUTE,
+# PAIR and MATCH (a displacement).
+ALPHA_NO_SYMBOL_RELOCATIONS = (0, 12, 13)
+
+
 def _definition_bytes(member, value, secnum):
     """The bytes of a definition (to the next symbol of its section) with
     the places of relocations cleared, and the names of the relocation
-    targets: equal for two copies of the same code at other offsets."""
+    targets (or the field, for a relocation without a symbol): equal for
+    two copies of the same code at other offsets."""
     base, nsec, symptr, nsyms = _header(member)
     sec = _sections(member, base, nsec)[secnum - 1]
     entries = _symbol_entries(member)
@@ -330,7 +333,11 @@ def _definition_bytes(member, value, secnum):
         if value <= offset < end:
             for k in range(offset - value, min(offset - value + 4, len(data))):
                 data[k] = 0
-            targets.append((offset - value, kind, names.get(symbol, "")))
+            if (struct.unpack_from("<H", member, 0)[0] == IMAGE_FILE_MACHINE_ALPHA
+                    and kind in ALPHA_NO_SYMBOL_RELOCATIONS):
+                targets.append((offset - value, kind, "#%d" % symbol))
+            else:
+                targets.append((offset - value, kind, names.get(symbol, "")))
     return bytes(data), sorted(targets)
 
 
@@ -345,6 +352,56 @@ def _rename_symbol(member, entry_off, name):
     else:
         buf[entry_off + len(name) - 1] = ord("$")
     return bytes(buf)
+
+
+def _plain_definitions(member):
+    """The external definitions of a member outside COMDAT sections (the
+    linker takes one copy of a COMDAT)."""
+    base, nsec, _, _ = _header(member)
+    definitions = {}
+    for name, (off, value, secnum) in _external_definitions(member).items():
+        characteristics, = struct.unpack_from("<I", member, base + 40 * (secnum - 1) + 36)
+        if not characteristics & 0x1000:
+            definitions[name] = (off, value, secnum)
+    return definitions
+
+
+def _private_library_duplicates(members):
+    """Gives the copy of a function a private name in a member that defines
+    other functions too, if another member defines that function alone
+    (strcpy in the member of strcat of the C runtime for Alpha): the linker
+    of the SDK took the first definition, lld reports a duplicate. The
+    member reaches its copy through the symbol index, which stays."""
+    definitions = [_plain_definitions(m) for m in members]
+    alone = {name for d in definitions if len(d) == 1 for name in d}
+    members = list(members)
+    for i, d in enumerate(definitions):
+        if len(d) > 1:
+            for name in sorted(d.keys() & alone):
+                members[i] = _rename_symbol(members[i], d[name][0], name)
+    return members
+
+
+STARTUP_ENTRIES = {"_mainCRTStartup", "mainCRTStartup", "_WinMainCRTStartup", "WinMainCRTStartup"}
+# The data of the start-up code that the toolchain has too
+# (nt31_crtdll_startup.c): the C++ initializer table and the TLS directory.
+STARTUP_DATA = {"__xc_a", "__xc_z", "_tls_start", "_tls_end", "__xl_a", "__xl_z", "_tls_index", "_tls_used"}
+
+
+def _is_startup(member):
+    return (_header(member) is not None and member[:4] != b"\x00\x00\xff\xff"
+            and bool(STARTUP_ENTRIES & _external_definitions(member).keys()))
+
+
+def startup_runs_cxx_initializers(path):
+    """Whether the start-up code of programs in a library names the C++
+    initializer table (__xc_a). That of crtdll.lib of the Windows NT 3.1 SDK
+    for Alpha does not: that SDK has no C++ compiler."""
+    for member in _raw_members(path):
+        if _is_startup(member) and any(sclass == 2 and secnum == 0 and name.lstrip("_") == "xc_a"
+                                       for _, name, _, secnum, sclass in _symbol_entries(member)):
+            return True
+    return False
 
 
 def _private_startup_duplicates(members):
@@ -493,7 +550,7 @@ def objects(path, outdir, machine):
     return paths
 
 
-MACHINES = {0x014C: "i386", 0x0162: "mips", 0x0166: "mips", 0x01F0: "ppc"}
+MACHINES = {0x014C: "i386", 0x0162: "mips", 0x0166: "mips", 0x01F0: "ppc", 0x0184: "alpha"}
 
 
 def library_machine(path):
@@ -509,9 +566,15 @@ def library_machine(path):
     return None
 
 
-def split(path, outdir, machine="i386"):
+def split(path, outdir, machine="i386", without_startup=False):
+    """without_startup: leave out the start-up code of programs and its
+    data, which the toolchain then gives."""
     os.makedirs(outdir, exist_ok=True)
     dll_name, func_names, data_names, data_imports, kept = _collect(_raw_members(path), machine)
+    if without_startup:
+        kept = [m for m in kept if not _is_startup(m) and not (
+            _header(m) is not None and m[:4] != b"\x00\x00\xff\xff"
+            and STARTUP_DATA & _external_definitions(m).keys())]
 
     func_name_set = set(func_names)
     if func_name_set:
@@ -519,7 +582,7 @@ def split(path, outdir, machine="i386"):
                 if not _is_superseded_call_thunk(m, func_name_set, machine)]
 
     count = 0
-    for member in _private_startup_duplicates([_fix_object(m) for m in kept]):
+    for member in _private_library_duplicates(_private_startup_duplicates([_fix_object(m) for m in kept])):
         count += 1
         with open(os.path.join(outdir, f"member_{count:05d}.obj"), "wb") as out:
             out.write(member)

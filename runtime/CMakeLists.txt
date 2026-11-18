@@ -10,8 +10,8 @@
 # (cmake/Runtime.cmake); it is not for direct use.
 #
 # Variables:
-#   NT31_TRIPLE          i686-pc-windows-msvc, mipsel-windows-msvc or
-#                        powerpcle-windows-msvc
+#   NT31_TRIPLE          i686-pc-windows-msvc, mipsel-windows-msvc,
+#                        powerpcle-windows-msvc or alpha-windows-msvc
 #   NT31_CRT             static (libcmt.lib) or dll (crtdll.dll)
 #   NT31_MSDK            the imported Microsoft SDK (<prefix>/msdk)
 #   NT31_LIBCXX_INCLUDE  the libc++ headers (include/c++/v1)
@@ -37,6 +37,12 @@ if(NT31_TRIPLE MATCHES "^i686")
 elseif(NT31_TRIPLE MATCHES "^powerpc")
   set(processor ppc)
   set(openlibm_arch powerpc)
+elseif(NT31_TRIPLE MATCHES "^alpha")
+  set(processor alpha)
+  # OpenLibm has no Alpha directory: the floating-point environment comes
+  # from the runtime (nt31_openlibm_config.h), and the other files need no
+  # processor header.
+  set(openlibm_arch mips)
 else()
   set(processor mips)
   set(openlibm_arch mips)
@@ -85,11 +91,12 @@ else()
 endif()
 set_source_files_properties(${S}/nt31_crt_i386.c ${S}/nt31_seh_i386.c ${S}/nt31_seh_mips.c
   PROPERTIES COMPILE_OPTIONS "${crt_options};${sdk_includes}")
-# nt31_crtdll_startup.lib (PowerPC): the start-up code for crtdll.dll and
-# the stack probe, for an SDK import without them (the Windows NT 3.1 SDK
-# has no PowerPC part); nt31_sdk.h names the library then. One object file
-# for each entry point.
-if(processor STREQUAL "ppc" AND NT31_CRT STREQUAL "dll")
+# nt31_crtdll_startup.lib (PowerPC, Alpha): the start-up code of programs
+# for crtdll.dll and (PowerPC) the stack probe, for an SDK import without
+# them (the Windows NT 3.1 SDK has no PowerPC or Alpha part); nt31_sdk.h
+# names the library then. One object file for each entry point. Alpha needs
+# no stack probe routine: the compiler writes the probes into the code.
+if((processor STREQUAL "ppc" OR processor STREQUAL "alpha") AND NT31_CRT STREQUAL "dll")
   set(startup_objects)
   foreach(part 1 2 3)
     add_library(startup_${part} OBJECT ${S}/nt31_crtdll_startup.c)
@@ -136,6 +143,9 @@ if(processor STREQUAL "i386")
   target_sources(cxx_level PRIVATE ${S}/nt31_cxxeh_asm.s)
 elseif(processor STREQUAL "ppc")
   target_sources(cxx_level PRIVATE ${S}/nt31_cxxeh_mips.c ${S}/nt31_cxxeh_ppc_asm.s)
+elseif(processor STREQUAL "alpha")
+  target_sources(cxx_level PRIVATE ${S}/nt31_cxxeh_mips.c ${S}/nt31_cxxeh_alpha_asm.s)
+  target_sources(c_level PRIVATE ${S}/nt31_ieee_alpha.c)
 else()
   target_sources(cxx_level PRIVATE ${S}/nt31_cxxeh_mips.c ${S}/nt31_cxxeh_mips_asm.s)
 endif()

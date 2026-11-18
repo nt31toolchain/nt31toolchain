@@ -45,6 +45,14 @@ C runtime fails under Wine and passes on Windows NT 3.51; other defects are
 visible only on the real system (see `docs/internals.md`, "Known
 limits"). Run the tests on Windows NT 3.51 before a release.
 
+Before a release, also run the tests of a build with only the Windows NT
+3.1 SDK (`NT31_SDK_DIRS=<MSTOOLS>`). The optional SDKs replace parts of
+the toolchain: with the Win32 SDK for Windows NT 3.51, PowerPC programs
+get the start-up code and the stack probe of that SDK, so only a build
+without it tests those of the toolchain (`nt31_crtdll_startup.c`,
+`nt31_chkstk_ppc.s`); Alpha programs then also have the import libraries
+that are made from the function lists of MIPS.
+
 The tests are a normal CMake project for the installed SDK, and can be
 built alone:
 
@@ -98,6 +106,8 @@ exit code of the system). They stay plain programs with the exit code 42.
 | `operator_new.cpp` | `operator new`: `std::bad_alloc`, the forms with `std::nothrow`, the new-handler, alignment |
 | `operator_new_replace.cpp` | a program with its own `operator new` and `operator delete` |
 | `int64.c` | 64-bit integer arithmetic and conversions |
+| `ieee_results.c` | IEEE results of masked floating-point exceptions (on Windows NT 3.1 for Alpha: the completion of the run-time library) |
+| `stack_overflow.c` | a stack overflow that the program catches, two times: `_resetstkoflw` makes the guard page again (not on Windows NT 3.1, which gives the program no stack overflow exception) |
 | `seh.c` | `__try`/`__except`/`__finally`: filters, nesting, unwinding across frames, access violation, continue execution |
 | `reloc.c`, `reloc_dll.c` | Base relocations and export tables: two DLLs with the same preferred base address |
 | `import.c`, `import_dll.c` | Import library of a DLL: `dllimport` data and functions |

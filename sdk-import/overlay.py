@@ -340,12 +340,34 @@ def fix_ppc_setjmp(text):
     return _insert_before(text, r"^#if defined\(_ALPHA_\)\s*$", PPC_JUMP_BUFFER, "setjmp.h")
 
 
+# The Alpha setjmp of the C runtime stores 152 bytes (the nonvolatile
+# registers), but setjmp.h of the SDK declares 16; later SDKs have 24.
+ALPHA_JBLEN = re.compile(r"(#if defined\(_ALPHA_\)[^#]*)#define _JBLEN\s+2\b")
+
+
+def fix_alpha_setjmp(text):
+    return ALPHA_JBLEN.sub(r"\1#define _JBLEN  24", text, 1)
+
+
 def fix_ppc_mips_parts(text):
     """Declarations of the MIPS part that PowerPC has as well."""
     return (text.replace("defined(_M_MRX000) || defined(_MIPS_) || defined(_ALPHA_)",
                          "defined(_M_MRX000) || defined(_MIPS_) || defined(_ALPHA_) || defined(_PPC_)")
             .replace("#elif   defined(_M_MRX000) || defined(_MIPS_)\n",
                      "#elif   defined(_M_MRX000) || defined(_MIPS_) || defined(_PPC_)\n"))
+
+
+ALPHA_VA_LIST = re.compile(
+    r"typedef struct \{\s*char \*a0;[^}]*\bint offset;[^}]*\} va_list;")
+
+
+def fix_alpha_va_list(text):
+    """Declares the va_list of Alpha as the built-in type of clang.
+
+    The SDK headers declare the same structure ({char *a0; int offset;})
+    as an unnamed type of their own, which conflicts with the va_list of
+    clang's stdarg.h."""
+    return ALPHA_VA_LIST.sub("typedef __builtin_va_list va_list;", text)
 
 
 def generate(src, out):
@@ -384,11 +406,11 @@ def generate(src, out):
             with open(path, encoding="latin-1", newline="") as f:
                 text = f.read()
             plain = text.replace("\r\n", "\n")
-            with_wcsftime = fix_const_parameters(
-                name, fix_errno(fix_assert(fix_temporary_names(fix_wcsftime(plain)))))
+            with_wcsftime = fix_alpha_va_list(fix_const_parameters(
+                name, fix_errno(fix_assert(fix_temporary_names(fix_wcsftime(plain))))))
             if directory == "":
                 if name == "setjmp.h":
-                    with_wcsftime = fix_ppc_setjmp(with_wcsftime)
+                    with_wcsftime = fix_alpha_setjmp(fix_ppc_setjmp(with_wcsftime))
                 elif name in ("excpt.h", "float.h"):
                     with_wcsftime = fix_ppc_mips_parts(with_wcsftime)
             if directory == "" and name == "wingdi.h":

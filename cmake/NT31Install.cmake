@@ -15,6 +15,9 @@ install(DIRECTORY ${CMAKE_SOURCE_DIR}/docs/ DESTINATION share/doc/nt31)
 install(FILES ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/CHANGELOG.md DESTINATION share/doc/nt31)
 install(FILES ${CMAKE_SOURCE_DIR}/winapi/README.md DESTINATION share/doc/nt31 RENAME winapi.md)
 install(FILES ${NT31_LLVM_SOURCE}/LICENSE.TXT DESTINATION share/doc/nt31/licenses RENAME LLVM-LICENSE.txt)
+# The Alpha backend comes from LLVM 2.9 (NCSA licence).
+install(FILES ${NT31_LLVM_SOURCE}/llvm/lib/Target/Alpha/LICENSE.TXT DESTINATION share/doc/nt31/licenses
+  RENAME LLVM-Alpha-LICENSE.txt)
 install(FILES ${CMAKE_SOURCE_DIR}/third_party/openlibm/LICENSE.md
   DESTINATION share/doc/nt31/licenses RENAME OpenLibm-LICENSE.md)
 install(FILES ${CMAKE_SOURCE_DIR}/third_party/ryu/LICENSE-Apache2

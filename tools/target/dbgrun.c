@@ -85,14 +85,14 @@ static void print_stack(HANDLE process, HANDLE thread, int with_pc)
 #if defined(_M_IX86)
     sp = context.Esp;
     pc = context.Eip;
-#elif defined(_M_MRX000) || defined(__mips__)
-    sp = context.IntSp;
-    pc = context.Fir;
+#elif defined(_M_MRX000) || defined(__mips__) || defined(_M_ALPHA)
+    sp = (DWORD)context.IntSp;
+    pc = (DWORD)context.Fir;
 #endif
     if (with_pc && !print_address("  at  ", pc))
         printf("  at   %08lx  (no module)\n", pc);
-#if defined(_M_MRX000) || defined(__mips__)
-    print_address("  ra  ", context.IntRa);
+#if defined(_M_MRX000) || defined(__mips__) || defined(_M_ALPHA)
+    print_address("  ra  ", (DWORD)context.IntRa);
 #endif
     if (sp == 0 || !ReadProcessMemory(process, (LPCVOID)sp, stack, sizeof(stack), &got))
         return;
@@ -128,7 +128,7 @@ static void snapshot(HANDLE process, HANDLE *threads, const DWORD *thread_ids, i
    moves it. On x86 it is behind the instruction already. */
 static void skip_breakpoint(HANDLE thread)
 {
-#if defined(_M_MRX000) || defined(__mips__)
+#if defined(_M_MRX000) || defined(__mips__) || defined(_M_ALPHA)
     CONTEXT context;
     memset(&context, 0, sizeof(context));
     context.ContextFlags = CONTEXT_CONTROL;

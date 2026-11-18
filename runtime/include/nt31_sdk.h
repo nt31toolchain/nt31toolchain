@@ -66,6 +66,11 @@ extern unsigned short *__mb_cur_max_dll;
 #else
 #pragma comment(linker, "/include:__nt31_resource_languages")
 #endif
+/* Alpha: IEEE results of masked exceptions on Windows NT 3.1 for code built
+   with -mieee (nt31_ieee_alpha.c). */
+#if defined(_M_ALPHA)
+#pragma comment(linker, "/include:__nt31_ieee_completion")
+#endif
 #endif
 /* The SDK headers select the declarations of the multithread runtime with
    _MT. */

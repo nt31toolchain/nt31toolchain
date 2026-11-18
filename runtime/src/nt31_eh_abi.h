@@ -91,7 +91,10 @@ typedef struct NT31HandlerType {
 } NT31HandlerType;
 
 typedef struct NT31TryBlockMapEntry {
-    int32_t TryLow, TryHigh, CatchHigh; /* inclusive state range this try covers */
+    int32_t TryLow, TryHigh; /* inclusive state range this try covers */
+#if !defined(_M_ALPHA)
+    int32_t CatchHigh;
+#endif
     int32_t NumCatches;
     NT31HandlerType *pHandlerArray;
 } NT31TryBlockMapEntry;

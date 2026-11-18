@@ -1,66 +1,58 @@
 # NT 3.1 SDK toolchain
 
-A current compiler for a system of 1993: clang and lld (LLVM 19) build
-programs for Windows NT 3.1 and 3.51 with the Microsoft Windows NT 3.1 SDK,
-for three processors:
-
-| Target | Triple | Tested on |
-| --- | --- | --- |
-| Intel 386 and later | `i686-pc-windows-msvc` | Wine |
-| MIPS R4000, little endian | `mipsel-windows-msvc` | Windows NT 3.51 (QEMU, Magnum) |
-| PowerPC 601 and later, little endian | `powerpcle-windows-msvc` | Windows NT 3.51 (QEMU, 40p) |
-
-PowerPC is a target of Windows NT 3.51 and later. The SDK of 1993 has no
-PowerPC part: the toolchain makes the PowerPC import libraries from the
-MIPS ones, so all targets have the same API. Programs use `crtdll.dll`.
-The Microsoft start-up code and the static C runtime for PowerPC come from
-the **Win32 SDK for Windows NT 3.51** or **Visual C++ 4.0 RISC Edition for
-PowerPC**, if you have one of them: give it to the SDK import as a further
-directory.
-
-The plain commands work: `clang hello.c -o hello.exe`, CMake, Meson, make
-and autoconf need no changes. C (C17) and C++ up to C++23 (and the C++26
-parts of clang 19 and libc++ 19) are supported, with libc++, C++
-exceptions, RTTI, threads, structured exception handling, resources and
-debug information for the debuggers of the system.
+A current C and C++ compiler for Windows NT 3.1. The toolchain combines
+clang and lld (LLVM 19) with the Microsoft Windows NT 3.1 SDK of 1993, a
+run-time library that adds what the C runtime of that time does not have,
+and a layer with functions of later Windows versions. Programs run on
+Windows NT 3.1 and all later versions.
 
 ```
 $ mipsel-windows-msvc-clang++ -std=c++23 hello.cpp -o hello.exe
 ```
 
-Ports of current software show what the toolchain can do: OpenSSL, curl,
-CPython, OpenSSH (client and server), SQLite, SDL 3, 7-Zip with its File
-Manager, Vim and gVim, the Windows File Manager, a VNC server, NSIS,
-isle-portable (LEGO Island), and the Pale Moon browser ("Old Moon"); see
-[ports/](ports/README.md).
+## Features
 
-## The Microsoft SDK is not included
+- Four processors:
 
-The toolchain uses the headers and libraries of the **Microsoft Windows NT
-3.1 SDK** ("Win32 SDK, Final Release", 1993). The SDK is the property of
-Microsoft: it is not in this repository and not in the packages of the
-toolchain. You need the directory `MSTOOLS` of the SDK CD-ROM. The build
-and the installed toolchain read it and never change it. The same applies
-to the optional SDKs and compilers (the Win32 SDK for Windows NT 3.51,
-Visual C++). The SDK import (`nt31-sdk-import`) finds out what each
-directory is and shows at the end what you can do with the imported SDKs.
-It also reads CD-ROM images (`.iso`), and `--download` takes the files that
-it needs from the copies on archive.org; a licence for the use of the SDKs
-is your matter.
+  | Processor | Triple | Tested on |
+  | --- | --- | --- |
+  | Intel 486 and later | `i686-pc-windows-msvc` | Windows NT 3.1 (QEMU), Windows 11, Wine |
+  | MIPS R4000, little endian | `mipsel-windows-msvc` | Windows NT 3.51 (QEMU, Magnum) |
+  | PowerPC 601 and later, little endian | `powerpcle-windows-msvc` | Windows NT 3.51 (QEMU, 40p) |
+  | Alpha 21064 and later (experimental) | `alpha-windows-msvc` | Windows NT 3.1 (QEMU, Jensen) |
 
-## Use a package
+- C17 and C++ up to C++23 with libc++: exceptions, RTTI, threads,
+  `thread_local`, structured exception handling, resources, and debug
+  information for the debuggers of the system.
+- Objects and libraries of Visual C++ 4.x link with the code of the
+  toolchain, and C++ exceptions pass between both.
+- CMake, Meson, make and autoconf work with the plain compiler commands.
+- Ports of current software, with installers for the target systems:
+  CPython, OpenSSH, curl, OpenSSL, nginx, Vim, 7-Zip, PuTTY, MuPDF, NSIS,
+  the Pale Moon browser ("Old Moon"), games and more; see
+  [ports/](ports/README.md).
+
+## Getting started
+
+The toolchain needs the **Microsoft Windows NT 3.1 SDK** (the directory
+`MSTOOLS` of the "Win32 SDK, Final Release" CD-ROM). The SDK is the
+property of Microsoft and is not part of this repository or of the
+packages. `nt31-sdk-import` reads it from a directory or a CD-ROM image,
+or takes it from archive.org with `--download`; a licence for its use is
+your matter.
+
+With a package (Linux, x86-64):
 
 ```
-sh nt31-sdk-<version>-linux-x86_64.sh        # asks for a directory; takes the SDKs from archive.org or a directory
-<prefix>/bin/nt31-sdk-import <MSTOOLS> [<more SDKs>]   # if not done by the installer
+sh nt31-sdk-<version>-linux-x86_64.sh      # asks for a directory and the SDKs
 <prefix>/bin/clang hello.c -o hello.exe
 ```
 
-[docs/using.md](docs/using.md) describes the use of the installed
-toolchain. A package for Windows hosts (x86-64) is an installer
-(`nt31-sdk-<version>-windows-x86_64-setup.exe`).
+A Windows host (x86-64) has an installer,
+`nt31-sdk-<version>-windows-x86_64-setup.exe`.
+[docs/using.md](docs/using.md) tells how to use the toolchain.
 
-## Build from source
+From source:
 
 ```
 git clone --recurse-submodules https://github.com/nt31toolchain/nt31toolchain.git
@@ -69,39 +61,56 @@ cmake --build build                    # the toolchain in build/sdk
 cmake --build build --target package   # the installer
 ```
 
-The configuration shows the report of the SDK import, and stops with a
-message if the Windows NT 3.1 SDK is not in `NT31_SDK_DIRS`. [docs/building.md](docs/building.md) has the options,
-the requirements and the build in a container.
+[docs/building.md](docs/building.md) has the requirements, the options and
+the build in a container.
 
-## Layout
+## Status and limits
+
+- PowerPC programs need Windows NT 3.51 or later; the other processors run
+  on Windows NT 3.1.
+- Alpha is experimental. Windows NT 3.1 for Alpha stops a program at an
+  IEEE floating-point exception also when the exception is masked; the
+  run-time library completes the exceptions, which makes floating-point
+  code slower.
+- Further SDKs give more libraries: the Win32 SDK for Windows NT 3.51 (the
+  static C runtime for PowerPC) and the Windows NT 3.1 SDK for Alpha AXP
+  (the static C runtime for Alpha). Without them, these processors use the
+  C runtime DLL of the system.
+- [docs/internals.md](docs/internals.md#known-limits) lists the known
+  limits.
+
+## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `llvm-project/` | LLVM, clang and lld (submodule) with the changes for this toolchain. |
-| `runtime/` | The run-time libraries: what the C runtime of 1993 does not have, and the C++ support (exceptions, RTTI) for libc++. |
-| `winapi/` | Headers and functions of Windows 95 and later systems for programs on Windows NT 3.x, with an overview of what is covered. |
-| `sdk-import/` | `nt31-sdk-import`: makes the forms of the Microsoft SDK that the toolchain reads. |
-| `sdk/` | Files of an installation: clang configuration, CMake toolchain files, Meson cross files. |
-| `third_party/` | Sources of other projects: OpenLibm and Ryu (parts of the run-time libraries), µnit (the test framework) and the LLVM test-suite (the conformance tests). |
-| `examples/` | Small programs: hello world, a window, C++23, the sample application of the SDK. |
-| `ports/` | Ported software, as submodules with build definitions: `libs/` and `apps/`. |
-| `tests/` | Test programs for the toolchain as a whole, run on the target systems with CTest. The tests of the two libraries are in `runtime/tests` and `winapi/tests`. |
-| `tools/` | Helpers for development and for the test systems. |
-| `cmake/`, `CMakeLists.txt` | The build. |
-| `docker/` | The container for release builds. |
-| `docs/` | Documentation. |
+| `llvm-project/` | LLVM, clang and lld with the changes for Windows NT 3.x (submodule) |
+| `runtime/` | The run-time library: the C99 and C++ support that the C runtime of 1993 does not have |
+| `winapi/` | Functions and headers of later Windows versions for Windows NT 3.x |
+| `sdk-import/` | `nt31-sdk-import`, which converts the Microsoft SDKs |
+| `sdk/` | Files of an installation: clang configuration, CMake toolchain files, Meson cross files |
+| `ports/` | Ported libraries and applications |
+| `tests/` | Tests of the toolchain on the target systems, and the conformance tests |
+| `examples/` | Small example programs |
+| `third_party/` | OpenLibm, Ryu, µnit and the LLVM test-suite |
+| `tools/`, `cmake/`, `docker/` | Development helpers and the build |
 
 ## Documentation
 
-- [docs/using.md](docs/using.md): build programs with the toolchain.
+- [docs/using.md](docs/using.md) and [docs/using-details.md](docs/using-details.md):
+  build programs with the toolchain.
 - [docs/building.md](docs/building.md): build the toolchain and its packages.
 - [docs/internals.md](docs/internals.md): how it works, and the known limits.
-- [runtime/README.md](runtime/README.md): the run-time library, and how to extend it.
-- [winapi/README.md](winapi/README.md): the functions of later Windows versions, and how to extend them.
-- [docs/api-coverage.md](docs/api-coverage.md): the Windows API functions that are available, compared with later Windows versions.
-- [tests/README.md](tests/README.md): the tests.
-- [ports/README.md](ports/README.md): the ports.
+- [docs/api-coverage.md](docs/api-coverage.md): which Windows API functions
+  a program can use.
+- [runtime/](runtime/README.md), [winapi/](winapi/README.md),
+  [tests/](tests/README.md), [ports/](ports/README.md): the parts of the
+  repository.
 - [CHANGELOG.md](CHANGELOG.md): the changes of each release.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first change;
+[AGENTS.md](AGENTS.md) adds the rules for AI agents.
 
 ## Licence
 

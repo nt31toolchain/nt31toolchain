@@ -1,6 +1,7 @@
-/* __nt31_C_specific_handler: structured exception handling for MIPS and
-   PowerPC. The handler data is the table of MipsAsmPrinter.cpp and
-   PPCAsmPrinter.cpp; its layout is private to this toolchain. */
+/* __nt31_C_specific_handler: structured exception handling for MIPS,
+   PowerPC and Alpha. The handler data is the table of MipsAsmPrinter.cpp,
+   PPCAsmPrinter.cpp and AlphaAsmPrinter.cpp; its layout is private to this
+   toolchain. */
 
 #if !defined(_M_IX86)
 

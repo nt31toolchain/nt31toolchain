@@ -46,9 +46,13 @@ toolchain is linked).
 `sdk_download.py` reads CD-ROM images (ISO 9660), local or on archive.org
 (HTTP range requests): it takes the files of the list of known files of
 the product, compares each one with its check sum, and writes them to a
-directory that the import then reads as a source.
+directory that the import then reads as a source. archive.org has the
+CD-ROM of Windows NT 3.1 for Alpha AXP only in a ZIP archive with a
+compressed image: that archive is transferred whole (109 MB), checked and
+extracted.
 
-`mstools.sha256`, `nt351sdk.sha256` and `vc40risc-ppc.sha256` have the
+`mstools.sha256`, `mstools-alpha.sha256`, `nt351sdk.sha256` and
+`vc40risc-ppc.sha256` have the
 check sums of the files that the import reads from the tested versions. A
 missing file or a file with another check sum gives a warning that the
 version is not tested, and the import continues (`--no-verify` skips the
@@ -82,6 +86,34 @@ that PowerPC has the same API as the other targets:
   CodeView version is older than the one that `lld` reads), and linker
   options that `lld` does not accept in a directive section
   (`-ignore:`) are removed.
+
+### Alpha
+
+The Windows NT 3.1 SDK has no Alpha libraries (only the headers have the
+Alpha parts). The SDK for Alpha AXP of 1993 is on the CD-ROM of Windows NT
+3.1 for Alpha AXP (`MSTOOLS`, the same layout with `lib/alpha`). With it,
+the import takes the libraries for Alpha from it, as for i386 and MIPS:
+the import libraries, `crtdll.lib` with its start-up code, `libcmt.lib`
+and `libc.lib`, and the object files. Its objects (from the GEM back end
+of DEC) use `INLINE_REFLONG` with `MATCH`, `LITUSE` and `HINT`; in `MATCH`
+and `PAIR` the symbol field is a displacement. Without it, the import
+makes them as for PowerPC:
+
+- `lib/alpha`: an import library for each one of `lib/mips` (`llvm-dlltool
+  -m alpha`). Windows NT 3.1 for Alpha exports all these names except
+  `_dtoul` of `crtdll.dll`. Alpha has some names more (`crtdll`: `_Ots*`,
+  `__2div*`, `strtoq`, `strtouq`; `kernel32`: `RtlUnwindReturn`,
+  `RtlUnwindRfp`): the import adds them.
+- No start-up objects and no static C runtime: the toolchain's start-up
+  code for `crtdll.dll` (`nt31_crtdll_startup.lib`) and its `binmode.obj`,
+  `commode.obj` and `setargv.obj` take their place.
+- The overlay declares the `va_list` of the SDK headers for Alpha
+  (`{char *a0; int offset;}`) as the built-in type of clang, which has the
+  same layout.
+- `setjmp.h` of the SDK declares a `jmp_buf` of 16 bytes for Alpha, but
+  `setjmp` of the C runtime stores 152 bytes. The overlay declares 24
+  doubles (192 bytes), as the later SDKs do (`tests/setjmp.c` checks the
+  bytes after the buffer).
 
 ### Why the libraries are converted
 
@@ -138,8 +170,9 @@ overlay directory is ahead of the SDK headers in the search order.
 
 ## Compiler and linker
 
-LLVM has no support for Windows on MIPS and PowerPC. The submodule
-`llvm-project` has changes that add it, and changes for all targets.
+LLVM has no support for Windows on MIPS, PowerPC and Alpha. The
+submodule `llvm-project` has changes that add it, and changes for all
+targets.
 
 For `mipsel-windows-msvc`:
 
@@ -262,6 +295,81 @@ little-endian):
   of the parent does not count for a funclet, which has a stack frame
   of its own.
 
+For `alpha-windows-msvc` (Windows NT 3.1 and later for Alpha):
+
+- The backend (`llvm/lib/Target/Alpha`) is the one of LLVM 2.9, which the
+  fork [dfyz/llvm-project](https://github.com/dfyz/llvm-project) kept for
+  LLVM 13; its files keep the licence of LLVM 2.9 (University of
+  Illinois/NCSA, in `llvm/LICENSE.TXT`). It is brought to LLVM 19 and
+  changed for Windows NT: COFF objects, 32-bit pointers that
+  are sign-extended in the 64-bit registers (`isPointerSignExtended`),
+  `long` of 32 bits, `long double` = `double`. `_M_ALPHA`, `_ALPHA_`,
+  `__ALPHA`, `__Alpha_AXP` and `__alpha__` are predefined (not `__alpha`:
+  libc++ uses that name). The default processor is the 21064 (`ev4`), which
+  has no byte and word loads and stores: `ldq_u` with `ext`, `ins` and
+  `msk`. Such a store is not atomic: it writes the whole quadword back.
+- Calls: arguments in 64-bit slots, the first six in `a0`-`a5` or
+  `f16`-`f21`; 32-bit integers sign-extended, also unsigned ones;
+  structures of up to 8 bytes return in `v0`. `va_list` is
+  `{char *a0; int offset;}`; the callee stores the floating-point argument
+  registers 48 bytes below the integer ones.
+- The prologue has the form that the unwinder reads (`lda sp`, the saves
+  at the bottom of the frame, `bis sp,sp,fp`), with stack probes for
+  frames over 4 KB (8 KB pages; over 32 KB through `t10`); `alloca` probes
+  in a loop. Each function with a frame has an entry in `.pdata` (5 words;
+  the section must not be padded, `IMAGE_SCN_TYPE_NO_PAD`); a COMDAT
+  function has it in an associative section.
+- `at` (`$28`) and `gp` (`$29`) are reserved: `at` is the scratch register
+  of the prologue, of frame offsets over 32 KB and of the branch
+  trampolines of a linker.
+- Addresses are absolute (`ldah`/`lda` with REFHI, PAIR and REFLO); a call
+  is `bsr` (BRADDR, ±4 MB); `dllimport` loads from the `__imp_` slot.
+  Thread-local variables: `call_pal rdteb`, the TLS array of the TEB,
+  `_tls_index`, and the offset in `.tls` (SECRELHI with PAIR, SECRELLO).
+- Structured exception handling as on MIPS (`__nt31_C_specific_handler`
+  of the runtime; `__finally` blocks are funclets).
+- The attributes of the Microsoft C++ ABI, as on MIPS and PowerPC
+  (`__declspec(empty_bases)`, `novtable`, ...).
+- `llvm-objdump -d`: a disassembler from the encodings of the instruction
+  definitions; of two instructions with one encoding (`cpys` for single
+  and double precision, ...) it shows one.
+- `lld-link`: range extension thunks for `bsr` and `br` to a target more
+  than 4 MB away (`ldah`/`lda` of the target into `at`, `jmp`).
+- C++ exceptions in the layout of Visual C++ 4.0 for Alpha (`_CxxFrameHandler`
+  in `.pdata`): the tables have no map from addresses to states. A function
+  keeps its state in a record `{state, frame pointer}` in its frame and
+  stores it before each call (`AlphaWinEHState.cpp`); the frame handler
+  reads it there. Funclets get the frame pointer of the function in `$1`;
+  a catch funclet returns the continuation in `v0`. The FuncInfo has one
+  word more than that of Visual C++ (the frame size), and catch funclets
+  name `__nt31_CxxFuncletHandler` of the runtime for the try blocks in
+  them (`nt31_cxxeh_mips.c`).
+- Atomic operations: `ldx_l`/`stx_c` loops, made after register allocation
+  so that no spill comes between the two instructions; operations on
+  bytes and words through the longword around them.
+- Floating point: the backend by default without trap qualifiers, as the
+  compiler of the Windows NT 3.1 SDK: Windows NT 3.1 for Alpha stops a
+  program at a masked IEEE exception of the hardware (division by zero,
+  overflow, a denormal operand) in all forms. The target feature `ieee`
+  (`-mieee`, `/QAieee`) gives `/su` qualifiers, destinations that differ
+  from the sources, and a `trapb` after each such operation. The
+  operations that round use the dynamic rounding mode of the FPCR (`/d`),
+  which `fesetround` sets; the assembler also takes the forms with the
+  rounding mode "normal" of other compilers. Windows NT 3.1 reports
+  the address of the instruction before the operation:
+  `nt31_ieee_alpha.c` finds the operation, computes its result with the
+  soft-float functions of compiler-rt (integer instructions only), sets
+  the status flag of the exception in the software FPCR of the system
+  (offset 200 of the TEB, which `_statusfp` reads) and continues after the
+  `trapb`. Later versions of Windows NT complete the
+  exceptions themselves (not tested; Visual C++ 4.0 marks such functions in
+  the low bits of the handler field of `.pdata`, which the backend does not
+  do yet). The clang configuration of the toolchain sets `-mieee`, and the
+  run-time library for Alpha is built with it.
+- An assembler (`AsmParser`): registers `$0`-`$31`, `$f0`-`$f31` and the
+  names of the software convention with `$`, `%hi`, `%lo`, `%secrel_hi`,
+  `%secrel_lo`; the assembly output of the compiler is its input.
+
 ### Configuration files
 
 clang reads `<triple>.cfg` from the directory of its program. The files
@@ -300,7 +408,7 @@ built on a function of the SDK where there is one.
 | C99 math functions | OpenLibm (`third_party/openlibm`) | Only the functions that the runtime does not have, and `atan2` (an assembler name in `nt31_runtime.h`: the runtime has the symbol `atan2` in the same member as other functions); `sin`, `exp`, `pow`, ... stay with the runtime. On MIPS, `pow` of `crtdll.dll` gives 0 for a subnormal result: there `pow` of the DLL runtime is `__nt31_pow`, which uses the function of OpenLibm for these results. The OpenLibm sources use the `fabs` of the compiler: `fabs` of the MIPS runtime keeps the sign of -0 |
 | `snprintf` | `nt31_printf.c` | Correct result value and the C99 length modifiers; 64-bit integers are converted here |
 | 64-bit integer arithmetic, i386 | `nt31_crt_i386.c`, `.s` | `_alldiv`, `_aulldiv`, `_allrem`, `_aullrem`, `_allmul`: clang calls these names |
-| 64-bit integer arithmetic, MIPS and PowerPC | compiler-rt builtins | clang calls the generic names (`__udivdi3`, ...) |
+| 64-bit integer arithmetic, MIPS and PowerPC; complex numbers, Alpha | compiler-rt builtins | clang calls the generic names (`__udivdi3`, `__muldc3`, ...) |
 | 64-bit atomic operations | `nt31_atomic.c` | A lock: the R4000 in 32-bit mode and the 486 have no instruction |
 | Locales | `nt31_locale.c` | `_locale_t` and the `_xxx_l` functions: select the locale, call the function, restore |
 | Wide-character file functions | `nt31_wide.c` | Through the narrow functions and the ANSI code page |
@@ -321,7 +429,9 @@ the 64-bit helpers have the Visual C++ names, which compiler-rt does not
 have. For MIPS the builtins library is built
 (`clang_rt.builtins-mipsel.lib`), without `gcc_personality_v0.c` and
 `__clear_cache` (its code uses `rdhwr`, which the R4000 does not have).
-PowerPC uses it in the same way (`clang_rt.builtins-powerpcle.lib`).
+PowerPC uses it in the same way (`clang_rt.builtins-powerpcle.lib`), and
+Alpha for the complex multiplication and division (`__muldc3`, ...;
+`clang_rt.builtins-alpha.lib`).
 
 On PowerPC, the C runtimes of 1995 (`libcmt.lib` of Visual C++ 4.0 and of
 the NT 3.51 SDK) already have some functions of the run-time library
@@ -329,7 +439,7 @@ the NT 3.51 SDK) already have some functions of the run-time library
 There these functions are weak symbols (`NT31_CRT_WEAK`): the one of the
 C runtime is used if it has one.
 
-`nt31_crtdll_startup.lib` (PowerPC) is for an import without the
+`nt31_crtdll_startup.lib` (PowerPC, Alpha) is for an import without the
 start-up code of `crtdll.lib` (no NT 3.51 SDK): `nt31_crtdll_startup.c`
 has what `crtdll.lib` of the SDK has for the other targets
 (`mainCRTStartup`, `WinMainCRTStartup`, the C++ initializer table, the TLS
@@ -517,9 +627,27 @@ run-time library calls a code address of the tables with
 descriptor on the stack does not work, because the compiler may load a
 descriptor for a call before the stores to it.
 
-Difference: on MIPS and PowerPC `RtlUnwind` cuts the stack back before the catch
-handler runs. On i386 the catch handler runs below the unwound frames,
-and the stack is cut back when the handler ends.
+### Alpha
+
+- The function has one table (`NT31AlphaFuncInfo`, as in `frame.obj` of
+  `libcmt.lib` of the Windows NT 3.1 SDK for Alpha AXP), without a map
+  from addresses to states: before each call the code stores its state
+  in a record {state, frame pointer} in the frame of the function
+  (`AlphaWinEHState.cpp`).
+- A funclet gets the frame pointer of the function in `$1` and keeps it
+  in the last quadword of its frame; a catch funclet returns the
+  continuation address in `$0`. clang names `__nt31_CxxFuncletHandler`
+  for its catch funclets.
+- `nt31_cxxeh_alpha_asm.s` has `__nt31_CallFunclet` and the trampoline.
+
+### All three RISC processors
+
+`RtlUnwind` cuts the stack back before the catch handler runs; on i386
+the catch handler runs below the unwound frames, and the stack is cut
+back when the handler ends. An exception from a catch funclet passes the
+frames of the unwind that the funclet interrupts: the dispatcher marks
+them as a nested call, so they take no part in the search, and the
+second unwind continues from the frame that catches.
 
 ### Run-time type information
 
@@ -553,6 +681,12 @@ decorated names are equal, so a type works across DLLs.
   failed `dynamic_cast` to a reference throws `::bad_cast`. A frame has at least 56 bytes,
   so deep recursion needs more stack than on MIPS (the default is 1 MB).
   The C runtime of the system gives +0.0 for `sin(-0.0)`.
+- Alpha: the tests ran on Windows NT 3.1 for Alpha in QEMU (machine
+  `jensen`, 21064). Windows NT 3.1 for Alpha stops a program at an IEEE
+  floating-point exception also when it is masked (overflow, division by
+  zero, a denormal operand); code built with `-mno-ieee` stops there. The
+  completion of the run-time library rounds to nearest also when
+  `fesetround` has set another rounding mode.
 - Debug information has no local variables and no types.
 - With the static C runtime, each DLL and the program have their own
   copy of it: do not pass a `FILE *` or a file descriptor to another

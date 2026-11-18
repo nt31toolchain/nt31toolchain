@@ -2,7 +2,7 @@
 
 Thank you for your interest in the project. The NT 3.1 SDK toolchain lets
 you write programs for Windows NT 3.1 and later with a current compiler:
-clang and lld build them for the Intel 386, MIPS and PowerPC
+clang and lld build them for the Intel 386, MIPS, PowerPC and Alpha AXP
 versions of the system. The ports in `ports/` show what is possible today, and they
 are also a good test: many defects of the toolchain were found by a port.
 
@@ -12,8 +12,8 @@ them before your first change.
 
 ## Compatibility
 
-- Programs must run on Windows NT 3.1 (Intel 486 and later and MIPS)
-  and on Windows NT 3.51 (also PowerPC). If you use a function of a later Windows
+- Programs must run on Windows NT 3.1 (Intel 486 and later, MIPS and
+  Alpha) and on Windows NT 3.51 (also PowerPC). If you use a function of a later Windows
   version, it must have a fallback for Windows NT 3.1.
 - Objects and libraries of Visual C++ 4.x must stay linkable with the code
   of the toolchain, and exceptions must pass between both. Thus the C++
@@ -71,8 +71,10 @@ them before your first change.
 If a change can have an effect on the code that the toolchain makes, or on
 the run-time libraries, it must pass the tests on all four targets, each
 with the static C runtime and with `crtdll.dll`: Intel 386 with Wine, MIPS
-and PowerPC on Windows NT 3.51. [tests/README.md](tests/README.md) tells
-how to run them and lists the known failures.
+and PowerPC on Windows NT 3.51, Alpha on Windows NT 3.1. A release also
+needs a test run of a build with only the Windows NT 3.1 SDK.
+[tests/README.md](tests/README.md) tells how to run them and lists the
+known failures.
 
 - A change in `llvm-project/` must have a lit test in the test directory of
   the changed project (`llvm/test`, `clang/test`, `lld/test`). If the

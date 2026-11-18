@@ -5,13 +5,16 @@
 # whose programs run on old and new Linux distributions.
 #
 #   docker build -f docker/Dockerfile --build-context mstools=<MSTOOLS> \
+#     --build-context sdk351=<sdk351> --build-context sdkalpha=<sdkalpha> \
 #     --target packages -o out .
 #
 # <MSTOOLS> is the directory MSTOOLS of the Microsoft Windows NT 3.1 SDK. It
 # is mounted for the build steps only: no layer and no result has files of
 # the SDK. For PowerPC, add the directory MSTOOLS of the Win32 SDK for
-# Windows NT 3.51 with --build-context sdk351=<MSTOOLS of the NT 3.51 SDK>
-# (without it, the empty stage sdk351 below takes its place).
+# Windows NT 3.51 with --build-context sdk351=<MSTOOLS of the NT 3.51 SDK>,
+# and for the static C runtime of Alpha the directory MSTOOLS of the CD-ROM
+# of Windows NT 3.1 for Alpha AXP with --build-context sdkalpha=<MSTOOLS>
+# (without them, the empty stages below take their places).
 #
 # Targets:
 #   packages   (default) the installer nt31-sdk-<version>-linux-x86_64.sh
@@ -22,8 +25,10 @@
 #              docker build -f docker/Dockerfile --build-context mstools=<MSTOOLS> \
 #                --target ports -o out-ports .
 
-# An optional SDK directory; --build-context sdk351=<directory> replaces it.
+# The optional SDK directories; --build-context sdk351=<directory> and
+# sdkalpha=<directory> replace them.
 FROM scratch AS sdk351
+FROM scratch AS sdkalpha
 
 # --- The toolchain, on a distribution with an old C library (glibc 2.28).
 # The C++ library of the compiler is linked statically into the programs.
@@ -73,8 +78,10 @@ ARG NT31_PACKAGE_LIBS="zlib;bzip2;xz;zstd;libpng;libjpeg;tcl;openssl;sqlite;libf
 ARG NT31_LLVM_CACHE=llvm
 RUN --mount=type=bind,from=mstools,target=/mstools \
     --mount=type=bind,from=sdk351,target=/sdk351 \
+    --mount=type=bind,from=sdkalpha,target=/sdkalpha \
     --mount=type=cache,id=nt31-${NT31_LLVM_CACHE},target=/build/llvm \
-    sdks=/mstools; if [ -n "$(ls -A /sdk351)" ]; then sdks="/mstools;/sdk351"; fi \
+    sdks=/mstools; if [ -n "$(ls -A /sdk351)" ]; then sdks="$sdks;/sdk351"; fi \
+    && if [ -n "$(ls -A /sdkalpha)" ]; then sdks="$sdks;/sdkalpha"; fi \
     && cmake -G Ninja -S /src -B /build "-DNT31_SDK_DIRS=$sdks" \
       "-DNT31_PACKAGE_LIBS=${NT31_PACKAGE_LIBS}" \
       "-DNT31_LLVM_EXTRA_ARGS=-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc" \
@@ -103,7 +110,9 @@ RUN cd /tmp && tar xzf autoconf-2.13.tar.gz && cd autoconf-2.13 \
 COPY --from=build /out/ /tmp/package/
 RUN --mount=type=bind,from=mstools,target=/mstools \
     --mount=type=bind,from=sdk351,target=/sdk351 \
+    --mount=type=bind,from=sdkalpha,target=/sdkalpha \
     sdks=--sdk=/mstools; if [ -n "$(ls -A /sdk351)" ]; then sdks="$sdks --sdk=/sdk351"; fi \
+    && if [ -n "$(ls -A /sdkalpha)" ]; then sdks="$sdks --sdk=/sdkalpha"; fi \
     && sh /tmp/package/nt31-sdk-*.sh --prefix=/opt/nt31-sdk $sdks --skip-license --libs=none \
     && rm -rf /tmp/package
 COPY ports /src/ports

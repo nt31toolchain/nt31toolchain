@@ -62,9 +62,10 @@ functions of the Windows API.
 | File | Subject |
 | --- | --- |
 | `nt31_crt_i386.c`, `nt31_crt_i386_asm.s` | i386: 64-bit integer helpers, `_setjmp3` |
+| `nt31_ieee_alpha.c` | Alpha: the IEEE results of masked floating-point exceptions on Windows NT 3.1, for code built with `-mieee` |
 | `nt31_seh_i386.c`, `nt31_seh_mips.c`, `nt31_seh_ppc_asm.s` | Structured exception handling (`__try`); `nt31_seh_mips.c` also for PowerPC, with `__nt31_CallCode` of the `.s` file for the calls of filters and funclets |
 | `nt31_fallback_objects.c` | PowerPC: `binmode.obj`, `commode.obj`, `setargv.obj` in `lib/nt31/<triple>/fallback`, for an SDK import without them (searched after the SDK) |
-| `nt31_crtdll_startup.c`, `nt31_chkstk_ppc.s` | `nt31_crtdll_startup.lib`, PowerPC: the start-up code of programs for `crtdll.dll` (one object file for each entry point) and the stack probe `_RtlCheckStack.12`, for an SDK import without them (see `nt31_msdk.h`); `nt31_dll_startup.lib`, all processors: the start-up code of DLLs for `crtdll.dll`, with `atexit` and `_onexit` that keep a list for each DLL |
+| `nt31_crtdll_startup.c`, `nt31_chkstk_ppc.s` | `nt31_crtdll_startup.lib`, PowerPC and Alpha: the start-up code of programs for `crtdll.dll` (one object file for each entry point) and the stack probe `_RtlCheckStack.12`, for an SDK import without them (see `nt31_msdk.h`); `nt31_dll_startup.lib`, all processors: the start-up code of DLLs for `crtdll.dll`, with `atexit` and `_onexit` that keep a list for each DLL |
 
 `src/`, the C++ level (only in `nt31_runtime`):
 

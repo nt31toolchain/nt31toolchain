@@ -38,9 +38,10 @@ for each target (`conformance-<target>/stage`).
 
 `CMakeLists.txt` is in the place of the top-level file of the test-suite
 and uses its modules and directory lists as they are. For PowerPC
-(`nt31-powerpcle.cmake`) it adds the C torture tests of GCC, which the
-test-suite has only for other processors, and no AltiVec programs (the
-processors of Windows NT do not have AltiVec). Some programs do not
+(`nt31-powerpcle.cmake`) and Alpha (`nt31-alpha.cmake`) it adds the C
+torture tests of GCC, which the test-suite has only for other processors,
+and no AltiVec programs (the processors of Windows NT do not have
+AltiVec). Some programs do not
 build (`-k 0` goes on): they need headers of POSIX systems or processor
 extensions that the target does not have. `conformance.py verify` names
 them.
@@ -64,7 +65,8 @@ The result is 0 if no program fails that the list of expected failures
 does not have. `expected-<target>.txt` has the programs that do not give
 the reference output for a known cause that is not a defect of the
 toolchain (the arithmetic of the 80387, rules of the Microsoft ABI, the
-frame size of PowerPC, the C runtime of the system), with the cause.
+frame size of PowerPC and Alpha, the C runtime of the system, the IEEE
+exceptions of Windows NT 3.1 for Alpha), with the cause.
 
 ## libc++ tests
 

@@ -25,8 +25,16 @@ foreach(target ${NT31_TARGETS})
     set(NT31_PROCESSOR_powerpcle ppc)
     set(NT31_MARCH_powerpcle "")
     set(NT31_CXX_EXCEPTIONS_powerpcle ON)
+  elseif(target STREQUAL "alpha")
+    # Windows NT 3.1 and later for Alpha (21064 and later processors); the
+    # import libraries come from the function lists for MIPS.
+    set(NT31_TRIPLE_alpha alpha-windows-msvc)
+    set(NT31_SDK_ARCH_alpha alpha)
+    set(NT31_PROCESSOR_alpha alpha)
+    set(NT31_MARCH_alpha "")
+    set(NT31_CXX_EXCEPTIONS_alpha ON)
   else()
-    message(FATAL_ERROR "NT31_TARGETS: unknown target \"${target}\" (i686, mipsel, powerpcle)")
+    message(FATAL_ERROR "NT31_TARGETS: unknown target \"${target}\" (i686, mipsel, powerpcle, alpha)")
   endif()
   list(APPEND NT31_TRIPLES ${NT31_TRIPLE_${target}})
 endforeach()
@@ -38,6 +46,12 @@ set(NT31_CRT_SUFFIX_dll "_dll")
 # The C runtimes of each target, and the one of the libraries that are
 # built for one runtime (winapi).
 foreach(target ${NT31_TARGETS})
-  set(NT31_CRTS_${target} ${NT31_CRTS})
+  # A target without a static C runtime in the SDK import (Alpha) has only
+  # the DLL one.
+  if(target IN_LIST NT31_STATIC_CRT_TARGETS)
+    set(NT31_CRTS_${target} ${NT31_CRTS})
+  else()
+    set(NT31_CRTS_${target} dll)
+  endif()
   set(NT31_DEFAULT_CRT_${target} dll)
 endforeach()

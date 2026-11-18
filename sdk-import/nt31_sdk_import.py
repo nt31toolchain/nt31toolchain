@@ -25,16 +25,19 @@ directory with the headers and libraries (MSTOOLS, MSDEV), the root of a
 CD-ROM that has it, or a CD-ROM image (.iso) of a known version. File names
 can be in upper or lower case.
 
-The best combination: the Windows NT 3.1 SDK and the Win32 SDK for Windows
-NT 3.51 give all targets with both C runtimes. Visual C++ 4.0 RISC Edition
-for PowerPC adds largeint.lib and snmp.lib for PowerPC.
+The best combination: the Windows NT 3.1 SDK, the Windows NT 3.1 SDK for
+Alpha AXP and the Win32 SDK for Windows NT 3.51 give all targets with both
+C runtimes. Visual C++ 4.0 RISC Edition for PowerPC adds largeint.lib and
+snmp.lib for PowerPC.
 
 --download takes the files that the import reads from the images on
 archive.org (only these files, each compared with its check sum; about 12,
-20 and 26 MB) into <prefix>/msdk-sources (--sources). The images are:
+20 and 26 MB; for the Alpha image the whole archive of 109 MB) into
+<prefix>/msdk-sources (--sources). The images are:
   nt31sdk    Windows NT 3.1 SDK
+  nt31alpha  Windows NT 3.1 for Alpha AXP with its SDK (DEC master, 1993)
   nt351sdk   Win32 SDK for Windows NT 3.51
-Without a list, --download takes both.
+Without a list, --download takes all three.
 The CD-ROMs are the property of Microsoft: a licence for their use is the
 matter of the user.
 
@@ -49,6 +52,16 @@ Sources:
                       Without the sources below, programs use crtdll.dll
                       with the start-up code of the toolchain, and there
                       is no static C runtime.
+    alpha             without the source below: the import libraries are
+                      made from those of MIPS (with the run-time routines
+                      of crtdll.dll for Alpha). Programs use crtdll.dll
+                      with the start-up code of the toolchain; there is no
+                      static C runtime.
+  Windows NT 3.1 SDK for Alpha AXP (1993; MSTOOLS, with h and lib/alpha;
+  on the CD-ROM of Windows NT 3.1 for Alpha AXP). Optional:
+    alpha             the import libraries, crtdll.lib with its start-up
+                      code, the static libcmt.lib and the other libraries
+                      with code, as for i686 and mipsel
   Win32 SDK for Windows NT 3.51 (1995; MSTOOLS, with include and lib).
   Optional:
     powerpcle         the start-up code of crtdll.lib, the static C
@@ -102,14 +115,41 @@ import sdk_download  # noqa: E402
 # predefines for it.
 TARGETS = (("i386", "i686-pc-windows-msvc", "_M_IX86"),
            ("mips", "mipsel-windows-msvc", "_MIPS_"),
-           ("ppc", "powerpcle-windows-msvc", "_M_PPC"))
+           ("ppc", "powerpcle-windows-msvc", "_M_PPC"),
+           ("alpha", "alpha-windows-msvc", "_M_ALPHA"))
+# The targets whose import libraries are made from the function lists for
+# MIPS. The lists of the Windows NT 3.1 SDK match the DLLs of Windows NT 3.1
+# for Alpha, except for the changes in DERIVED_CHANGES.
+DERIVED = ("ppc", "alpha")
+# For each derived target and import library: the names that its DLL does
+# not have, and a pattern of the names that only it has (the run-time
+# routines of the Alpha compilers in crtdll.dll, and the unwind functions of
+# kernel32.dll that they call).
+DERIVED_CHANGES = {
+    "alpha": {
+        "crtdll": ({"_dtoul"}, ["_OtsCSpecificHandler", "_OtsDivide32", "_OtsDivide32Overflow",
+                               "_OtsDivide32Unsigned", "_OtsDivide64", "_OtsDivide64Overflow",
+                               "_OtsDivide64Unsigned", "_OtsFill", "_OtsLocalFinallyUnwind",
+                               "_OtsModulus32", "_OtsModulus64", "_OtsMove", "_OtsMoveMinimum",
+                               "_OtsRemainder32", "_OtsRemainder32Unsigned", "_OtsRemainder64",
+                               "_OtsRemainder64Unsigned", "_OtsUnwindRfp", "_OtsZero",
+                               "_Otssetjmp3", "_Otssetjmpex3", "_Otsstrcmp", "_Otsstrcpy",
+                               "_Otsstrlen", "__2divl", "__2divlu", "__2divq", "__2divqu",
+                               "__2reml", "__2remlu", "__2remq", "__2remqu", "strtoq",
+                               "strtouq"]),
+        "kernel32": (set(), ["RtlUnwindReturn", "RtlUnwindRfp"]),
+    },
+}
 
 # The kinds of sources, in the order of their priority.
-KINDS = ("nt31", "nt351", "vc")
-KIND_NAMES = {"nt31": "Windows NT 3.1 SDK", "nt351": "Win32 SDK for Windows NT 3.51", "vc": "Visual C++"}
+KINDS = ("nt31", "nt31alpha", "nt351", "vc")
+KIND_NAMES = {"nt31": "Windows NT 3.1 SDK", "nt31alpha": "Windows NT 3.1 SDK for Alpha AXP",
+              "nt351": "Win32 SDK for Windows NT 3.51", "vc": "Visual C++"}
 # The names in the lines of the targets in the report.
-SHORT_NAMES = {"nt31": "NT 3.1 SDK", "nt351": "NT 3.51 SDK", "vc": "Visual C++"}
-MANIFESTS = {"nt31": "mstools.sha256", "nt351": "nt351sdk.sha256", "vc": "vc40risc-ppc.sha256"}
+SHORT_NAMES = {"nt31": "NT 3.1 SDK", "nt31alpha": "NT 3.1 SDK for Alpha", "nt351": "NT 3.51 SDK",
+               "vc": "Visual C++"}
+MANIFESTS = {"nt31": "mstools.sha256", "nt31alpha": "mstools-alpha.sha256", "nt351": "nt351sdk.sha256",
+             "vc": "vc40risc-ppc.sha256"}
 
 # ALIAS_NOTES
 # Empty libraries: clang names oldnames.lib in every object; CMake links
@@ -215,6 +255,15 @@ def detect(path):
         if root is None:
             continue
         lib = find(root, "lib")
+        # The SDK for Alpha has the layout of the Windows NT 3.1 SDK, with
+        # lib/alpha only; its headers are not used (those of the Windows NT
+        # 3.1 SDK have the Alpha parts too).
+        if lib and find(lib, "alpha", "crtdll.lib") and not (find(lib, "i386") or find(lib, "mips")):
+            source = Source("nt31alpha", root)
+            source.libraries["alpha"] = find(lib, "alpha")
+            if find(lib, "alpha", "libcmt.lib"):
+                source.crt["alpha"] = source.libraries["alpha"]
+            return source
         if find(root, "h", "windows.h") and lib:
             source = Source("nt31", root)
             source.headers = [(find(root, "h"), "", True)]
@@ -276,11 +325,11 @@ def archive(ar, library, objects):
         subprocess.run([ar, "q", library] + objects[start:start + 200], check=True)
 
 
-def convert_library(path, target, arch, ar):
+def convert_library(path, target, arch, ar, without_startup=False):
     """Converts one library; returns the number of members."""
     work = tempfile.mkdtemp()
     try:
-        count = convert_lib.split(path, work, arch)
+        count = convert_lib.split(path, work, arch, without_startup)
         archive(ar, target, [os.path.join(work, member) for member in sorted(os.listdir(work))])
         return count
     finally:
@@ -338,22 +387,32 @@ def plan(sources):
     for arch, triple, macro in TARGETS:
         target = Target(arch, triple, macro)
         targets.append(target)
-        if arch in api.libraries:
-            target.imports = api
-        elif arch == "ppc" and "mips" in api.libraries:
+        # An SDK of the processor (the Windows NT 3.1 SDK, or that for
+        # Alpha) gives its import libraries and C runtime.
+        native = next((source for source in sources if source.kind in ("nt31", "nt31alpha")
+                       and arch in source.libraries), None)
+        if native:
+            target.imports = native
+        elif arch in DERIVED and "mips" in api.libraries:
             target.imports, target.derived = api, True
         else:
             target.missing = "%s has no import libraries for it" % api.name
             continue
         if not target.derived:
-            if arch not in api.crt:
+            native = target.imports
+            if arch not in native.crt:
                 target.imports = None
-                target.missing = "%s has no C runtime for it" % api.name
+                target.missing = "%s has no C runtime for it" % native.name
                 continue
-            target.crtdll = target.startup = target.static = api
-            target.code = {name: api for name, path in libraries(api.libraries[arch]).items()
+            target.crtdll = target.static = native
+            # The toolchain gives start-up code that runs the C++
+            # initializers where that of the SDK does not (Alpha).
+            crtdll = libraries(native.libraries[arch]).get("crtdll")
+            if crtdll and convert_lib.startup_runs_cxx_initializers(crtdll):
+                target.startup = native
+            target.code = {name: native for name, path in libraries(native.libraries[arch]).items()
                            if not convert_lib.import_names(path, arch)[0] and name not in ("libcmt", "crtdll")}
-            target.objects = {name: api for name in libraries(api.libraries[arch], ".obj")}
+            target.objects = {name: native for name in libraries(native.libraries[arch], ".obj")}
             continue
         mips = libraries(api.libraries["mips"])
         target.crtdll = api if "crtdll" in mips else None
@@ -379,13 +438,15 @@ def plan(sources):
 
 
 def import_derived(target, api, sources, converted, ar, nm, say):
-    """lib/ppc from the import lists of lib/mips of the API source and the
-    libraries with code of the other sources (see plan)."""
+    """lib/ppc or lib/alpha from the import lists of lib/mips of the API
+    source and the libraries with code of the other sources (see plan)."""
     arch = target.arch
     imports = {}
     for name, path in libraries(api.libraries["mips"]).items():
         dll_name, func_names, data_names, data_imports = convert_lib.import_names(path, "mips")
         if dll_name:
+            removed, added = DERIVED_CHANGES.get(arch, {}).get(name, (set(), []))
+            func_names = [n for n in func_names if n.split(" ")[0] not in removed] + added
             imports[name] = (dll_name, func_names, data_names, list(data_imports))
     code = []
     owners = dict(target.code)
@@ -496,8 +557,8 @@ def report(sources, api, targets):
     out = ["Sources:"]
     for source in sources:
         out.append("  %-12s %s: %s" % (source.short, source.label(), source.root))
-    out.append("Headers and API: %s. Programs for i686 and mipsel run on Windows NT 3.1 and later, "
-               "programs for powerpcle on Windows NT 3.51 and later." % api.short)
+    out.append("Headers and API: %s. Programs for i686, mipsel and alpha run on Windows NT 3.1 and "
+               "later, programs for powerpcle on Windows NT 3.51 and later." % api.short)
     for target in targets:
         out.append("")
         out.append("%s:" % target.triple)
@@ -537,6 +598,9 @@ def report(sources, api, targets):
     if any(t.arch == "ppc" and not t.missing and not t.static for t in targets):
         out.append("For the static C runtime of powerpcle, add the Win32 SDK for Windows NT 3.51 or "
                    "Visual C++ 4.0 RISC Edition for PowerPC.")
+    if any(t.arch == "alpha" and not t.missing and not t.static for t in targets):
+        out.append("For the static C runtime and the start-up code of the SDK for alpha, add the Windows "
+                   "NT 3.1 SDK for Alpha AXP (--download nt31alpha).")
     return "\n".join(out)
 
 
@@ -582,7 +646,8 @@ def main():
         parser.error("at least one SDK directory is necessary")
     resolved = []
     for directory in directories:
-        if directory in sdk_download.IMAGES or (os.path.isfile(directory) and directory.lower().endswith(".iso")):
+        if directory in sdk_download.IMAGES or (os.path.isfile(directory) and
+                                               directory.lower().endswith((".iso", ".zip"))):
             try:
                 resolved.append(sdk_download.take_image(directory, cache, say))
             except (OSError, ValueError) as error:
@@ -624,7 +689,7 @@ def main():
     if arguments.check:
         print(report(sources, api, targets))
         if arguments.cmake_summary:
-            names = {"i386": "i686", "mips": "mipsel", "ppc": "powerpcle"}
+            names = {"i386": "i686", "mips": "mipsel", "ppc": "powerpcle", "alpha": "alpha"}
             print("NT31_AVAILABLE_TARGETS=%s" % ";".join(names[t.arch] for t in targets if not t.missing))
             print("NT31_STATIC_CRT_TARGETS=%s" % ";".join(names[t.arch] for t in targets
                                                           if not t.missing and t.static))
@@ -657,10 +722,11 @@ def main():
         if target.derived:
             import_derived(target, api, sources, converted, ar, nm, say)
         else:
-            for name, path in libraries(api.libraries[target.arch]).items():
+            for name, path in libraries(target.imports.libraries[target.arch]).items():
+                without_startup = name == "crtdll" and target.startup is None
                 say("  %s/%s.lib: %d members" % (target.arch, name,
                                                  convert_library(path, os.path.join(converted, name + ".lib"),
-                                                                 target.arch, ar)))
+                                                                 target.arch, ar, without_startup)))
         alias_libraries(converted, os.path.join(converted, "alias"), ar, nm)
     header_map.write(prefix)
     text = report(sources, api, targets)
