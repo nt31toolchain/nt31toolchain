@@ -183,7 +183,8 @@ Changes of the build (`CMakeLists.txt`, `miniwin/CMakeLists.txt`):
 ## libs/openssl (OpenSSL 3.5.9)
 
 1. **Build targets for the NT 3.1 SDK toolchain.** New file
-   `Configurations/50-nt31.conf` (`nt31-i386`, `nt31-mips`, `nt31-ppc`);
+   `Configurations/50-nt31.conf` (`nt31-i386`, `nt31-mips`, `nt31-ppc`,
+   `nt31-alpha`);
    `apps/lib/build.info`: the Windows source file of the `openssl` program
    also for these targets.
 2. **Entropy source for a system without one.** New file
@@ -257,14 +258,17 @@ All under `__NT31_SDK__`, in the Windows layer
 
 ## apps/nsis (NSIS 3.11)
 
-1. **makensis: targets `mips-unicode` and `ppc-unicode`**
-   (`Source/build.h`, `Source/build.cpp`).
+1. **makensis: targets `mips-unicode`, `mips-ansi`, `ppc-unicode`,
+   `ppc-ansi`, `alpha-unicode` and `alpha-ansi`** (`Source/build.h`,
+   `Source/build.cpp`; `Unicode false` in `Source/script.cpp` keeps the
+   processor). Without the i386 stub, the first target that has a stub is
+   the default at the start (`Source/build.cpp`).
 2. **Stub with clang**: the section of the variables
    (`Source/exehead/util.c`).
-3. **Stub on MIPS and PowerPC**: the system corrects accesses that are
-   not aligned (`Source/exehead/Main.c`).
-4. **System plug-in on MIPS and PowerPC**: calls in C, no callbacks
-   (`Contrib/System/Source/System.c`, `System.h`).
+3. **Stub on MIPS, PowerPC and Alpha**: the system corrects accesses that
+   are not aligned (`Source/exehead/Main.c`).
+4. **System plug-in on MIPS, PowerPC and Alpha**: calls in C, no
+   callbacks (`Contrib/System/Source/System.c`, `System.h`).
 5. **Licence page with RichEdit 1.0** (`Source/exehead/Ui.c`): a Unicode
    installer gives plain licence text in the ANSI code page to the control
    of Windows NT 3.x, which does not take Unicode text. Without a rich edit
@@ -335,7 +339,7 @@ that keeps the error code of the system, the object namespaces
    code memory), atomic operations of the compiler, no stack walker,
    the script cache decoder on MIPS (`jsatom.cpp`). `ctypes` uses the
    shared libffi port (`--with-system-ffi` in `port.cmake`) on all
-   three processors; the libffi copy of the tree has no change.
+   processors; the libffi copy of the tree has no change.
 3. **ICU and NSPR** (`intl/icu`, `intl/lwbrk`, `nsprpub/pr`): no
    date and number formats of Windows (they need the formatting functions
    of Windows Vista); MIPS. The locale name functions come from the
@@ -392,3 +396,16 @@ that keeps the error code of the system, the object namespaces
     a window is drawn into memory and copied to its DC
     (`SetDIBitsToDevice`), and the controls of the native theme are drawn
     into a compatible bitmap and read with `GetDIBits`.
+14. **Alpha** (`build/moz.configure/init.configure`, `mfbt/EndianUtils.h`,
+    `nsprpub/pr/include/md/_win95.cfg`, `_win95.h`,
+    `toolkit/components/protobuf`, `js/src/jit/ProcessExecutableMemory.cpp`,
+    `media/libstagefright/ports/win32/include/netinet/in.h`): Windows NT on
+    Alpha is a 32-bit system, little endian. xptcall for its calling
+    convention (`xpcom/reflect/xptcall/md/win32/xptcinvoke_alpha_nt.cpp`,
+    `xptcstubs_alpha_nt.cpp`): six 64-bit argument slots in `a0`–`a5` or
+    `f16`–`f21`, the others on the stack.
+15. **`va_list` as a structure** (`ipc/chromium/src/base/string_util.h`,
+    `widget/windows/WinUtils.cpp`): on Alpha `va_list` is a structure, so
+    the calls of `vsnprintf` and `vswprintf` name `base::`
+    (argument-dependent lookup also finds the C functions), and a
+    `va_list` is not initialized with `nullptr`.

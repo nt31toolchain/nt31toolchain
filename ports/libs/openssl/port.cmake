@@ -1,8 +1,8 @@
 # OpenSSL (https://www.openssl.org): static libcrypto and libssl and the
 # openssl program, with the Configure and make build of OpenSSL. The
-# submodule has the build targets nt31-i386, nt31-mips and nt31-ppc
-# (Configurations/50-nt31.conf) and an entropy source for a system without
-# one (rand_nt31.c); see README.md in this directory.
+# submodule has the build targets nt31-i386, nt31-mips, nt31-ppc and
+# nt31-alpha (Configurations/50-nt31.conf) and an entropy source for a
+# system without one (rand_nt31.c); see README.md in this directory.
 nt31_port_source(openssl_source libs/openssl)
 set(openssl_make ${NT31_ENV} make -j${NT31_JOBS})
 ExternalProject_Add(openssl

@@ -13,9 +13,10 @@ cmake --build <ports build directory> --target openssl
 The libraries are in `<build>/prefix/openssl`, the programs in
 `<build>/dist/openssl`.
 
-- `Configurations/50-nt31.conf` (new file in the submodule) has the two
-  build targets (`nt31-i386`, `nt31-mips`) for the `Configure` of
-  OpenSSL. The compiler is the plain `<triple>-clang` command.
+- `Configurations/50-nt31.conf` (new file in the submodule) has the
+  build targets (`nt31-i386`, `nt31-mips`, `nt31-ppc`, `nt31-alpha`) for
+  the `Configure` of OpenSSL. The compiler is the plain `<triple>-clang`
+  command.
 - `providers/implementations/rands/seeding/rand_nt31.c` (new file in the
   submodule) is used in place of the Windows entropy source of OpenSSL. Windows NT
   3.x has no system random number generator (the CryptoAPI came with

@@ -15,7 +15,9 @@ set(NSIS_CHARSETS unicode ansi CACHE STRING "The character sets of the stubs and
 if(CMAKE_SYSTEM_PROCESSOR STREQUAL "mips")
   set(nsis_cpu mips)
 elseif(CMAKE_SYSTEM_PROCESSOR STREQUAL "ppc")
-  set(nsis_target ppc-unicode)
+  set(nsis_cpu ppc)
+elseif(CMAKE_SYSTEM_PROCESSOR STREQUAL "alpha")
+  set(nsis_cpu alpha)
 else()
   set(nsis_cpu x86)
 endif()
@@ -92,17 +94,32 @@ foreach(charset ${NSIS_CHARSETS})
   target_include_directories(plugin_nsDialogs_${charset} PRIVATE ${P})
   target_link_options(plugin_nsDialogs_${charset} PRIVATE -Wl,/def:${P}/nsDialogs.def)
 
-# System: the calls are assembly for x86, and C code for MIPS and PowerPC
-# (in the submodule), where callbacks are not available.
-set(P ${S}/Contrib/System)
-nsis_plugin(System ${P}/Source/Buffers.c ${P}/Source/Plugin.c ${P}/Source/System.c)
-# Without STRICT: its file asks <process.h> for the declaration of DllMain,
-# which has the handle type of the old headers.
-target_compile_definitions(plugin_System PRIVATE SYSTEM_EXPORTS)
-target_compile_options(plugin_System PRIVATE -USTRICT)
-if(NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "x86")
-  target_compile_definitions(plugin_System PRIVATE SYSTEM_NOCALLBACKS)
-else()
+  nsis_plugin(nsExec ${S}/Contrib/nsExec/nsexec.c)
+
+  # System: the calls are assembly for x86, and C code for MIPS, PowerPC and
+  # Alpha (in the submodule), where callbacks are not available.
+  set(P ${S}/Contrib/System)
+  nsis_plugin(System ${P}/Source/Buffers.c ${P}/Source/Plugin.c ${P}/Source/System.c)
+  # Without STRICT: its file asks <process.h> for the declaration of DllMain,
+  # which has the handle type of the old headers.
+  target_compile_definitions(plugin_System_${charset} PRIVATE SYSTEM_EXPORTS)
+  target_compile_options(plugin_System_${charset} PRIVATE -USTRICT)
+  if(NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "x86")
+    target_compile_definitions(plugin_System_${charset} PRIVATE SYSTEM_NOCALLBACKS)
+  else()
+    target_sources(plugin_System_${charset} PRIVATE ${CMAKE_BINARY_DIR}/Call.s)
+    # The assembly calls the stack function with its MinGW name; the one of
+    # this toolchain does the same.
+    target_link_options(plugin_System_${charset} PRIVATE -Wl,/alternatename:__alloca=__chkstk)
+  endif()
+
+  # The plug-in of this port for groups of the Program Manager.
+  nsis_plugin(ProgMan ${CMAKE_CURRENT_SOURCE_DIR}/progman/progman.c)
+endforeach()
+install(FILES ${S}/Contrib/nsDialogs/nsDialogs.nsh DESTINATION Include)
+install(FILES ${S}/Contrib/System/System.nsh ${S}/Contrib/System/SysFunc.nsh DESTINATION Include)
+install(FILES progman/ProgMan.nsh DESTINATION Include)
+if(CMAKE_SYSTEM_PROCESSOR STREQUAL "x86")
   # Without the directives .func and .endfunc (for debug information of
   # another format), which the assembler of clang does not have.
   set(P ${S}/Contrib/System)

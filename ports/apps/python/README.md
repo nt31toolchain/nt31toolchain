@@ -18,12 +18,17 @@ is), and an installer in `<build>/dist/installers`.
 `python3` of the build host must be Python 3.13: it compiles the frozen
 modules and the standard library, so the target does not have to.
 
-Tested on Windows NT 3.51 for MIPS (2026-10-21): Django 6.1.2 from pip in
-a venv; `django-admin startproject`, `manage.py check` and
-`manage.py runserver` (the start page in a browser). On Windows NT 3.51
-for PowerPC (2026-10-26): the installer, `ctypes` (also a callback from
-`qsort`), `hashlib`, `sqlite3`, `zlib`, `json`; `ctypes` uses the libffi
-target of `ports/libs/libffi/ppc_nt`.
+State:
+
+- Windows NT 3.51 for MIPS: pip installs Django in a venv;
+  `django-admin startproject`, `manage.py check` and `manage.py
+  runserver` work (the start page in a browser). Tk and IDLE work
+  (`results/python-tk-nt351-mips.png`, `results/idle-nt351-mips.png`).
+- Windows NT 3.51 for PowerPC: the installer, `ctypes` (also a callback
+  from `qsort`), `hashlib`, `sqlite3`, `zlib` and `json` work; `ctypes`
+  uses the libffi target of `ports/libs/libffi/ppc_nt`.
+- Windows NT 3.1 for Alpha: `ssl`, `sqlite3`, `ctypes` (with
+  `ports/libs/libffi/alpha_nt`), `lzma`, `bz2` and `decimal` work.
 
 What is in the program:
 

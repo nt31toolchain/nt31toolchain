@@ -24,6 +24,8 @@ add_stack(char *text, CONTEXT *context)
 	DWORD *stack = (DWORD *)(DWORD)context->IntSp, first = (DWORD)context->IntRa;
 #elif defined(_M_PPC) || defined(__powerpc__)
 	DWORD *stack = (DWORD *)context->Gpr1, first = context->Lr;
+#elif defined(_M_ALPHA) || defined(__alpha__)
+	DWORD *stack = (DWORD *)(DWORD)context->IntSp, first = (DWORD)context->IntRa;
 #else
 	DWORD *stack = (DWORD *)context->Esp, first = 0;
 #endif

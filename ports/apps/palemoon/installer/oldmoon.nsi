@@ -1,11 +1,12 @@
-; Installer of "Old Moon" (the Pale Moon browser on Windows NT 3.51) for
-; NSIS as built by ports/apps/nsis. port.cmake runs makensis with these
-; definitions:
-;   TARGET   x86-unicode or mips-unicode
+; Installer of "Old Moon" (Pale Moon on Windows NT 3.51) for the NSIS of
+; ports/apps/nsis: the files, the removal entry and a Program Manager group.
+; The upstream installer scripts need plug-ins and system functions that
+; Windows NT 3.x does not have. port.cmake gives these definitions:
+;   TARGET   NSIS target: x86-unicode, mips-unicode, ppc-unicode, alpha-unicode
 ;   STAGE    the directory with the files of the program (dist/palemoon)
 ;   OUTFILE  the installer to make
 ;   VERSION  the version text
-;   ARCHNAME the processor name for the title (x86, MIPS)
+;   ARCHNAME the processor name for the title (x86, MIPS, PPC, Alpha)
 ;   ICON     the program icon
 Target ${TARGET}
 SetCompressor zlib

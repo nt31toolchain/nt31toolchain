@@ -1,9 +1,10 @@
 # NSIS for Windows NT 3.x
 
 NSIS (<https://nsis.sourceforge.io>) so that its installers run on
-Windows NT 3.51 for i386, MIPS and PowerPC. Submodule `src`: NSIS 3.11 with the
-changes below. The build host needs SCons, a host C++ compiler and the zlib
-development files.
+Windows NT 3.1 and later for i386, MIPS and Alpha, and on Windows NT
+3.51 for PowerPC. Submodule `src`: NSIS 3.11 with the changes below. The
+build host needs SCons, a host C++ compiler and the zlib development
+files.
 
 Build (see [../../README.md](../../README.md)):
 
@@ -21,9 +22,14 @@ The other application ports make their installers with it
 (`nt31_port_installer` in `ports/cmake/NT31Port.cmake`).
 
 - The compiler `makensis` is a program for the build host (Linux). The
-  submodule adds the targets `mips-unicode` and `ppc-unicode`; a script
-  selects one with `Target` (the default is `x86-unicode`).
-- The installer stub (zlib, Unicode) and the plug-ins `nsDialogs`,
+  submodule adds the targets `mips-unicode`, `mips-ansi`, `ppc-unicode`,
+  `ppc-ansi`, `alpha-unicode` and `alpha-ansi`; a script selects one with
+  `Target` (the default is `x86-unicode`, or the first target that has a
+  stub), and `Unicode false` selects the ANSI target of the same
+  processor. The dialogs of the user interfaces (`Contrib/UIs`) carry
+  only resources; the first target of the SDK makes them.
+- The installer stubs (zlib, bzip2 and LZMA, each for Unicode and ANSI;
+  no solid compression) and the plug-ins `nsDialogs`,
   `nsExec` and `System` are built with this toolchain for each target of
   the SDK, with the headers and run-time lookups of `winapi/`. The stub
   has no import that Windows NT 3.1 does not have.
@@ -32,15 +38,16 @@ The other application ports make their installers with it
   without an initial value into a section of `#pragma bss_seg`: the
   submodule names the section for the variable. The link has no separate
   sections for thread-local storage and no relocations.
-- **MIPS and PowerPC.** The installer data has values at addresses that
-  are not aligned. The stub sets the error mode `SEM_NOALIGNMENTFAULTEXCEPT`,
-  with which Windows NT does these accesses for the program. The
-  `System` plug-in calls functions with C code there (the calling
-  convention passes every integer argument as one word; a 64-bit value
-  as two words at an even position); callbacks are not available, as
-  for the 64-bit targets of NSIS. A function that gives a structure
-  gets a pointer as its first argument on MIPS and PowerPC: a script
-  must write such a call in that form (see `tests/plugins.nsi`).
+- **MIPS, PowerPC and Alpha.** The installer data has values at
+  addresses that are not aligned. The stub sets the error mode
+  `SEM_NOALIGNMENTFAULTEXCEPT`, with which Windows NT does these accesses
+  for the program. The `System` plug-in calls functions with C code there
+  (the calling convention passes every integer argument as one word; a
+  64-bit value as two words at an even position; on Alpha each argument
+  takes one 64-bit slot); callbacks are not available, as for the 64-bit
+  targets of NSIS. A function that gives a structure gets a pointer as
+  its first argument on MIPS and PowerPC: a script must write such a
+  call in that form (see `tests/plugins.nsi`).
 - **Program Manager.** Windows NT 3.x has no Start menu and no shortcut
   files (`CreateShortCut` has no effect there). `progman/` is a plug-in
   of this port: `ProgMan::Execute` sends commands to the Program

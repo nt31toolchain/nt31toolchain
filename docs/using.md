@@ -100,7 +100,9 @@ meson setup --cross-file <prefix>/share/nt31/meson/nt31-mips.ini build
 ./configure --host=mipsel-mingw32 CC=mipsel-windows-msvc-clang
 ```
 
-Put `<prefix>/bin` into `PATH` for these.
+The Meson cross files are `nt31-i386.ini`, `nt31-mips.ini`,
+`nt31-ppc.ini` and `nt31-alpha.ini`. Put `<prefix>/bin` into `PATH` for
+these.
 
 ## Functions of later Windows versions
 

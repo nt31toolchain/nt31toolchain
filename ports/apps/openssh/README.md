@@ -108,9 +108,23 @@ Limits:
   emulation of the OpenSSH port for systems before Windows 10; it was
   tested with a command prompt session of another Windows NT 3.51
   only.
-- PowerPC: tested with `sshd` started in a command prompt (`sshd -d`, and
-  `sshd -p <port>`), not as a service: `ssh` commands, `scp` and
-  `ssh-keygen` work.
-- i386: the programs build, and the client programs run under Wine.
-  The server was not tested there (Wine does not accept a duplicated
-  socket handle), and not on Windows NT 3.51 for i386.
+- Tested as a service on Windows NT 3.1 (i386) and Windows NT 3.51
+  (MIPS, PowerPC): public key and password authentication, `scp` in
+  both directions, 60 connections in sequence. On Windows NT 3.1 for
+  Alpha, `sshd` was tested in a command prompt of the administrator, not
+  as a service: public key authentication, `scp` of 3 MB in both
+  directions, 20 connections in sequence; the installer (`/S`) ran. Under Wine only the
+  client programs run (Wine does not accept a duplicated socket
+  handle); Windows NT 3.51 for i386 was not tested.
+- sshd runs a command with `cmd.exe /c`. The `cmd.exe` of Windows NT 3.1
+  uses only about the first 1024 characters of its command line (the
+  system itself starts programs with 32000 characters): put a longer
+  command into a batch file.
+- Windows NT 3.1 (i386): the service must run with the system account
+  and without arguments (see above). The system does not record the
+  parent of a process: when a session ends, the command of the session
+  ends, but a program that the command started continues.
+- A session that a public key opened has a token that sshd made, without
+  a logon session of the system: commands that need one (for example
+  `net user ... /add` on Windows NT 3.51) fail with error 1312. A
+  session with password authentication has a logon session.

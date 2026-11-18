@@ -60,4 +60,4 @@ project follows [Semantic Versioning](https://semver.org/).
   the Pale Moon browser ("Old Moon"), ClassiCube, PuTTY, nginx (with a
   program that runs it as a service), MuPDF, Simutrans and OpenTTD.
   Library ports: PCRE2 and FreeType. The games download their game data,
-  or take it from a separate download.
+  or take it from a separate download. All ports also build for Alpha.
