@@ -27,6 +27,7 @@ Tested 2026-11-12 in QEMU, against the OpenSSH server of
 | Windows NT 3.1, i386 | settings dialog, terminal session (password), `plink` command, `pscp` upload, `psftp` |
 | Windows NT 3.51, MIPS | `plink` command (password), `pscp` upload, `psftp` download (files compared) |
 | Windows NT 3.51, PowerPC | `plink` command and `pscp` upload with a key file (`-i key.ppk`) |
+| Windows NT 3.1, Alpha | `plink -V` (2026-11-19; the other programs built only) |
 
 Screens: `results/putty-config-nt31-i386.png`,
 `results/putty-session-nt31-i386.png`.

@@ -44,6 +44,10 @@ State: the four steps give a browser that starts; see step 4 for the limits.
    system (silent mode).
    The i386 build runs under Wine without a display (it makes its
    profile and stays in operation; no picture was examined).
+   On Windows NT 3.1 for Alpha (QEMU, 128 MB of RAM, 2026-11-19) the
+   installer installs the browser; it runs scripts and shows a page with
+   form controls and a modal dialog in the look of Windows NT 3.x
+   (`results/browser-nt31-alpha.png`).
    Not done: tests of input, menus, the file dialog, printing and
    downloads. The widget code has these
    parts off or empty: visual styles, window manager composition, text

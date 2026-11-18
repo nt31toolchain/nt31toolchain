@@ -116,8 +116,8 @@ RUN --mount=type=bind,from=mstools,target=/mstools \
     && sh /tmp/package/nt31-sdk-*.sh --prefix=/opt/nt31-sdk $sdks --skip-license --libs=none \
     && rm -rf /tmp/package
 COPY ports /src/ports
-ARG NT31_PORTS="zlib;bzip2;xz;zstd;libpng;libjpeg;tcl;tk;openssl;sqlite;libffi;libvncserver;sdl3;iniparser;curl;python;openssh;vnc;nsis;7zip;winfile;vim;isle;palemoon"
-RUN for target in i686 mipsel powerpcle; do \
+ARG NT31_PORTS="curl;python;openssh;vnc;nsis;7zip;winfile;vim;isle;classicube;putty;nginx;mupdf;simutrans;openttd;palemoon"
+RUN for target in i686 mipsel powerpcle alpha; do \
       [ -f /opt/nt31-sdk/share/nt31/cmake/nt31-$target.cmake ] || continue; \
       cmake -G Ninja -S /src/ports -B /build/ports-$target -DNT31_SDK=/opt/nt31-sdk \
         -DNT31_TARGET=$target "-DNT31_PORTS=${NT31_PORTS}" \

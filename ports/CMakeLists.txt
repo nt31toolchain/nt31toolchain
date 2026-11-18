@@ -28,9 +28,9 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 
 set(NT31_SDK "" CACHE PATH "The installed NT 3.1 SDK toolchain (with the imported Microsoft SDK)")
-set(NT31_TARGET "i686" CACHE STRING "The target processor: i686 or mipsel")
+set(NT31_TARGET "i686" CACHE STRING "The target processor: i686, mipsel, powerpcle or alpha")
 set(NT31_ALL_PORTS zlib bzip2 xz zstd libpng libjpeg tcl tk openssl sqlite libffi libvncserver sdl3 iniparser curl python openssh vnc nsis 7zip winfile vim isle palemoon classicube putty pcre2 nginx mupdf simutrans freetype openttd)
-set(NT31_PORTS "zlib;bzip2;xz;zstd;libpng;libjpeg;tcl;tk;openssl;sqlite;libffi;libvncserver;sdl3;iniparser;curl;python;openssh;vnc;7zip;winfile;vim;isle;classicube;putty" CACHE STRING
+set(NT31_PORTS "zlib;bzip2;xz;zstd;libpng;libjpeg;tcl;tk;openssl;sqlite;libffi;libvncserver;sdl3;iniparser;pcre2;freetype;curl;python;openssh;vnc;7zip;winfile;vim;isle;classicube;putty;nginx;mupdf;simutrans;openttd" CACHE STRING
   "The ports to build (all: ${NT31_ALL_PORTS}); what a port needs is added")
 
 include(NT31Port)

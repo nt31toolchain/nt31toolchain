@@ -23,8 +23,17 @@ ExternalProject_Add(nsis-makensis
 set(nsis_work ${CMAKE_BINARY_DIR}/src/nsis)
 
 set(nsis_parts)
-foreach(target i686 mipsel powerpcle)
-  if(NOT EXISTS ${NT31_SDK}/share/nt31/cmake/nt31-${target}.cmake)
+# The dialogs of the user interfaces (Contrib/UIs) carry only resources:
+# the first target of the SDK makes them.
+set(nsis_uis ON)
+foreach(target i686 mipsel powerpcle alpha)
+  # Only the targets that the SDK was built for (its toolchain files are
+  # there for all targets).
+  set(triple ${target}-windows-msvc)
+  if(target STREQUAL "i686")
+    set(triple i686-pc-windows-msvc)
+  endif()
+  if(NOT EXISTS ${NT31_SDK}/lib/nt31/${triple})
     continue()
   endif()
   ExternalProject_Add(nsis-${target}

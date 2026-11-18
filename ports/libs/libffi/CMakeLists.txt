@@ -8,6 +8,8 @@
 #          independent code
 #   PowerPC the target of this port in ppc_nt/: the calling convention of
 #          Windows NT differs from those that libffi has
+#   Alpha  the target of this port in alpha_nt/ (32-bit pointers, the
+#          calling convention of Windows NT; libffi has OSF/1 and Linux)
 cmake_minimum_required(VERSION 3.20)
 project(nt31-libffi C ASM)
 
@@ -20,6 +22,10 @@ if(CMAKE_SYSTEM_PROCESSOR STREQUAL "mips")
 elseif(CMAKE_SYSTEM_PROCESSOR STREQUAL "ppc")
   set(ffi_target POWERPC_NT)
   set(ffi_dir ${CMAKE_CURRENT_SOURCE_DIR}/ppc_nt)
+  set(ffi_assembly ${ffi_dir}/ffi.S)
+elseif(CMAKE_SYSTEM_PROCESSOR STREQUAL "alpha")
+  set(ffi_target ALPHA_NT)
+  set(ffi_dir ${CMAKE_CURRENT_SOURCE_DIR}/alpha_nt)
   set(ffi_assembly ${ffi_dir}/ffi.S)
 else()
   set(ffi_target X86_WIN32)
@@ -62,7 +68,15 @@ typedef int __int32_t;
 typedef unsigned int __uint32_t;
 ]=])
 
-add_library(ffi STATIC ${S}/src/prep_cif.c ${S}/src/types.c ${ffi_dir}/ffi.c ${ffi_assembly})
+set(ffi_closures ${S}/src/closures.c ${S}/src/tramp.c)
+if(CMAKE_SYSTEM_PROCESSOR STREQUAL "ppc" OR CMAKE_SYSTEM_PROCESSOR STREQUAL "alpha")
+  # ppc_nt/ffi.c and alpha_nt/ffi.c have their own ffi_closure_alloc/free:
+  # a closure on Windows NT for PowerPC is data (a descriptor), and on
+  # Alpha a trampoline in memory of the heap.
+  set(ffi_closures)
+endif()
+
+add_library(ffi STATIC ${S}/src/prep_cif.c ${S}/src/types.c ${ffi_dir}/ffi.c ${ffi_assembly} ${ffi_closures})
 target_include_directories(ffi PRIVATE ${generated} ${S}/include ${ffi_dir})
 target_compile_definitions(ffi PRIVATE FFI_STATIC_BUILD)
 target_compile_options(ffi PRIVATE -w)

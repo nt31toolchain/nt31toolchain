@@ -23,7 +23,9 @@ a venv; `django-admin startproject`, `manage.py check` and
 `manage.py runserver` (the start page in a browser). On Windows NT 3.51
 for PowerPC (2026-10-26): the installer, `ctypes` (also a callback from
 `qsort`), `hashlib`, `sqlite3`, `zlib`, `json`; `ctypes` uses the libffi
-target of `ports/libs/libffi/ppc_nt`.
+target of `ports/libs/libffi/ppc_nt`. On Windows NT 3.1 for Alpha
+(2026-11-19): `ssl`, `sqlite3`, `ctypes` (with `ports/libs/libffi/alpha_nt`),
+`lzma`, `bz2` and `decimal`.
 
 What is in the program:
 
