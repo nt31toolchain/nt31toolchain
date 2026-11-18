@@ -7,8 +7,9 @@ Usage: sdk_download.py <id or .iso file> <output directory>
 The files to take are those of the list of known files of the product
 (*.sha256, see nt31_sdk_import.py); each one is compared with its check
 sum. From archive.org only these files are transferred (HTTP range
-requests), not the whole image. The result is a directory that
-nt31-sdk-import reads as a source.
+requests), not the whole image; an image that archive.org has only in a
+compressed archive is transferred whole and extracted. The result is a
+directory that nt31-sdk-import reads as a source.
 
 The CD-ROMs are the property of Microsoft. This program only reads images
 that the user gives or names; a licence for their use is the matter of the
@@ -17,16 +18,19 @@ user.
 import concurrent.futures
 import hashlib
 import os
+import shutil
 import struct
 import sys
 import urllib.request
+import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SECTOR = 2048
 
 # The known images: the list of known files, the directory on the CD-ROM
 # that the list is relative to, the image on archive.org and its size and
-# SHA-256.
+# SHA-256. "archive": the image is in a ZIP archive on archive.org (url),
+# with that size and SHA-256 of the archive and the name of the image in it.
 IMAGES = {
     "nt31sdk": {
         "name": 'Windows NT 3.1 SDK ("Win32 SDK, Final Release", 1993)',
@@ -36,6 +40,20 @@ IMAGES = {
                "Microsoft%20Win32%20Software%20Development%20Kit%20Final%20Release%20Version%203.1.iso",
         "size": 362647552,
         "sha256": "95699342429b355ed407a3f626bdbb854c3a0d25d5781ba55612dcb1ffc64ae7",
+    },
+    "nt31alpha": {
+        "name": "Windows NT 3.1 for Alpha AXP with the Win32 SDK for Alpha (DEC master, September 1993)",
+        "manifest": "mstools-alpha.sha256",
+        "root": "MSTOOLS",
+        "url": "https://archive.org/download/windows-nt-3.1-alpha-axp-final-master-sept.-1993-digital-dec/"
+               "Windows%20NT%203.1%20Alpha%20AXP%20-%20Final%20Master%20-%20Sept.%201993%20-%20Digital%20(DEC).zip",
+        "size": 246587392,
+        "sha256": "76cc14a861aa3fc5a18ce6cd5867721692bb7e25374797efe045e10130515f36",
+        "archive": {
+            "size": 109114417,
+            "sha256": "152e0633ab4bde00c05be77ef1eca0b7054d7fde0b9bbcd8dc783cbf216d3f4b",
+            "member": "Windows NT 3.1 Alpha AXP - Final Master - Sept. 1993 - Digital (DEC).iso",
+        },
     },
     "nt351sdk": {
         "name": "Win32 SDK for Windows NT 3.51 (June 1995)",
@@ -48,7 +66,7 @@ IMAGES = {
 }
 # The images that --download takes without a list: all that the toolchain
 # uses for its targets.
-RECOMMENDED = ("nt31sdk", "nt351sdk")
+RECOMMENDED = ("nt31sdk", "nt31alpha", "nt351sdk")
 
 
 class LocalImage:
@@ -193,46 +211,97 @@ def extract(image, manifest, root, output, say, workers=8):
     return problems
 
 
-def identify(path):
-    """The id of a known image, from the size and the SHA-256 of a local
-    file; None if it is not known."""
-    size = os.path.getsize(path)
-    candidates = [key for key, image in IMAGES.items() if image["size"] == size]
-    if not candidates:
-        return None
+def file_sha256(path):
     digest = hashlib.sha256()
     with open(path, "rb") as f:
         for block in iter(lambda: f.read(1 << 20), b""):
             digest.update(block)
-    return next((key for key in candidates if IMAGES[key]["sha256"] == digest.hexdigest()), None)
+    return digest.hexdigest()
+
+
+def identify(path):
+    """The id of a known image and whether the file is its archive, from
+    the size and the SHA-256 of a local file; (None, False) if it is not
+    known."""
+    size = os.path.getsize(path)
+    candidates = [(key, False) for key, image in IMAGES.items() if image["size"] == size]
+    candidates += [(key, True) for key, image in IMAGES.items()
+                   if image.get("archive", {}).get("size") == size]
+    if not candidates:
+        return None, False
+    digest = file_sha256(path)
+    for key, is_archive in candidates:
+        info = IMAGES[key]["archive"] if is_archive else IMAGES[key]
+        if info["sha256"] == digest:
+            return key, is_archive
+    return None, False
+
+
+def download(url, path, say):
+    """Transfers a whole file."""
+    with urllib.request.urlopen(url, timeout=120) as response, open(path, "wb") as f:
+        done = 0
+        for block in iter(lambda: response.read(1 << 20), b""):
+            f.write(block)
+            done += len(block)
+            if done % (16 << 20) < len(block):
+                say("  %d MB" % (done >> 20))
+
+
+def image_from_archive(key, archive, work, say):
+    """Extracts the image of a known archive into work and checks it;
+    returns its path."""
+    info = IMAGES[key]
+    member = info["archive"]["member"]
+    path = os.path.join(work, key + ".iso")
+    say("%s: extracting %s" % (info["name"], member))
+    with zipfile.ZipFile(archive) as z, z.open(member) as src, open(path, "wb") as dst:
+        shutil.copyfileobj(src, dst, 1 << 20)
+    if os.path.getsize(path) != info["size"] or file_sha256(path) != info["sha256"]:
+        raise ValueError("%s: the image in %s is not the known one" % (info["name"], archive))
+    return path
 
 
 def take_image(source, cache, say):
     """source: an id of IMAGES (from archive.org) or a local .iso file.
     Returns the directory with the extracted files."""
     if source in IMAGES:
-        key = source
+        key, is_archive = source, False
         image = None
     else:
-        key = identify(source)
+        key, is_archive = identify(source)
         if key is None:
             raise ValueError("%s is not a known CD-ROM image (%s)" % (
                 source, ", ".join(info["name"] for info in IMAGES.values())))
-        image = LocalImage(source)
     info = IMAGES[key]
     output = os.path.join(cache, key)
     stamp = os.path.join(output, ".complete")
     if os.path.exists(stamp):
         say("%s: already in %s" % (info["name"], output))
         return output
-    if image is None:
-        say("%s: reading the necessary files from %s" % (info["name"], info["url"]))
-        image = RemoteImage(info["url"], info["size"])
-    else:
-        say("%s: reading the necessary files from %s" % (info["name"], source))
-    problems = extract(image, info["manifest"], info["root"], output, say)
-    if problems:
-        raise ValueError("%s: %d files are missing or different" % (image.label, problems))
+    work = os.path.join(cache, key + ".work")
+    os.makedirs(work, exist_ok=True)
+    try:
+        if source in IMAGES and "archive" in info:
+            archive = os.path.join(work, key + ".zip")
+            say("%s: transferring the archive from %s" % (info["name"], info["url"]))
+            download(info["url"], archive, say)
+            if file_sha256(archive) != info["archive"]["sha256"]:
+                raise ValueError("%s: the archive is not the known one" % info["url"])
+            source, is_archive = archive, True
+        if source in IMAGES:
+            say("%s: reading the necessary files from %s" % (info["name"], info["url"]))
+            image = RemoteImage(info["url"], info["size"])
+        else:
+            if is_archive:
+                source = image_from_archive(key, source, work, say)
+            say("%s: reading the necessary files from %s" % (info["name"], source))
+            image = LocalImage(source)
+        problems = extract(image, info["manifest"], info["root"], output, say)
+        if problems:
+            raise ValueError("%s: %d files are missing or different" % (image.label, problems))
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
     open(stamp, "w").close()
     return output
 

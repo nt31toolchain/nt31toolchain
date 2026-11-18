@@ -28,6 +28,13 @@ static __attribute__((unused)) long double nt31_openlibm_fabsl(long double x) { 
 #define fabsf nt31_openlibm_fabsf
 #define fabsl nt31_openlibm_fabsl
 
+#if defined(__alpha__)
+/* OpenLibm has no Alpha files. long double is a little-endian double, as on
+   MIPS. The floating-point environment functions are the <fenv.h> of the
+   runtime (nt31_math.c), whose fesetenv clears all exception flags. */
+#include "mips_fpmath.h"
+#define OPENLIBM_USE_HOST_FENV_H
+#else
 /* The <fenv.h> functions of the runtime are in nt31_math.c; the ones of
    OpenLibm get other names (nt31_openlibm_glue.c uses them). */
 #define feclearexcept __olm_feclearexcept
@@ -44,4 +51,5 @@ static __attribute__((unused)) long double nt31_openlibm_fabsl(long double x) { 
 #define feenableexcept __olm_feenableexcept
 #define fedisableexcept __olm_fedisableexcept
 #define fegetexcept __olm_fegetexcept
+#endif
 #endif

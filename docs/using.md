@@ -25,6 +25,7 @@ out what each directory is (or the root of its CD-ROM):
 | Source | Gives |
 | --- | --- |
 | Windows NT 3.1 SDK (`MSTOOLS`, necessary) | the headers and import libraries for all targets; for i386 and MIPS also the C runtime (`crtdll.dll` and static) |
+| Windows NT 3.1 SDK for Alpha AXP (`MSTOOLS` on the CD-ROM of Windows NT 3.1 for Alpha AXP) | Alpha: the import libraries, the Microsoft start-up code for `crtdll.dll` and the static C runtime |
 | Win32 SDK for Windows NT 3.51 (`MSTOOLS`) | PowerPC: the Microsoft start-up code for `crtdll.dll`, the static C runtime, `int64.lib`, `rpcndr.lib`, `scrnsave.lib` |
 | Visual C++ (`MSDEV`), for example 4.0 RISC Edition for PowerPC | its processor: the static C runtime and other libraries with code that the SDKs above do not give |
 
@@ -32,8 +33,8 @@ A source can also be a CD-ROM image (`.iso`) of a known version.
 `--download` takes the necessary files of the known images from
 archive.org into `<prefix>/msdk-sources`: only the files that the import
 reads, each compared with its check sum. Without a list it takes the best
-combination, the Windows NT 3.1 SDK and the Win32 SDK for Windows NT 3.51
-(about 32 MB):
+combination: the Windows NT 3.1 SDK, the SDK for Alpha AXP (its archive is
+109 MB) and the Win32 SDK for Windows NT 3.51:
 
 ```
 <prefix>/bin/nt31-sdk-import --download
@@ -45,8 +46,8 @@ matter.
 At the end the import shows a report: the sources, the source of each part
 for each target, and what you can build (`<prefix>/msdk/IMPORTED` keeps
 it; `--check` shows it without an import). Without one of the optional
-sources, PowerPC programs use `crtdll.dll` with the start-up code of the
-toolchain, and a program that asks for the static runtime gets
+sources, PowerPC and Alpha programs use `crtdll.dll` with the start-up
+code of the toolchain, and a program that asks for the static runtime gets
 `crtdll.dll`.
 
 The installation can be moved to another directory afterwards.
@@ -58,13 +59,14 @@ The installation can be moved to another directory afterwards.
 <prefix>/bin/clang --target=mipsel-windows-msvc hello.c -o hello.exe
 <prefix>/bin/mipsel-windows-msvc-clang++ -std=c++23 hello.cpp -o hello.exe
 <prefix>/bin/powerpcle-windows-msvc-clang hello.c -o hello.exe      # NT 3.51 for PowerPC
+<prefix>/bin/alpha-windows-msvc-clang hello.c -o hello.exe          # Alpha
 ```
 
 No other option is necessary: the configuration files beside `clang`
 supply the header and library paths. The programs
-`i686-pc-windows-msvc-clang[++]`, `mipsel-windows-msvc-clang[++]` and
-`powerpcle-windows-msvc-clang[++]` select the target by their names (Linux
-hosts).
+`i686-pc-windows-msvc-clang[++]`, `mipsel-windows-msvc-clang[++]`,
+`powerpcle-windows-msvc-clang[++]` and `alpha-windows-msvc-clang[++]`
+select the target by their names (Linux hosts).
 
 | Subject | Option |
 | --- | --- |
@@ -81,9 +83,10 @@ cmake -G Ninja -S . -B build \
   -DCMAKE_TOOLCHAIN_FILE=<prefix>/share/nt31/cmake/nt31-mipsel.cmake
 ```
 
-`nt31-i686.cmake`, `nt31-mipsel.cmake` and `nt31-powerpcle.cmake` select
-the target. `-DNT31_CRT=static` or `-DNT31_CRT=dll` selects the C runtime
-(the default of CMake for Windows targets is the DLL runtime). Resource files (`.rc`) in `add_executable`
+`nt31-i686.cmake`, `nt31-mipsel.cmake`, `nt31-powerpcle.cmake` and
+`nt31-alpha.cmake` select the target. `-DNT31_CRT=static` or
+`-DNT31_CRT=dll` selects the C runtime (the default of CMake for Windows
+targets is the DLL runtime). Resource files (`.rc`) in `add_executable`
 work with `project(... RC)`.
 
 A simple project needs no toolchain file: `CC=mipsel-windows-msvc-clang

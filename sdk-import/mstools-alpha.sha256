@@ -1,0 +1,46 @@
+# product: Windows NT 3.1 SDK for Alpha AXP (DEC master, September 1993)
+# SHA-256 of the files of the Win32 SDK for Alpha AXP (directory MSTOOLS)
+# that the toolchain reads: the libraries for Alpha. nt31-sdk-import and
+# the CMake build compare an SDK with this list. The files are those of the
+# CD-ROM of Windows NT 3.1 for Alpha AXP of September 1993 (the DEC final
+# master; SHA-256 of an image of that CD-ROM:
+# 76cc14a861aa3fc5a18ce6cd5867721692bb7e25374797efe045e10130515f36).
+859797b92dae53baa91f55fc5262987ac1390bbb78988944f71b1a47abcaf57f  lib/alpha/advapi32.lib
+530636426d2d160551ef508c19571a0e6e2ff76c216d9a5233b656cd8857c4f9  lib/alpha/binmode.obj
+a535838b7c0b487d1a7b4e5bb8181b2a7922c0800efb2d0d1a69b0d298807c8d  lib/alpha/chkstk.obj
+9567562433e1c5b7e9770f5a193649352ce566eefdf5548fcab3baba62a42316  lib/alpha/comctl32.lib
+5f231c7de3443b774a9a3655cebe505015c1050adb5107c3140524ef6dcf964f  lib/alpha/comdlg32.lib
+419c34083fcb5542b83d6006e1ed2f43e0caaa2d3fefdb510000cd55d02f28ed  lib/alpha/commode.obj
+62e8276b8b0941a4161752ede60709e30cae24702c023e68e0bfb0aad923084e  lib/alpha/crtdll.lib
+47551d2ba917b7e40ca3444c1b4fc6150bedb2caf1e9347a0fa90603ec5d9eeb  lib/alpha/dlcapi.lib
+549bb47e760b5e9a9569014de2d672f3ad54240a014ffc83f072535f1b455b30  lib/alpha/gdi32.lib
+f4baeb802e8d7757943adeabe47a9d96154bfd8cb0c38a3f60e20d0fead7bae5  lib/alpha/inetmib1.lib
+a3a868a87099c19c6e1bd82683fc18feeb03406aaba7d1bc8f18c70f0c4fe048  lib/alpha/kernel32.lib
+1245a358083a652c54fea285572b1e1907d0f1eceab375cd62f2f284c39dccd1  lib/alpha/largeint.lib
+3382e5141fc48f9d0d71f584b3683e39b035a2c12133b8d4c6d794e80ff44cc2  lib/alpha/libc.lib
+a2dc6bfc7d810d8cf18c5f6437ca5654bb4cfac59cd6b0653bd8dbc06d796961  lib/alpha/libcmt.lib
+8d24576d7b934b55e5e4d3baffe2737159802283d47bcf886316f0016dd0b6ca  lib/alpha/libcx32.lib
+eb3b8a6de1ef8d8d21139b6a00b4fd3b908002681e4a5cb01bf3b88c0043b681  lib/alpha/lmmib2.lib
+41a373886f6ad5e460e8f3bc3048e5a76686be9cc10440511087906f2e3f257e  lib/alpha/lz32.lib
+e166d251266bec5d59dca1e7c5a287135e5d717cc1f289c7423f21a96a26ffd4  lib/alpha/mgmtapi.lib
+fec540e1c0c5c65de5cba5bd5c1a37a89853a8fca5bf9d86464c3d344ef1c72e  lib/alpha/mpr.lib
+5ea8b7d496168148d860ca3d65f395992dedf54fd3fc508332b8d6a31640b969  lib/alpha/nddeapi.lib
+41ef658e49a43da0c3464e88a4a6678d10b01a49b7ad4e6a28f6ab3870ebaf4a  lib/alpha/netapi32.lib
+05534b19dabacac90bb66a662ea23072be1414d509a050bb707235a92730b32e  lib/alpha/olecli32.lib
+634df726663869b61e730b1241a3854d0b2f4642d5be7deed07a503749a34f72  lib/alpha/olesvr32.lib
+a02a87747b223f5e02e78eb8a023fb1f700dec07c197a7344a7184385ab737e5  lib/alpha/rasapi32.lib
+9c16a24a5e4fb572b6a4c4ee85e9a0bb6df8dbb566a4e4a7e2a42990ec99d356  lib/alpha/rpcndr.lib
+74665baf150314bc4b27c1084bd69de16c62bdd2126c203610bd39f4d9f81ce5  lib/alpha/rpcns4.lib
+c127daa7b031575c9f9c2b2edd7e774f6645db3fc56aa840ef24cdb0e6289548  lib/alpha/rpcrt4.lib
+e8ebb066db6cc293502def53c36a6a3b366da5374e85da1bc1972d850170a364  lib/alpha/scrnsave.lib
+31e350e0f4dd1249a03a713f3c75d5547241d75214e6bd5e130b668ca9e647a1  lib/alpha/setargv.obj
+07bd3285060dfd582f98a25b73f0f56f3d4276b5485c36ae8ba1cd67b75f68a2  lib/alpha/shell32.lib
+780d2f454628bac2839d5aa1ef12b501c52b34483758d67544363945c199efb5  lib/alpha/snmp.lib
+a508a0330e74c49b2b044288e7687ede18fa62a22961d5cdaeb1fc5431538f41  lib/alpha/user32.lib
+e5834106d27b7fcac93c99deae6f538d7af1a95c53b4453a841cfa551adef72f  lib/alpha/vdmdbg.lib
+586fd99f0558a966e89e4cdadde469db65f5c06be5ff1459135087f4707eae8f  lib/alpha/version.lib
+63ef14b597522804e818b196c80cd5fe87ca06dbb8a96b44c1228ae70a9bb2b8  lib/alpha/win32spl.lib
+e90f8ca8a4faed5521343b846a7d78028979de89955aed71ab2bab5f6c118393  lib/alpha/winmm.lib
+55065acb0057354ca75982c4cdd25f73efe892211b2871079ebd79b9f623ee8f  lib/alpha/winspool.lib
+9d7a9b0df2689a4675943ed7c3a43a6d25d5f6601cc18d60f0591e1deca7ce4a  lib/alpha/winstrm.lib
+77ad6fad70dfab1a82455799de7e241331b9b76280989eaadbdc91189df13f67  lib/alpha/wsock32.lib

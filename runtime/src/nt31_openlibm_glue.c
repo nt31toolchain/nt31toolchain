@@ -15,7 +15,7 @@
 
 enum __sse_support __has_sse = __SSE_NO;
 int __test_sse(void) { return 0; }
-#else
+#elif !defined(__alpha__)
 #include "fenv.c"
 #endif
 

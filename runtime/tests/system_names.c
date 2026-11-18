@@ -21,6 +21,12 @@ TEST(system_information)
 #if defined(_M_IX86)
     munit_assert_int(information.wProcessorArchitecture, ==, PROCESSOR_ARCHITECTURE_INTEL);
     munit_assert_int(information.wProcessorLevel, >=, 3);
+#elif defined(_M_ALPHA)
+    munit_assert_int(information.wProcessorArchitecture, ==, PROCESSOR_ARCHITECTURE_ALPHA);
+    munit_assert_int(information.wProcessorLevel, >=, 21064);
+#elif defined(_M_PPC)
+    munit_assert_int(information.wProcessorArchitecture, ==, PROCESSOR_ARCHITECTURE_PPC);
+    munit_assert_int(information.wProcessorLevel, >=, 1);
 #else
     munit_assert_int(information.wProcessorArchitecture, ==, PROCESSOR_ARCHITECTURE_MIPS);
     munit_assert_int(information.wProcessorLevel, ==, 4);

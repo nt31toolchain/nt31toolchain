@@ -437,6 +437,12 @@ VOID WINAPI __nt31_GetSystemInfo(LPSYSTEM_INFO information) {
 #if defined(_M_IX86)
     information->wProcessorArchitecture = PROCESSOR_ARCHITECTURE_INTEL;
     information->wProcessorLevel = (WORD)(information->dwProcessorType / 100 % 10);
+#elif defined(_M_ALPHA)
+    information->wProcessorArchitecture = PROCESSOR_ARCHITECTURE_ALPHA;
+    information->wProcessorLevel = (WORD)information->dwProcessorType; /* 21064 */
+#elif defined(_M_PPC)
+    information->wProcessorArchitecture = PROCESSOR_ARCHITECTURE_PPC;
+    information->wProcessorLevel = (WORD)(information->dwProcessorType - 600); /* 601: 1 */
 #else
     information->wProcessorArchitecture = PROCESSOR_ARCHITECTURE_MIPS;
     information->wProcessorLevel = 4; /* R4000 */

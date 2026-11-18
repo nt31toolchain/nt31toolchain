@@ -7,12 +7,14 @@
 - Optional, for the Microsoft start-up code and the static C runtime of
   PowerPC: the directory `MSTOOLS` of the Win32 SDK for Windows NT 3.51
   (1995), or the directory `MSDEV` of Visual C++ 4.0 RISC Edition for
-  PowerPC. `nt31-sdk-import --help` tells what each source gives.
+  PowerPC. For Alpha: the directory `MSTOOLS` of the Windows NT 3.1 SDK
+  for Alpha AXP (on the CD-ROM of Windows NT 3.1 for Alpha AXP).
+  `nt31-sdk-import --help` tells what each source gives.
 - A Linux system with CMake 3.20 or later, Ninja, Python 3 and a C++17
   compiler for the host (the requirements of LLVM 19).
 - About 10 GB of disk space for a build of LLVM.
-- For the tests: Wine (i386) and a Windows NT 3.51 system (see
-  `tests/README.md`).
+- For the tests: Wine and Windows NT 3.1 (i386), Windows NT 3.51 (MIPS,
+  PowerPC) and Windows NT 3.1 (Alpha); see `tests/README.md`.
 
 ## Build
 
@@ -56,10 +58,10 @@ The steps of the build, each a target:
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `NT31_SDK_DIRS` | `mstools` in the source directory | The SDK and compiler directories for the SDK import: the Windows NT 3.1 SDK (`MSTOOLS`, necessary), optional the Win32 SDK for Windows NT 3.51 and Visual C++. The configuration shows the report of the import, and stops if the Windows NT 3.1 SDK is not there. |
-| `NT31_SDK_DOWNLOAD` | empty | Take SDKs from archive.org in addition to `NT31_SDK_DIRS` (into `msdk-sources` of the build directory): `recommended` (the Windows NT 3.1 SDK and the Win32 SDK for Windows NT 3.51) or a list of `nt31sdk`, `nt351sdk`. A licence for their use is your matter. |
+| `NT31_SDK_DOWNLOAD` | empty | Take SDKs from archive.org in addition to `NT31_SDK_DIRS` (into `msdk-sources` of the build directory): `recommended` (the Windows NT 3.1 SDK, the SDK for Alpha AXP and the Win32 SDK for Windows NT 3.51) or a list of `nt31sdk`, `nt31alpha`, `nt351sdk`. A licence for their use is your matter. |
 | `NT31_VERIFY_SDK` | `ON` | Compare the SDK files with the lists of known files (`sdk-import/*.sha256`); other files give a warning (a version that is not tested). |
 | `NT31_LLVM_ROOT` | empty | Use the clang, lld and LLVM tools of this directory (a build or an installation of the `llvm-project` of this repository) and do not build LLVM. For work on the other parts. |
-| `NT31_TARGETS` | the targets that the SDKs give | The target processors (`i686`, `mipsel`, `powerpcle`). The tests of a target run with each C runtime that the SDKs give. |
+| `NT31_TARGETS` | the targets that the SDKs give | The target processors (`i686`, `mipsel`, `powerpcle`, `alpha`; Alpha is experimental, and without the SDK for Alpha AXP it has the DLL C runtime only). The tests of a target run with each C runtime that the SDKs give. |
 | `NT31_BUILD_WINAPI` | `ON` | Build `winapi/`. |
 | `NT31_BUILD_EXAMPLES` | `OFF` | Build `examples/` with the finished toolchain. |
 | `NT31_BUILD_TESTS` | `OFF` | Build the tests (`tests/`, `runtime/tests`, `winapi/tests`); the target `check` runs them. |
@@ -119,11 +121,13 @@ programs run on all current ones:
 
 ```
 docker build -f docker/Dockerfile --build-context mstools=<MSTOOLS> \
-  [--build-context sdk351=<MSTOOLS of the Win32 SDK for Windows NT 3.51>] -o out .
+  [--build-context sdk351=<MSTOOLS of the Win32 SDK for Windows NT 3.51>] \
+  [--build-context sdkalpha=<MSTOOLS of the SDK for Alpha AXP>] -o out .
 ```
 
-The second SDK gives the target PowerPC. The build of LLVM is kept in a
-BuildKit cache between builds; for a release, give a new cache with
+The optional SDKs give the static C runtime: `sdk351` that of PowerPC,
+`sdkalpha` that of Alpha. The build of LLVM is kept in a BuildKit cache
+between builds; for a release, give a new cache with
 `--build-arg NT31_LLVM_CACHE=<name>` (a cached object file can be newer
 than a changed source, and ninja then does not compile it again). With
 `--target ports` (and `-o out-ports`) the result is the installers of all

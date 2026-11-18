@@ -85,13 +85,22 @@ function(nt31_test name)
 endfunction()
 
 # The C runtime and the compiler.
+nt31_test(ieee_results ieee_results.c)
 foreach(name setjmp sigsegv unhandled_filter jump_table alloca int64 seh stack_overflow destructor_attribute)
   nt31_test(${name} ${name}.c)
 endforeach()
 
-# C++: the Microsoft ABI, exceptions, RTTI, libc++.
-foreach(name msabi_vtable msabi_layout cxx20 cxx23 hypot rtti rtti_vbase rtti_ambiguous eh_basic eh_libcxx
-             eh_edge eh_uncaught iostream filesystem threads thread_local static_init operator_new operator_new_replace)
+# C++: the Microsoft ABI, exceptions, RTTI, libc++. Without C++ exceptions
+# (-fno-exceptions), the tests of exceptions are not built; the others
+# leave out their checks of exceptions (__cpp_exceptions).
+include(CheckCXXSourceCompiles)
+check_cxx_source_compiles("int main() { try { throw 1; } catch (int) {} return 0; }" NT31_HAVE_CXX_EXCEPTIONS)
+set(exception_tests eh_basic eh_libcxx eh_edge eh_uncaught operator_new operator_new_replace)
+foreach(name msabi_vtable msabi_layout cxx20 cxx23 hypot rtti rtti_vbase rtti_ambiguous ${exception_tests}
+             iostream filesystem threads thread_local static_init setjmp_cxx vcall_thunk)
+  if(name IN_LIST exception_tests AND NOT NT31_HAVE_CXX_EXCEPTIONS)
+    continue()
+  endif()
   nt31_test(${name} ${name}.cpp)
 endforeach()
 # C++ exceptions with LTO: the bitcode names the personality
@@ -217,10 +226,8 @@ if(CMAKE_SYSTEM_PROCESSOR STREQUAL "ppc")
   endif()
 endif()
 
-# ports/libs/libffi: a standalone check of ffi_call and ffi_closure, for
-# every target (i386, MIPS, PowerPC), independent of CPython or Pale
-# Moon, both of which use this port. Needs the libffi submodule
-# (docs/building.md does not init it; skip gracefully without it).
+# ffi_call and ffi_closure of ports/libs/libffi on all targets. Needs the
+# libffi submodule.
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../ports/libs/libffi/src/configure.ac)
   add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../ports/libs/libffi libffi-build)
   nt31_test(libffi libffi.c LIBRARIES ffi

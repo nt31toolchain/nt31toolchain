@@ -1,6 +1,6 @@
-# The NT 3.1 SDK toolchain: clang and lld for i686-pc-windows-msvc and
-# mipsel-windows-msvc with the Microsoft Windows NT 3.1 SDK, the run-time
-# libraries, and an installation that programs can be built with.
+# The NT 3.1 SDK toolchain: clang and lld for Windows NT 3.x on i686,
+# mipsel, powerpcle and alpha, with the import of the Microsoft SDKs, the
+# run-time libraries, and an installation that programs can be built with.
 #
 #   cmake -G Ninja -S . -B build "-DNT31_SDK_DIRS=<MSTOOLS of the SDK>[;<more>]"
 #   cmake --build build                 # the SDK in build/sdk
@@ -18,11 +18,11 @@ include(ExternalProject)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 set(NT31_SDK_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/mstools" CACHE STRING
-  "The SDK and compiler directories for the SDK import (not a part of this repository): the Windows NT 3.1 SDK (MSTOOLS, necessary), optional the Win32 SDK for Windows NT 3.51 (MSTOOLS) and Visual C++ (MSDEV); see sdk-import/nt31_sdk_import.py")
+  "The SDK and compiler directories for the SDK import (not a part of this repository): the Windows NT 3.1 SDK (MSTOOLS, necessary), optional the Windows NT 3.1 SDK for Alpha AXP (MSTOOLS), the Win32 SDK for Windows NT 3.51 (MSTOOLS) and Visual C++ (MSDEV); see sdk-import/nt31_sdk_import.py")
 set(NT31_LLVM_ROOT "" CACHE PATH
   "A build or an installation of the LLVM of this repository; empty: build llvm-project")
 set(NT31_SDK_DOWNLOAD "" CACHE STRING
-  "Images of SDKs to take from archive.org in addition to NT31_SDK_DIRS: recommended or a list of nt31sdk, nt351sdk (see nt31-sdk-import --help); empty: none")
+  "Images of SDKs to take from archive.org in addition to NT31_SDK_DIRS: recommended or a list of nt31sdk, nt31alpha, nt351sdk (see nt31-sdk-import --help); empty: none")
 option(NT31_VERIFY_SDK "Compare the SDK files with the lists of known files (other files: a warning)" ON)
 option(NT31_BUILD_WINAPI "Build the library with the functions of later Windows versions" ON)
 option(NT31_BUILD_EXAMPLES "Build the examples with the finished SDK" OFF)
@@ -67,7 +67,7 @@ string(REGEX MATCH "NT31_STATIC_CRT_TARGETS=([^\n]*)" _ "${sdk_report}")
 set(NT31_STATIC_CRT_TARGETS "${CMAKE_MATCH_1}")
 string(REGEX REPLACE "\nNT31_[A-Z_]+=[^\n]*" "" sdk_report "${sdk_report}")
 message(STATUS "SDK import:\n${sdk_report}")
-set(NT31_TARGETS "${NT31_AVAILABLE_TARGETS}" CACHE STRING "The target processors: i686, mipsel, powerpcle")
+set(NT31_TARGETS "${NT31_AVAILABLE_TARGETS}" CACHE STRING "The target processors: i686, mipsel, powerpcle, alpha")
 foreach(target ${NT31_TARGETS})
   if(NOT target IN_LIST NT31_AVAILABLE_TARGETS)
     message(FATAL_ERROR "NT31_TARGETS: the SDK import has nothing for ${target} (see the report above)")

@@ -87,6 +87,13 @@ foreach(target ${NT31_TARGETS})
     endif()
 
     set(runtime_flags "--no-default-config ${march} -w")
+    if(NOT NT31_CXX_EXCEPTIONS_${target})
+      string(APPEND runtime_flags " -fno-exceptions")
+    endif()
+    # The default of the clang configuration for Alpha (IEEE results).
+    if(target STREQUAL "alpha")
+      string(APPEND runtime_flags " -mieee")
+    endif()
     ExternalProject_Add(runtime-${target}-${crt}
       DEPENDS libcxx-${target}-${crt} ${libcxx_header_project}
       SOURCE_DIR ${CMAKE_SOURCE_DIR}/runtime
@@ -111,9 +118,9 @@ foreach(target ${NT31_TARGETS})
   endforeach()
 
   # clang calls functions of compiler-rt for 64-bit arithmetic on MIPS and
-  # PowerPC; for i386 it uses the functions of the Microsoft ABI, which
-  # runtime/ has.
-  if(target STREQUAL "mipsel" OR target STREQUAL "powerpcle")
+  # PowerPC, and for complex numbers on MIPS, PowerPC and Alpha; for i386
+  # it uses the functions of the Microsoft ABI, which runtime/ has.
+  if(target STREQUAL "mipsel" OR target STREQUAL "powerpcle" OR target STREQUAL "alpha")
     ExternalProject_Add(builtins-${target}
       DEPENDS llvm msdk
       SOURCE_DIR ${NT31_LLVM_SOURCE}/compiler-rt/lib/builtins

@@ -1,54 +1,7 @@
-/* C++ exception frame handlers for mipsel-windows-msvc (Windows NT 3.51)
-   and powerpcle-windows-msvc.
-
-   Windows NT on MIPS and PowerPC unwinds with the function table (.pdata).
-   The handler __CxxFrameHandler reads the tables of Visual C++ 4.0 for
-   these processors, which clang also emits (MipsAsmPrinter.cpp,
-   PPCAsmPrinter.cpp in the llvm-project submodule):
-     MIPS     NT31MipsFuncInfo for the function and for each catch funclet
-              (a "unit"), each with its own states. A funclet gets the
-              establisher frame of its unit in v0 and keeps it in the last
-              word of its frame; NestingLevel - 1 steps over these words
-              lead to the function. A cleanup runs only while the
-              unwind-help byte of its state is 0.
-     PowerPC  NT31RiscFuncInfo for the function only. clang names
-              __nt31_CxxFuncletHandler for its funclets; Visual C++ names
-              __CxxFrameHandler for its catch funclets, with the table of
-              the function. A funclet gets the establisher frame of its
-              function in r2.
-   Both: __nt31_CallFunclet (nt31_cxxeh_mips_asm.s, nt31_cxxeh_ppc_asm.s).
-
-   Protocol:
-   1. Search pass. The handler finds the state of its frame from the control
-      PC, then the innermost try block of that state with a matching catch.
-      It records the match and calls RtlUnwind with its own frame as target
-      and __nt31_CatchTrampoline as target address.
-   2. Unwind pass. RtlUnwind calls the handlers of all frames below the
-      target, which run their cleanup funclets. The target frame then runs
-      its cleanups down to the try block, builds the catch object, and
-      RtlUnwind continues at the trampoline with the stack of the target
-      frame.
-      Then the handler calls the catch funclet, on top of the stack: the
-      frames between the throw and the target frame, with the thrown
-      object, are still there.
-   3. RtlUnwind continues at the trampoline (nt31_cxxeh_mips_asm.s,
-      nt31_cxxeh_ppc_asm.s) with the
-      stack of the target frame; it jumps to the address that the funclet
-      returned. On MIPS a catch funclet of Visual C++ can return an address
-      in an outer unit (a return statement in a catch handler in a catch
-      handler); the trampoline then unwinds to the frame of that unit
-      first (__nt31_CatchContinuation).
-
-   While a catch funclet runs, its frame is in the state of the catch
-   handler, although the control PC of the frame is still in the try block.
-   An NT31CatchRecord holds that state. An exception from the funclet
-   passes the frames of the unwind that the funclet interrupts: the
-   dispatcher marks the frames up to the catching frame as a nested call,
-   and these frames, whose cleanups have run, take no part in the search.
-   The unwind of such an exception collides with the interrupted one and
-   continues from the catching frame.
-
-   All state is per thread (NT31EHThreadState). */
+/* C++ exception frame handlers for MIPS, PowerPC and Alpha: they read the
+   tables of Visual C++ 4.0 for these processors, which clang also emits.
+   docs/internals.md ("C++ exceptions") describes the formats and the
+   protocol. */
 
 #if !defined(_M_IX86)
 
@@ -110,6 +63,16 @@ typedef struct NT31MipsFuncInfo {
     int32_t NestingLevel; /* 1 function, 2 catch funclet, 3 catch funclet in one */
 } NT31MipsFuncInfo;
 
+typedef struct NT31AlphaFuncInfo {
+    uint32_t MagicNumber; /* 0x19930520 (Visual C++ 4.0) */
+    int32_t MaxState;
+    NT31UnwindMapEntry *pUnwindMap;
+    uint32_t NumTryBlocks;
+    NT31TryBlockMapEntry *pTryBlockMap;
+    int32_t StateRecord; /* offset of {state, frame pointer} from the establisher frame */
+    uint32_t FrameSize;  /* establisher frame - frame pointer; not in Visual C++ */
+} NT31AlphaFuncInfo;
+
 #define g_catchRecords (nt31_eh_thread_state()->catchRecords)
 #define g_catchContinuation (nt31_eh_thread_state()->catchContinuation)
 #define g_pendingCatch (nt31_eh_thread_state()->pendingCatch)
@@ -127,6 +90,26 @@ void *__nt31_CallFunclet(const void *code, void *establisherFrame);
 #define CALL_FUNCLET(code, frame) __nt31_CallFunclet((const void *)(code), (frame))
 /* The frame that a funclet gets: that of the function. */
 #define FUNCLET_FRAME(unitFrame, functionFrame) (functionFrame)
+#elif defined(_M_ALPHA)
+typedef NT31AlphaFuncInfo NT31FuncTable;
+#define TABLE_NUM_STATES(fi) ((fi)->MaxState)
+#define TABLE_MAGIC_OK(fi) ((fi)->MagicNumber == 0x19930520u)
+#define CXX_FRAME_HANDLER _CxxFrameHandler
+void __nt31_CatchTrampoline(void);
+#define NT31_CATCH_TRAMPOLINE ((void *)__nt31_CatchTrampoline)
+void *__nt31_CallFunclet(const void *code, void *framePointer);
+#define FUNCLET_FRAME(unitFrame, functionFrame) (functionFrame)
+
+static int32_t *state_record(const NT31FuncTable *fi, void *frame) {
+    return (int32_t *)((char *)frame + fi->StateRecord);
+}
+/* A funclet gets the frame pointer of the function, from the record. */
+#define CALL_FUNCLET(code, frame) \
+    __nt31_CallFunclet((const void *)(code), (void *)(size_t)state_record(fi, (frame))[1])
+
+void *__nt31_CatchContinuation(void) {
+    return g_catchContinuation;
+}
 #else
 typedef NT31MipsFuncInfo NT31FuncTable;
 #define TABLE_NUM_STATES(fi) ((fi)->MaxState)
@@ -192,6 +175,7 @@ static void debug_log(const char *fmt, ...) {
 #define EH_LOG(args) ((void)0)
 #endif
 
+#if !defined(_M_ALPHA)
 static int32_t state_from_pc(const NT31FuncTable *fi, uint32_t pc) {
     int32_t state = -1;
     uint32_t i;
@@ -199,6 +183,7 @@ static int32_t state_from_pc(const NT31FuncTable *fi, uint32_t pc) {
         state = fi->pIpStates[i].State;
     return state;
 }
+#endif
 
 #if defined(_M_PPC)
 /* The state of a catch handler: that of the first address of its funclet. */
@@ -213,7 +198,7 @@ static void run_cleanups(const NT31FuncTable *fi, void *frame, void *parentFrame
     while (state != targetState && state >= 0 && state < TABLE_NUM_STATES(fi)) {
         const NT31UnwindMapEntry *entry = &fi->pUnwindMap[state];
         EH_LOG(("  cleanup state %ld -> %ld action %lx", (long)state, (long)entry->ToState, (long)entry->Action));
-#if defined(_M_PPC)
+#if defined(_M_PPC) || defined(_M_ALPHA)
         if (entry->Action)
             CALL_FUNCLET(entry->Action, parentFrame);
 #else
@@ -259,7 +244,7 @@ static EXCEPTION_DISPOSITION handle_frame(EXCEPTION_RECORD *rec, uint32_t frame,
             NT31HandlerType *handler = pending.Handler;
             NT31CatchRecord *record =
                 (NT31CatchRecord *)HeapAlloc(GetProcessHeap(), 0, sizeof(NT31CatchRecord));
-#if defined(_M_PPC)
+#if defined(_M_PPC) || defined(_M_ALPHA)
             nt31_eh_build_catch_object(parentFrame, handler, pending.Type, (void *)rec->ExceptionInformation[1]);
 #else
             nt31_eh_build_catch_object(function_frame((void *)(size_t)frame, handler->NestingLevel), handler,
@@ -286,7 +271,7 @@ static EXCEPTION_DISPOSITION handle_frame(EXCEPTION_RECORD *rec, uint32_t frame,
             continuation = CALL_FUNCLET(record->Funclet, FUNCLET_FRAME((void *)(size_t)frame, parentFrame));
             nt31_eh_end_catch(record, NULL);
             g_catchContinuation = continuation;
-#if !defined(_M_PPC)
+#if !defined(_M_PPC) && !defined(_M_ALPHA)
             g_catchOuterFrame = outer_continuation_frame(continuation, (void *)(size_t)frame, fi);
 #endif
         }
@@ -343,6 +328,9 @@ EXCEPTION_DISPOSITION CXX_FRAME_HANDLER(EXCEPTION_RECORD *rec, void *establisher
     }
     return handle_frame(rec, (uint32_t)(size_t)establisherFrame, establisherFrame, fi,
                         state_from_pc(fi, dispatcher->ControlPc), -1);
+#elif defined(_M_ALPHA)
+    return handle_frame(rec, (uint32_t)(size_t)establisherFrame, establisherFrame, fi,
+                        *state_record(fi, establisherFrame), -1);
 #else
     return handle_frame(rec, (uint32_t)(size_t)establisherFrame, function_frame(establisherFrame, fi->NestingLevel),
                         fi, state_from_pc(fi, dispatcher->ControlPc), -1);
@@ -376,6 +364,30 @@ EXCEPTION_DISPOSITION __nt31_CxxFuncletHandler(EXCEPTION_RECORD *rec, void *esta
     parentFrame = ((void **)establisherFrame)[-1];
     return handle_frame(rec, (uint32_t)(size_t)establisherFrame, parentFrame, fi, state_from_pc(fi, dispatcher->ControlPc),
                         baseState);
+}
+#elif defined(_M_ALPHA)
+/* The handler of a catch funclet, for the try blocks in it. The state is
+   that of the function; the funclet runs in the state outside the try block
+   of its handler. */
+EXCEPTION_DISPOSITION __nt31_CxxFuncletHandler(EXCEPTION_RECORD *rec, void *establisherFrame, CONTEXT *context,
+                                               NT31DispatcherContext *dispatcher) {
+    const NT31FuncTable *fi = (const NT31FuncTable *)dispatcher->FunctionEntry->HandlerData;
+    uint32_t begin = dispatcher->FunctionEntry->BeginAddress, i;
+    void *parentFrame;
+    int32_t j;
+    (void)context;
+    if (!fi || !TABLE_MAGIC_OK(fi))
+        return ExceptionContinueSearch;
+    /* The frame pointer of the function, from the last quadword of the
+       funclet frame. */
+    parentFrame = (char *)(size_t)*(uint32_t *)((char *)establisherFrame - 8) + fi->FrameSize;
+    for (i = 0; i < fi->NumTryBlocks; ++i)
+        for (j = 0; j < fi->pTryBlockMap[i].NumCatches; ++j)
+            if ((uint32_t)(size_t)fi->pTryBlockMap[i].pHandlerArray[j].Handler == begin)
+                return handle_frame(rec, (uint32_t)(size_t)establisherFrame, parentFrame, fi,
+                                    *state_record(fi, parentFrame),
+                                    fi->pUnwindMap[fi->pTryBlockMap[i].TryLow].ToState);
+    return ExceptionContinueSearch;
 }
 #endif
 

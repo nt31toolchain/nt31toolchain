@@ -36,8 +36,8 @@ Do the steps in this sequence. Each step has a result that you can show.
    flag or an exception the smallest scope: one file, one target, one
    step (for example the configure check, not the whole build).
 6. **Keep the targets equal.** A change for one target can be correct for
-   the other two. Examine Intel 386, MIPS and PowerPC, and use one
-   solution and one layout for all of them, if possible.
+   the other three. Examine Intel 386, MIPS, PowerPC and Alpha, and use
+   one solution and one layout for all of them, if possible.
 7. **Verify.** Run the tests that CONTRIBUTING.md requires, and give the
    numbers (for example "MIPS static 80/80, DLL 86/86"). A new regression
    test MUST fail without the fix: show this once.

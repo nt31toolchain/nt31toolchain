@@ -23,6 +23,8 @@ set(NT31_TEST_LAUNCHER_mipsel "" CACHE STRING
   "Program that runs a MIPS test program, for example tools/test-launcher-ssh.sh")
 set(NT31_TEST_LAUNCHER_powerpcle "" CACHE STRING
   "Program that runs a PowerPC test program, for example tools/test-launcher-ssh.sh")
+set(NT31_TEST_LAUNCHER_alpha "" CACHE STRING
+  "Program that runs an Alpha test program, for example tools/test-launcher-ssh.sh")
 
 
 if(NT31_BUILD_TESTS)

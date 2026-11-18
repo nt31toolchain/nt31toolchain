@@ -2,9 +2,9 @@
 #
 #   cmake -DCMAKE_TOOLCHAIN_FILE=<prefix>/share/nt31/cmake/nt31-mipsel.cmake ...
 #
-# Use nt31-i686.cmake, nt31-mipsel.cmake or nt31-powerpcle.cmake, which set
-# NT31_TARGET and include this file. Variables that a project or the
-# command line can set:
+# Use nt31-i686.cmake, nt31-mipsel.cmake, nt31-powerpcle.cmake or
+# nt31-alpha.cmake, which set NT31_TARGET and include this file. Variables
+# that a project or the command line can set:
 #   NT31_CRT   "static" or "dll" (the default of CMake for Windows targets:
 #              the DLL C runtime, crtdll.dll).
 #   NT31_FIND_ROOT_PATH
@@ -23,6 +23,9 @@ if(NT31_TARGET STREQUAL "mipsel")
 elseif(NT31_TARGET STREQUAL "powerpcle")
   set(NT31_TRIPLE powerpcle-windows-msvc)
   set(CMAKE_SYSTEM_PROCESSOR ppc)
+elseif(NT31_TARGET STREQUAL "alpha")
+  set(NT31_TRIPLE alpha-windows-msvc)
+  set(CMAKE_SYSTEM_PROCESSOR alpha)
 else()
   set(NT31_TRIPLE i686-pc-windows-msvc)
   set(CMAKE_SYSTEM_PROCESSOR x86)

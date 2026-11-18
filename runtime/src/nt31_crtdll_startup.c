@@ -1,13 +1,7 @@
-/* Start-up code of programs and DLLs with the C runtime DLL of the system
-   (crtdll.dll), for the targets whose Microsoft libraries have none:
-   PowerPC (Visual C++ 4.0 has start-up code only for msvcrt40.dll). It does
-   what the start-up objects of crtdll.lib in the Windows NT 3.1 SDK do:
-   mainCRTStartup, WinMainCRTStartup, _DllMainCRTStartup with _CRT_INIT, a
-   default DllMain, the C++ initializer table and the TLS directory.
-
-   The file is compiled once for each part (NT31_STARTUP_PART): an object
-   file of a program must not name WinMain or DllMain, and one of a DLL not
-   main. */
+/* Start-up code for crtdll.dll: of programs for PowerPC and Alpha, whose
+   Microsoft libraries may have none, and of DLLs for all targets, with a
+   list of atexit functions for each DLL. Each part (NT31_STARTUP_PART) is
+   a separate object: a program must not name DllMain, a DLL not main. */
 
 #include <windows.h>
 
