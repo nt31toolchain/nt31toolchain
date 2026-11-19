@@ -3,6 +3,11 @@
 # the functions of later systems that curl uses. Without a certificate store
 # in the system, curl takes curl-ca-bundle.crt beside the program (the Mozilla
 # CA certificates of curl.se, MPL 2.0) or the option --cacert.
+set(curl_ca_bundle ${CMAKE_BINARY_DIR}/cacert-2026-09-25.pem)
+if(NOT EXISTS ${curl_ca_bundle})
+  file(DOWNLOAD https://curl.se/ca/cacert-2026-09-25.pem ${curl_ca_bundle}
+    EXPECTED_HASH SHA256=a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505)
+endif()
 nt31_port_source(curl_source apps/curl)
 nt31_require_port(openssl zlib zstd)
 ExternalProject_Add(curl
@@ -25,17 +30,11 @@ ExternalProject_Add(curl
     -DZSTD_LIBRARY=${NT31_PREFIX_zstd}/lib/zstd_static.lib
     -DCURL_BROTLI=OFF -DCURL_USE_LIBPSL=OFF
     -DCURL_USE_LIBSSH2=OFF -DCURL_USE_PKGCONFIG=OFF -DBUILD_LIBCURL_DOCS=OFF
-    -DBUILD_MISC_DOCS=OFF -DENABLE_CURL_MANUAL=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF)
-set(curl_ca_bundle ${CMAKE_BINARY_DIR}/cacert-2026-09-25.pem)
-if(NOT EXISTS ${curl_ca_bundle})
-  file(DOWNLOAD https://curl.se/ca/cacert-2026-09-25.pem ${curl_ca_bundle}
-    EXPECTED_HASH SHA256=a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505)
-endif()
-ExternalProject_Add_Step(curl dist
+    -DBUILD_MISC_DOCS=OFF -DENABLE_CURL_MANUAL=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF
+  INSTALL_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target install
   COMMAND ${CMAKE_COMMAND} -E make_directory ${NT31_DIST}/curl
   COMMAND ${CMAKE_COMMAND} -E copy ${NT31_PREFIX_curl}/bin/curl.exe ${NT31_DIST}/curl/
-  COMMAND ${CMAKE_COMMAND} -E copy ${curl_ca_bundle} ${NT31_DIST}/curl/curl-ca-bundle.crt
-  DEPENDEES install)
+  COMMAND ${CMAKE_COMMAND} -E copy ${curl_ca_bundle} ${NT31_DIST}/curl/curl-ca-bundle.crt)
 nt31_require_port(nsis)
 nt31_port_installer(curl NAME "curl" VERSION 8.14.1 STAGE ${NT31_DIST}/curl
   MARKER curl.exe NT3_DIRECTORY CURL LICENSE ${curl_source}/COPYING)
