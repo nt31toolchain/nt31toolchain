@@ -29,6 +29,8 @@ Var SdkField3
 Var SdkDownload
 Var SdkDownloadBox
 
+!define MUI_ICON "@CMAKE_SOURCE_DIR@/cmake/nt31-toolchain.ico"
+!define MUI_UNICON "@CMAKE_SOURCE_DIR@/cmake/nt31-toolchain.ico"
 !insertmacro MUI_PAGE_LICENSE "@CMAKE_SOURCE_DIR@/LICENSE"
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_DIRECTORY
@@ -114,6 +116,7 @@ Section "Toolchain" SectionToolchain
   WriteRegStr HKCU "Software\NT31 SDK" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${NAME} ${VERSION}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" '"$INSTDIR\uninstall.exe"'
 SectionEnd
 
 SectionGroup "Libraries for the targets" SectionLibraries
