@@ -4,11 +4,11 @@
 # XInput; joystick and haptic have the dummy drivers. winapi/ has the functions
 # of later systems. See README.md in this directory and ../../CHANGES.md.
 nt31_port_source(sdl3_source libs/sdl3)
-set(sdl3_flags "-DSDL_DISABLE_WINDOWS_IME ${NT31_WINAPI_C_FLAGS}")
+set(sdl3_flags -DSDL_DISABLE_WINDOWS_IME)
 ExternalProject_Add(sdl3
   SOURCE_DIR ${sdl3_source}
   CMAKE_ARGS ${NT31_CMAKE_ARGS} -DCMAKE_INSTALL_PREFIX=${NT31_PREFIX_sdl3}
-    "-DCMAKE_C_FLAGS=${sdl3_flags}" "-DCMAKE_CXX_FLAGS=${sdl3_flags}" ${NT31_WINAPI_CMAKE_ARGS}
+    "-DCMAKE_C_FLAGS=${sdl3_flags}" "-DCMAKE_CXX_FLAGS=${sdl3_flags}" -DNT31_WINAPI=ON
     -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
     # SDL_ASSEMBLY=OFF: Windows NT 3.x does not keep the SSE registers.
     -DSDL_INSTALL_DOCS=OFF -DSDL_WINMM=ON -DSDL_ASSEMBLY=OFF

@@ -115,6 +115,11 @@ clang -I<prefix>/include/nt31/winapi app.c -o app.exe \
   -fms-runtime-lib=dll -lnt31_winapi -ladvapi32 -luser32
 ```
 
+With CMake, `-DNT31_WINAPI=ON` gives the layer to all targets of a
+project (also of a project that does not know the toolchain); in a
+`CMakeLists.txt`, `include(NT31WinAPI)` and
+`target_link_libraries(app PRIVATE nt31::winapi)` give it to one target.
+
 ## More
 
 - [using-details.md](using-details.md): what the runtime adds to the C

@@ -47,7 +47,8 @@ project follows [Semantic Versioning](https://semver.org/).
   run-time library (`share/doc/nt31/runtime/THIRD-PARTY-NOTICES.txt`); the
   installers of the ports put them beside the programs.
 - CMake toolchain files and Meson cross files; make and autoconf work with
-  the plain compiler commands.
+  the plain compiler commands. With CMake, `-DNT31_WINAPI=ON` gives all
+  targets of a project the Windows API layer.
 - Packages: a self-extracting installer for Linux hosts and an installer
   for Windows hosts (x86-64); both can take the Microsoft SDKs from
   archive.org.
