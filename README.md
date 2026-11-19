@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/nt31-toolchain-banner.svg" alt="NT 3.1 Toolchain" width="800"></p>
+
 # NT 3.1 SDK toolchain
 
 A current C and C++ compiler for Windows NT 3.1. The toolchain combines
