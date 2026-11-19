@@ -34,6 +34,14 @@ $ mipsel-windows-msvc-clang++ -std=c++23 hello.cpp -o hello.exe
   the Pale Moon browser ("Old Moon"), games and more; see
   [ports/](ports/README.md).
 
+![Ports on Windows NT 3.51 for MIPS: Old Moon, Python with Tk, IDLE,
+MuPDF, Vim, 7-Zip, File Manager, PuTTY, nginx, curl, OpenSSH, an NSIS
+installer, OpenTTD, Simutrans, ClassiCube and LEGO®
+Island](docs/ports-montage.png)
+
+The ports on Windows NT 3.51 for MIPS (QEMU). The `results/` directory of
+each port has the full screenshots.
+
 ## Getting started
 
 The toolchain needs the **Microsoft Windows NT 3.1 SDK** (the directory
