@@ -33,6 +33,9 @@ include(NT31WinAPI)
 target_link_libraries(app PRIVATE nt31::winapi)
 ```
 
+or for all targets of a project, also of one that does not know the
+layer: `cmake -DNT31_WINAPI=ON ...`.
+
 Without CMake:
 
 ```

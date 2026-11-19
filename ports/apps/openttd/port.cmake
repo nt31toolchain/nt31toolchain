@@ -28,16 +28,16 @@ ExternalProject_Add(openttd-host-tools
 set(openttd_stage ${NT31_DIST}/openttd)
 # -mcmodel=large on PowerPC: openttd.exe has more global symbols than the
 # 64 KB TOC of a PowerPC image can address.
-set(openttd_cxx_flags "${NT31_WINAPI_C_FLAGS} -DSTRICT")
+set(openttd_cxx_flags "-DSTRICT")
 if(NT31_TARGET STREQUAL "powerpcle")
   set(openttd_cxx_flags "${openttd_cxx_flags} -mcmodel=large")
 endif()
 ExternalProject_Add(openttd
   DEPENDS openttd-host-tools zlib xz libpng curl
   SOURCE_DIR ${openttd_source}
-  CMAKE_ARGS ${NT31_CMAKE_ARGS} ${NT31_WINAPI_CMAKE_ARGS}
+  CMAKE_ARGS ${NT31_CMAKE_ARGS} -DNT31_WINAPI=ON
     "-DCMAKE_CXX_STANDARD_LIBRARIES=${nt31_winapi_libraries} -lshell32"
-    "-DCMAKE_C_FLAGS=${NT31_WINAPI_C_FLAGS}" "-DCMAKE_CXX_FLAGS=${openttd_cxx_flags}"
+    "-DCMAKE_CXX_FLAGS=${openttd_cxx_flags}"
     -DHOST_BINARY_DIR=${openttd_host} -DOPTION_WIN32_USE_CURL=ON -DOPTION_WIN32_NO_DIRECTMUSIC=ON
     -DCMAKE_DISABLE_FIND_PACKAGE_OpenGL=ON
     -DCMAKE_INSTALL_PREFIX=${openttd_stage}

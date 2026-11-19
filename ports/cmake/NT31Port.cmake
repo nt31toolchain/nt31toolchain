@@ -9,9 +9,9 @@
 #                              that a package can have it as a component
 #   NT31_DIST                  where the applications put their results
 #   NT31_CMAKE_ARGS            arguments for a port with a CMake build
-#                              (without CMAKE_INSTALL_PREFIX)
-#   NT31_WINAPI_C_FLAGS, NT31_WINAPI_CMAKE_ARGS
-#                              for a CMake port that needs winapi/
+#                              (without CMAKE_INSTALL_PREFIX); a port that
+#                              needs winapi/ adds -DNT31_WINAPI=ON
+#   NT31_WINAPI_INCLUDE        the headers of winapi/, for other builds
 #   NT31_ENV                   "cmake -E env ..." with the tools of the SDK in
 #                              PATH; put it before a command
 #   NT31_JOBS                  number of parallel jobs for make
@@ -79,16 +79,6 @@ if(NT31_COMPILER_LAUNCHER)
     -DCMAKE_C_COMPILER_LAUNCHER=${NT31_COMPILER_LAUNCHER}
     -DCMAKE_CXX_COMPILER_LAUNCHER=${NT31_COMPILER_LAUNCHER})
 endif()
-
-# For a port with a CMake build that uses functions of later systems without
-# a change of its source: the headers and the library of winapi/ for all its
-# files and programs. Append NT31_WINAPI_C_FLAGS to CMAKE_C_FLAGS.
-set(NT31_WINAPI_C_FLAGS "-isystem ${NT31_WINAPI_INCLUDE}")
-set(nt31_winapi_libraries "-L${NT31_SDK}/lib/nt31/${NT31_TRIPLE}/winapi -lnt31_winapi -ladvapi32 -luser32 -lgdi32 -lkernel32")
-set(NT31_WINAPI_CMAKE_ARGS
-  "-DCMAKE_RC_FLAGS=/C 1252 -I ${NT31_WINAPI_INCLUDE}"
-  "-DCMAKE_C_STANDARD_LIBRARIES=${nt31_winapi_libraries}"
-  "-DCMAKE_CXX_STANDARD_LIBRARIES=${nt31_winapi_libraries}")
 
 # nt31_port_source(<variable> <port directory>): the directory of the
 # submodule with the source of a port; stops if it is empty.

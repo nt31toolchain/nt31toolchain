@@ -9,6 +9,9 @@
 #              the DLL C runtime, crtdll.dll).
 #   NT31_FIND_ROOT_PATH
 #              directories with include/ and lib/ of libraries for the target
+#   NT31_WINAPI
+#              ON: the Windows API layer for all targets of the project (its
+#              headers before those of the SDK, and its libraries)
 #
 # The file is not necessary for a simple project: CC=<triple>-clang is
 # sufficient (see docs/using.md). It gives the Windows conventions (.exe,
@@ -58,7 +61,18 @@ if(NT31_CRT STREQUAL "static")
 elseif(NT31_CRT STREQUAL "dll")
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
 endif()
-list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES NT31_TARGET NT31_CRT NT31_FIND_ROOT_PATH)
+if(NT31_WINAPI)
+  foreach(lang C CXX RC)
+    set(CMAKE_${lang}_STANDARD_INCLUDE_DIRECTORIES ${NT31_PREFIX}/include/nt31/winapi)
+  endforeach()
+  if(NOT CMAKE_EXE_LINKER_FLAGS_INIT MATCHES "nt31_winapi")
+    foreach(kind EXE SHARED MODULE)
+      string(APPEND CMAKE_${kind}_LINKER_FLAGS_INIT
+        " -L${NT31_PREFIX}/lib/nt31/${NT31_TRIPLE}/winapi -lnt31_winapi -ladvapi32 -luser32 -lgdi32")
+    endforeach()
+  endif()
+endif()
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES NT31_TARGET NT31_CRT NT31_FIND_ROOT_PATH NT31_WINAPI)
 set(NT31_PREFIX ${NT31_PREFIX} CACHE INTERNAL "The directory of the NT 3.1 SDK toolchain")
 set(NT31_TRIPLE ${NT31_TRIPLE} CACHE INTERNAL "The target triple")
 
