@@ -107,8 +107,4 @@ typedef struct tagIMECHARPOSITION {
 #define ISC_SHOWUIALL 0xC000000F
 
 #include <nt31_winapi_shims_imm.h>
-#define ImmSetCompositionFont ImmSetCompositionFontW
-#define ImmGetCompositionFont ImmGetCompositionFontW
-#define ImmGetDescription ImmGetDescriptionW
-#define ImmGetIMEFileName ImmGetIMEFileNameW
 #endif

@@ -4,6 +4,13 @@ All notable changes to this project are in this file. The format is that
 of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The input method functions (`Imm...`) use their ANSI forms when
+  `UNICODE` is not defined.
+
 ## [0.1.0] - 2026-11-19
 
 The first release.
