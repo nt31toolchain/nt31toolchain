@@ -253,8 +253,10 @@ All under `__NT31_SDK__`, in the Windows layer
    connection to the service controller on Windows NT 3.1 for a start
    that is not one of a service), `sshd-session.c` (ends the session
    jobs), `inc/sys/types.h` (`dev_t` with 32 bits).
-2. **Sockets and file descriptors**: `socketio.c`, `w32fd.c`.
-3. **Terminal, signals, log**: `win32_pty.c`, `signal.c`, `w32log.c`.
+2. **File times** (`misc.c`, `misc_internal.h`): `time_t` has 32 bits;
+   the file times go directly into the 64-bit fields of `struct _stat64`.
+3. **Sockets and file descriptors**: `socketio.c`, `w32fd.c`.
+4. **Terminal, signals, log**: `win32_pty.c`, `signal.c`, `w32log.c`.
 
 ## apps/nsis (NSIS 3.11)
 

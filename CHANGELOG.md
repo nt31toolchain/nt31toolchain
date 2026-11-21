@@ -10,6 +10,7 @@ project follows [Semantic Versioning](https://semver.org/).
 
 - The input method functions (`Imm...`) use their ANSI forms when
   `UNICODE` is not defined.
+- OpenSSH gives the correct file times.
 
 ## [0.1.0] - 2026-11-19
 
