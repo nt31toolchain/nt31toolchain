@@ -80,6 +80,9 @@ are made with generative AI: these changes are not for ClassiCube.
    Program Manager of Windows NT 3.x shows: `simutrans.ico` gets the one
    of its earlier version, `stormoog.ico` (the first icon of the program)
    one with the 16 standard colours. The images for later systems stay.
+5. **Header of `std::atoi`** (`src/simutrans/tool/simtool.cc`): the
+   source includes `<cstdlib>`; libc++ 23 does not include it through
+   other headers.
 
 ## apps/nginx (nginx 1.31.8)
 
