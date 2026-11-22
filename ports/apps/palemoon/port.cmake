@@ -20,9 +20,10 @@ if(NOT NT31_AUTOCONF213)
 endif()
 
 # -Wno-ignored-attributes: on MIPS each __stdcall gives a warning.
+# -Wno-error=incompatible-pointer-types: NSPR gives a PRInt32 * for a DWORD *.
 # -mcmodel=large on PowerPC: xul.dll has more global symbols than the 64 KB
 # TOC of a PowerPC image can address.
-set(palemoon_flags "--target=${NT31_TRIPLE} -fms-runtime-lib=dll -DSTRICT -Wno-ignored-attributes -I${NT31_WINAPI_INCLUDE}")
+set(palemoon_flags "--target=${NT31_TRIPLE} -fms-runtime-lib=dll -DSTRICT -Wno-ignored-attributes -Wno-error=incompatible-pointer-types -I${NT31_WINAPI_INCLUDE}")
 if(NT31_TARGET STREQUAL "powerpcle")
   set(palemoon_flags "${palemoon_flags} -mcmodel=large")
 endif()

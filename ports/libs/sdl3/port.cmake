@@ -4,7 +4,9 @@
 # XInput; joystick and haptic have the dummy drivers. winapi/ has the functions
 # of later systems. See README.md in this directory and ../../CHANGES.md.
 nt31_port_source(sdl3_source libs/sdl3)
-set(sdl3_flags -DSDL_DISABLE_WINDOWS_IME)
+# -Wno-error=incompatible-pointer-types: waveOutOpen of the SDK of 1993 takes
+# an LPWAVEFORMAT, later ones a WAVEFORMATEX.
+set(sdl3_flags "-DSDL_DISABLE_WINDOWS_IME -Wno-error=incompatible-pointer-types")
 ExternalProject_Add(sdl3
   SOURCE_DIR ${sdl3_source}
   CMAKE_ARGS ${NT31_CMAKE_ARGS} -DCMAKE_INSTALL_PREFIX=${NT31_PREFIX_sdl3}

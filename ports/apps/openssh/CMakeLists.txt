@@ -109,7 +109,8 @@ target_link_libraries(settings INTERFACE nt31::winapi)
 target_compile_options(settings INTERFACE
   -O2 -w -fcommon --include=${HERE}/nt31_openssh.h
   -Wno-error=implicit-function-declaration -Wno-error=implicit-int
-  -Wno-error=int-conversion -Wno-error=incompatible-function-pointer-types)
+  -Wno-error=int-conversion -Wno-error=incompatible-function-pointer-types
+  -Wno-error=incompatible-pointer-types)
 target_include_directories(settings INTERFACE
   ${HERE}/include ${W} ${W}/${compat}/inc ${W}/${compat} ${W}/contrib/win32/openssh
   ${W}/openbsd-compat ${OPENSSL_INCLUDE} ${ZLIB_INCLUDE})

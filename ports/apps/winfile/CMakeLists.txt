@@ -28,7 +28,9 @@ target_compile_definitions(winfile PRIVATE
   # Distinct handle and procedure types, as later SDK versions have them.
   STRICT)
 # -Wno-implicit-int: the sources have declarations of the kind "static x = 0;".
-target_compile_options(winfile PRIVATE -w $<$<COMPILE_LANGUAGE:C>:-Wno-implicit-int>)
+# -Wno-error=incompatible-pointer-types: MenuHelp gets its IDs as LPDWORD.
+target_compile_options(winfile PRIVATE -w
+  $<$<COMPILE_LANGUAGE:C>:-Wno-implicit-int -Wno-error=incompatible-pointer-types>)
 set_source_files_properties(${S}/res.rc PROPERTIES COMPILE_DEFINITIONS NOWINRES)
 target_link_libraries(winfile PRIVATE nt31::winapi comctl32 comdlg32 shell32 version mpr)
 install(TARGETS winfile RUNTIME DESTINATION .)

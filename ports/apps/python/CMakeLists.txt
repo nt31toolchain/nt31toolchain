@@ -88,7 +88,9 @@ foreach(line ${lines})
 endforeach()
 
 add_library(settings INTERFACE)
-target_compile_options(settings INTERFACE -O2 -w --include=${HERE}/nt31_python.h)
+# -Wno-error=incompatible-pointer-types: int for DWORD in some calls.
+target_compile_options(settings INTERFACE -O2 -w --include=${HERE}/nt31_python.h
+  -Wno-error=incompatible-pointer-types)
 target_include_directories(settings INTERFACE
   ${WINAPI_INCLUDE} ${CMAKE_BINARY_DIR} ${CMAKE_BINARY_DIR}/Python ${SRC}/Include ${SRC}/Include/internal
   ${SRC}/PC ${SRC}/Python ${SRC}/Modules/_hacl/include ${SRC}/Modules/expat
