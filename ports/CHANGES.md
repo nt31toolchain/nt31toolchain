@@ -363,7 +363,10 @@ that keeps the error code of the system, the object namespaces
    `layout/svg`, `layout/style`, `dom/canvas`): the platform
    `gfxWindowsPlatformNT3.cpp` with GDI surfaces and GDI fonts; no
    Direct3D, Direct2D, DirectWrite, ANGLE; Skia and the other libraries
-   with portable C code.
+   with portable C code. The YUV row filter (`gfx/ycbcr`) has no MMX
+   version and the colour management (`gfx/qcms`) no SSE version: clang
+   20 and later make the MMX intrinsics, which these versions use, of
+   SSE2 instructions.
 7. **Media** (`dom/media`, `media/*`, `layout/media`): no Media
    Foundation; ffvpx, libvpx, libtheora, libwebp, libstagefright with
    portable C code; MIPS byte order; PowerPC in libstagefright's
