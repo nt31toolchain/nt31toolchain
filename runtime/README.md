@@ -50,7 +50,8 @@ functions of the Windows API.
 | `nt31_errno.c` | `_errno()` for the C runtime that has `errno` as a variable |
 | `nt31_atomic.c` | 64-bit atomic operations |
 | `nt31_threads.c`, `nt31_apc.c`, `nt31_tls.c` | Thread functions of later systems, user APCs and waitable timers, `thread_local` |
-| `nt31_win32_compat.c`, `nt31_security.c`, `nt31_utf8.c` | File, security and code page functions of later systems; `_resetstkoflw` |
+| `nt31_win32_compat.c`, `nt31_security.c`, `nt31_utf8.c` | File, security, processor, locale and code page functions of later systems; `_resetstkoflw` |
+| `nt31_locale_names.c` | The locale names of Windows Vista for the locale identifiers, for `GetLocaleInfoEx` here and the locale functions of `winapi/` |
 | `nt31_winsock2.c` | Windows Sockets 2 |
 | `nt31_wmain.c`, `nt31_wwinmain.c` | Start-up for `wmain` and `wWinMain` |
 | `nt31_wargv.c` | The wide argument table `__wargv` |

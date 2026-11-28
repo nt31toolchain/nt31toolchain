@@ -3,7 +3,7 @@
 # NT 3.1 SDK toolchain
 
 A current C and C++ compiler for Windows NT 3.1. The toolchain combines
-clang and lld (LLVM 19) with the Microsoft Windows NT 3.1 SDK of 1993, a
+clang and lld (LLVM 23) with the Microsoft Windows NT 3.1 SDK of 1993, a
 run-time library that adds what the C runtime of that time does not have,
 and a layer with functions of later Windows versions. Programs run on
 Windows NT 3.1 and all later versions.

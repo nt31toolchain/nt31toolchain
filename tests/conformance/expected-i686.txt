@@ -25,10 +25,3 @@ Regression-C++-exception_spec_test
 
 # The test expects the structure sizes of a 64-bit target.
 ms_struct-bitfield-1
-
-# Inline assembly that loads the register which the compiler uses as the
-# base pointer of the function (ESI) in a function with a dynamic stack
-# allocation and a realigned stack. The programs pass without those
-# assembly statements.
-x86-dyn_stack_alloc_realign
-x86-dyn_stack_alloc_realign2

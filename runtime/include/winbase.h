@@ -25,6 +25,21 @@ extern "C" {
 #endif
 VOID WINAPI GetSystemTimeAsFileTime(LPFILETIME lpFileTime);
 
+/* Functions of Windows 7 and Vista that libc++ uses; see
+   nt31_win32_compat.c. */
+#ifndef ALL_PROCESSOR_GROUPS
+#define ALL_PROCESSOR_GROUPS 0xffff
+#endif
+DWORD WINAPI GetActiveProcessorCount(WORD group);
+#define LOCALE_NAME_MAX_LENGTH 85
+#define LOCALE_NAME_INVARIANT L""
+#define LOCALE_NAME_USER_DEFAULT NULL
+#define LOCALE_NAME_SYSTEM_DEFAULT L"!x-sys-default-locale"
+#ifndef LOCALE_IDEFAULTANSICODEPAGE
+#define LOCALE_IDEFAULTANSICODEPAGE 0x00001004
+#endif
+int WINAPI GetLocaleInfoEx(LPCWSTR name, DWORD type, LPWSTR data, int size);
+
 /* File API of later Windows versions that libc++'s <filesystem> uses.
    Implemented in nt31_win32_compat.c: by-handle queries go to the native
    NT calls in ntdll.dll, which Windows NT 3.1 already has. Symbolic and
@@ -392,6 +407,8 @@ NT31_INTERLOCKED PVOID WINAPI InterlockedExchangePointer(PVOID volatile *target,
 NT31_INTERLOCKED PVOID WINAPI InterlockedCompareExchangePointer(PVOID volatile *target, PVOID exchange, PVOID comparand) {
     return __sync_val_compare_and_swap(target, comparand, exchange);
 }
+/* A macro in later SDK versions; sources test it with #ifdef. */
+#define InterlockedCompareExchangePointer InterlockedCompareExchangePointer
 NT31_INTERLOCKED LONGLONG WINAPI InterlockedCompareExchange64(LONGLONG volatile *target, LONGLONG exchange,
                                                        LONGLONG comparand) {
     __atomic_compare_exchange_n(target, &comparand, exchange, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);

@@ -276,6 +276,20 @@ def fix_errno(text):
                   r"extern int * __cdecl __nt31_errno(void);\n#define\1errno\2(*__nt31_errno())", text)
 
 
+CTYPE_MACROS = re.compile(r"^#define is(alpha|upper|lower|digit|xdigit|space|punct|alnum|print|graph)\(_c\).*\n"
+                          r"(?:#define is\w+\(_c\).*\n)*", re.M)
+
+
+def fix_ctype(text):
+    """The classification macros only for C: C++ calls the functions, as
+    the C library of libc++ requires (libc++ 19 removed the macros in its
+    own ctype.h)."""
+    text, count = CTYPE_MACROS.subn(lambda m: "#ifndef __cplusplus\n" + m.group(0) + "#endif\n", text, count=1)
+    if count != 1:
+        sys.exit("overlay.py: ctype.h does not have the expected content (isalpha)")
+    return text
+
+
 def _insert_before(text, pattern, block, what):
     match = re.search(pattern, text, re.M)
     if not match:
@@ -411,6 +425,8 @@ def generate(src, out):
                     with_wcsftime = fix_alpha_setjmp(fix_ppc_setjmp(with_wcsftime))
                 elif name in ("excpt.h", "float.h"):
                     with_wcsftime = fix_ppc_mips_parts(with_wcsftime)
+                elif name == "ctype.h":
+                    with_wcsftime = fix_ctype(with_wcsftime)
             if directory == "" and name == "wingdi.h":
                 with_wcsftime = fix_devmode(with_wcsftime)
             if directory == "sys" and name == "utime.h":

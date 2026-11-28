@@ -67,9 +67,8 @@ What the defaults are:
 - Libraries: `kernel32.lib` by default. Add others with `-luser32`,
   `-lgdi32` and so on.
 - C++: libc++ with exceptions, RTTI, `<iostream>`, `<filesystem>`,
-  `<thread>`; any `-std=` that clang 19 knows (up to `c++23` and
-  `c++2c`). The libc++ tests ran with the latest standard (see
-  `tests/conformance/`).
+  `<thread>`; any `-std=` that clang 23 knows (up to `c++26`). The libc++
+  tests of `tests/conformance/` use the latest standard.
 - C: the run-time library (`runtime/`) is active for C too
   (see **C programs** below).
 - `__try`/`__except`/`__finally` work on all targets (see
@@ -89,8 +88,10 @@ What the defaults are:
 - Processor: i386 code is for a 486 or later (`-march=i486` in the
   configuration file). clang's own default for this triple is a
   Pentium 4 with SSE2; Windows NT 3.x does not enable SSE, so such a
-  program stops with an illegal instruction there. MIPS code is for
-  the R4000, PowerPC code for the 601 and later.
+  program stops with an illegal instruction there. The MMX intrinsics
+  of `mmintrin.h` use SSE2 instructions in clang 20 and later, so i386
+  code cannot use them. MIPS code is for the R4000, PowerPC code for
+  the 601 and later.
 - `-g` writes debug information for the debuggers of Windows NT 3.x
   into the program; see **Debug information**.
 - clang's own `stdarg.h`, `stddef.h`, `limits.h` come before the SDK

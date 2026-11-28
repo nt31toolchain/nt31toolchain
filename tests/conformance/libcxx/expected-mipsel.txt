@@ -12,6 +12,9 @@ std/language.support/cmp/cmp.alg/strong_order_long_double.verify.cpp
 std/language.support/cmp/cmp.alg/compare_strong_order_fallback.pass.cpp
 std/language.support/cmp/cmp.alg/strong_order.pass.cpp
 std/utilities/charconv/charconv.msvc/test.pass.cpp
+# clang evaluates constant expressions with this encoding too: a division
+# by a complex number with a NaN part gives a NaN at compile time.
+std/numerics/complex.number/complex.ops/complex_divide_complex.pass.cpp
 
 # fwrite of the C runtime of 1993 does not set errno for a stream that is
 # open only for reading; std::print reports another error text.
@@ -30,3 +33,14 @@ std/input.output/filesystems/fs.op.funcs/fs.op.temp_dir_path/temp_directory_path
 # A time limit of 25 ms after a sleep of 250 ms: the clock tick of Windows
 # NT is 10 ms, and the emulated system (QEMU) is slow and loaded.
 std/thread/thread.mutex/thread.lock/thread.lock.unique/thread.lock.unique.locking/lock.pass.cpp
+
+# Atomics of 5 to 7 bytes need the functions of libatomic
+# (__atomic_load, __atomic_compare_exchange), which the toolchain does not
+# have; on i686 clang compiles them inline.
+std/atomics/atomics.types.generic/cas_non_power_of_2.pass.cpp
+
+# type_info::name of libc++ without the runtime of Visual C++ gives the
+# decorated name ("?AW4align_val_t@std@@"); the test expects the name that
+# Visual C++ gives ("enum std::align_val_t"). libc++ has no demangler for
+# this case (libcxx/src/typeinfo.cpp).
+std/language.support/support.dynamic/align_val_t.pass.cpp

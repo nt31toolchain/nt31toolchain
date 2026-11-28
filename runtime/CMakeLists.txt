@@ -71,7 +71,7 @@ endif()
 
 # The C level: in both libraries.
 add_library(c_level OBJECT
-  ${S}/nt31_runtime.c ${S}/nt31_locale.c ${S}/nt31_win32_compat.c ${S}/nt31_threads.c
+  ${S}/nt31_runtime.c ${S}/nt31_locale.c ${S}/nt31_locale_names.c ${S}/nt31_win32_compat.c ${S}/nt31_threads.c
   ${S}/nt31_errno.c ${S}/nt31_printf.c ${S}/nt31_positional.c ${S}/nt31_tls.c ${S}/nt31_winsock2.c ${S}/nt31_in6addr.c
   ${S}/nt31_file64.c ${S}/nt31_math.c ${S}/nt31_atomic.c ${S}/nt31_secure.c
   ${S}/nt31_utf8.c ${S}/nt31_apc.c ${S}/nt31_wide.c ${S}/nt31_wargv.c ${S}/nt31_strtod.c ${S}/nt31_strftime.c ${S}/nt31_scanf.c

@@ -7,3 +7,21 @@ std/input.output/iostream.format/print.fun/print.file.pass.cpp
 std/input.output/iostream.format/print.fun/println.file.pass.cpp
 std/input.output/iostream.format/print.fun/vprint_nonunicode.file.pass.cpp
 std/input.output/iostream.format/print.fun/vprint_unicode.file.pass.cpp
+
+# type_info::name of libc++ without the runtime of Visual C++ gives the
+# decorated name ("?AW4align_val_t@std@@"); the test expects the name that
+# Visual C++ gives ("enum std::align_val_t"). libc++ has no demangler for
+# this case (libcxx/src/typeinfo.cpp).
+std/language.support/support.dynamic/align_val_t.pass.cpp
+
+# clang does not support coroutines on 32-bit x86 with the Microsoft ABI
+# (-Wcoroutines-unsupported-target), and the tests compile with -Werror.
+std/language.support/support.coroutines/coroutine.handle/coroutine.handle.prom/promise.pass.cpp
+std/language.support/support.coroutines/end.to.end/await_result.pass.cpp
+std/language.support/support.coroutines/end.to.end/bool_await_suspend.pass.cpp
+std/language.support/support.coroutines/end.to.end/expected.pass.cpp
+std/language.support/support.coroutines/end.to.end/fullexpr-dtor.pass.cpp
+std/language.support/support.coroutines/end.to.end/generator.pass.cpp
+std/language.support/support.coroutines/end.to.end/go.pass.cpp
+std/language.support/support.coroutines/end.to.end/multishot_func.pass.cpp
+std/language.support/support.coroutines/end.to.end/oneshot_func.pass.cpp

@@ -517,3 +517,33 @@ NT31_CRT_WEAK BOOL WINAPI GetVersionExA(LPOSVERSIONINFOA info) {
     info->szCSDVersion[0] = 0;
     return TRUE;
 }
+
+/* Windows 7 counts the processors of all groups; Windows NT 3.x has one
+   group. */
+NT31_CRT_WEAK DWORD WINAPI GetActiveProcessorCount(WORD group) {
+    typedef DWORD(WINAPI * function_type)(WORD);
+    function_type system = (function_type)kernel32_function_or_null("GetActiveProcessorCount");
+    SYSTEM_INFO info;
+
+    if (system)
+        return system(group);
+    GetSystemInfo(&info);
+    return info.dwNumberOfProcessors;
+}
+
+/* Windows Vista takes a locale name; Windows NT 3.x has the identifier
+   (LCID) of the name in the table of nt31_locale_names.c. */
+NT31_CRT_WEAK int WINAPI GetLocaleInfoEx(LPCWSTR name, LCTYPE type, LPWSTR data, int size) {
+    typedef int(WINAPI * function_type)(LPCWSTR, LCTYPE, LPWSTR, int);
+    function_type system = (function_type)kernel32_function_or_null("GetLocaleInfoEx");
+    LCID lcid;
+
+    if (system)
+        return system(name, type, data, size);
+    lcid = name == LOCALE_NAME_USER_DEFAULT ? GetUserDefaultLCID() : __nt31_lcid_of_locale_name(name);
+    if (lcid == 0) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return 0;
+    }
+    return GetLocaleInfoW(lcid, type, data, size);
+}

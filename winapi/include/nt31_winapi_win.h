@@ -1319,8 +1319,6 @@ typedef DWORD GEOTYPE, GEOCLASS;
 #define GEO_ISO3 5
 #define GetUserGeoID(geo_class) ((GEOID)GEOID_NOT_AVAILABLE)
 #define GetGeoInfoW(id, type, data, size, language) (SetLastError(ERROR_CALL_NOT_IMPLEMENTED), 0)
-/* A macro in later SDK versions; sources test it with #ifdef. */
-#define InterlockedCompareExchangePointer InterlockedCompareExchangePointer
 #ifndef STDMETHODCALLTYPE
 #define STDMETHODCALLTYPE __stdcall
 #endif

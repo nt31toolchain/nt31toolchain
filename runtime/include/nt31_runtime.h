@@ -207,6 +207,7 @@ struct _iobuf *__cdecl fopen(const char *name, const char *mode) __asm__("__nt31
 void *__cdecl malloc(size_t size) __attribute__((malloc, alloc_size(1))) NT31_RUNTIME_NAME("malloc");
 void *__cdecl calloc(size_t count, size_t size) __attribute__((malloc, alloc_size(1, 2))) NT31_RUNTIME_NAME("calloc");
 void *__cdecl realloc(void *block, size_t size) __attribute__((alloc_size(2))) NT31_RUNTIME_NAME("realloc");
+void __cdecl free(void *block);
 /* _putenv of the runtime of 1993 keeps the string of the caller in the
    environment; nt31_wide.c puts a copy there, as later runtimes do. */
 int __cdecl _putenv(const char *assignment) NT31_RUNTIME_NAME("putenv");
@@ -387,6 +388,11 @@ typedef void (*_invalid_parameter_handler)(const wchar_t *, const wchar_t *, con
 /* After a stack overflow that the program caught: makes the guard page
    of the stack again (nt31_win32_compat.c). 0 if that is not possible. */
 int _resetstkoflw(void);
+/* The locale names of Windows Vista (nt31_locale_names.c): the identifier
+   (LCID) of a name, 0 if it is not known; the name of an identifier and its
+   length with the zero, 0 if it is not known. */
+unsigned long __nt31_lcid_of_locale_name(const wchar_t *name);
+int __nt31_locale_name_of_lcid(unsigned long lcid, const wchar_t **name);
 /* <limits.h> of later runtimes. */
 #ifndef _I64_MAX
 #define _I64_MIN (-9223372036854775807LL - 1)

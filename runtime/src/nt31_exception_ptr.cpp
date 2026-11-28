@@ -1,13 +1,8 @@
 /* The functions behind std::exception_ptr of libc++ (__ExceptionPtr*).
-   libc++ declares them without extern "C", so this file is C++. Slot 0 of
-   an exception_ptr holds an NT31ActiveException (NULL: empty). */
+   libc++ declares them without extern "C", so this file is C++. An
+   exception_ptr holds an NT31ActiveException (NULL: empty). */
 
 #include "nt31_eh_abi.h"
-
-void __cdecl __ExceptionPtrCreate(void *thisPtr) {
-    ((void **)thisPtr)[0] = NULL;
-    ((void **)thisPtr)[1] = NULL;
-}
 
 void __cdecl __ExceptionPtrDestroy(void *thisPtr) { release_exception_object(*(NT31ActiveException **)thisPtr); }
 
@@ -15,8 +10,7 @@ void __cdecl __ExceptionPtrCopy(void *thisPtr, const void *otherPtr) {
     NT31ActiveException *ex = *(NT31ActiveException *const *)otherPtr;
     if (ex)
         __sync_fetch_and_add(&ex->refCount, 1);
-    ((void **)thisPtr)[0] = ex;
-    ((void **)thisPtr)[1] = NULL;
+    *(void **)thisPtr = ex;
 }
 
 void __cdecl __ExceptionPtrAssign(void *thisPtr, const void *otherPtr) {
@@ -25,20 +19,7 @@ void __cdecl __ExceptionPtrAssign(void *thisPtr, const void *otherPtr) {
     if (newEx)
         __sync_fetch_and_add(&newEx->refCount, 1);
     release_exception_object(oldEx);
-    ((void **)thisPtr)[0] = newEx;
-}
-
-bool __cdecl __ExceptionPtrToBool(const void *thisPtr) { return *(void *const *)thisPtr != NULL; }
-
-bool __cdecl __ExceptionPtrCompare(const void *a, const void *b) { return *(void *const *)a == *(void *const *)b; }
-
-void __cdecl __ExceptionPtrSwap(void *a, void *b) {
-    void *t0 = ((void **)a)[0];
-    void *t1 = ((void **)a)[1];
-    ((void **)a)[0] = ((void **)b)[0];
-    ((void **)a)[1] = ((void **)b)[1];
-    ((void **)b)[0] = t0;
-    ((void **)b)[1] = t1;
+    *(void **)thisPtr = newEx;
 }
 
 /* Called by make_exception_ptr: copies the object __except with the
@@ -47,15 +28,13 @@ void __cdecl __ExceptionPtrCopyException(void *thisPtr, const void *exceptObject
     NT31ActiveException *ex = copy_exception_object((void *)exceptObject, (NT31ThrowInfo *)throwInfoPtr);
     /* The caller keeps and destroys its object: use the copy constructor. */
     nt31_copy_construct(ex->object, (void *)exceptObject, ex->throwInfo->pCatchableTypeArray->CatchableTypes[0]);
-    ((void **)thisPtr)[0] = ex;
-    ((void **)thisPtr)[1] = NULL;
+    *(void **)thisPtr = ex;
 }
 
 /* The exception of the innermost running catch handler. */
 void __cdecl __ExceptionPtrCurrentException(void *thisPtr) {
     NT31ActiveException *ex = g_activeExceptions;
-    ((void **)thisPtr)[0] = ex ? nt31_eh_lasting_exception(ex) : NULL;
-    ((void **)thisPtr)[1] = NULL;
+    *(void **)thisPtr = ex ? nt31_eh_lasting_exception(ex) : NULL;
 }
 
 /* As in the runtime of Microsoft, the handler gets a copy that the copy

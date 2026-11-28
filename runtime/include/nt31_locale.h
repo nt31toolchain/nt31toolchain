@@ -38,6 +38,7 @@ int _iswalpha_l(wchar_t c, _locale_t locale);
 int _iswdigit_l(wchar_t c, _locale_t locale);
 int _iswpunct_l(wchar_t c, _locale_t locale);
 int _iswxdigit_l(wchar_t c, _locale_t locale);
+int _iswctype_l(wchar_t c, wchar_t type, _locale_t locale);
 wchar_t _towupper_l(wchar_t c, _locale_t locale);
 wchar_t _towlower_l(wchar_t c, _locale_t locale);
 

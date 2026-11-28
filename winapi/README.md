@@ -86,54 +86,63 @@ functions of Windows Sockets 2 that the run-time library makes
 (`getaddrinfo`, `WSAEventSelect`, ...). A port can call it, or define
 `GetProcAddress` as `nt31_winapi_GetProcAddress` for its build.
 
-Some functions of Windows NT 3.1 also have a wrapper for arguments of
-later systems: `LoadLibraryEx` and `CreateProcess` remove the flags that
-Windows NT 3.x does not know, and the functions that create or open a
-named mutex, event, semaphore or file mapping remove the object
-namespace `Local\` or `Global\` from the name before Windows 2000.
-Windows NT 3.1 ignores `LOAD_WITH_ALTERED_SEARCH_PATH`: there
-`LoadLibraryEx` puts the directory of the DLL in front of `PATH` during
-the call, so that the DLLs that it needs are found there.
-On Windows NT 3.x, `RegQueryInfoKey` gives the system its own variables
-for the results that are NULL, which the system does not allow, and
-`CreateWindowEx` gives a child window with a sunken edge of later
-versions (`WS_EX_CLIENTEDGE`) the frame of Windows NT 3.x.
-`FillRect` of Windows NT 3.1 does not take a system colour index
-(`COLOR_WINDOW + 1`) in place of a brush: use `GetSysColorBrush`.
-Windows NT 3.x has locale identifiers only. `LCIDToLocaleName`,
-`LocaleNameToLCID`, `GetLocaleInfoEx` and the default locale names have a
-table of the identifiers and names (language tags) that Windows uses
-(`nt31_winapi_locale.c`); a name or an identifier that is not in it fails
-with `ERROR_INVALID_PARAMETER`. The other functions with a locale name
-take each name as the locale of the user. `GetLocaleInfo` takes the ISO
-names of Windows NT 4.0 (`LOCALE_SISO639LANGNAME`,
-`LOCALE_SISO3166CTRYNAME`) from the same table.
-On Windows NT 3.x `CreateProcess` gives a process that inherits no
-handles copies of the standard handles of the caller (files and pipes),
-as later systems do; the system gives it only the handle values.
-`GetEnvironmentVariable` sets `ERROR_ENVVAR_NOT_FOUND` for a missing
-variable, which Windows NT 3.x does not do. Before Windows NT 3.51,
-`DialogBoxParam`, `CreateDialogParam` and their `Indirect` forms change
-an extended dialog template (`DIALOGEX`) into a `DIALOG` template, the
-only format that Windows NT 3.1 reads (`nt31_winapi_dialog.c`); help
-identifiers, the weight, italic flag and character set of the font, and
-the upper 16 bits of control identifiers are lost. On Windows NT 3.x,
-`TrackPopupMenu` removes the flags that the system does not know and
-gives the command for `TPM_RETURNCMD`; the window gets the notifications
-of the menu also with `TPM_NONOTIFY`. Before Windows NT 4.0,
-`SHBrowseForFolder` shows a folder dialog of the layer
-(`nt31_winapi_browse.c`); `SHGetPathFromIDList` reads its result.
-Before Windows 2000, job objects are lists in the process
-(`nt31_winapi_job.c`): `TerminateJobObject`, and the normal end of the
-process that made a job with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, end
-the processes of the job and the processes that they started. Windows NT
-3.1 does not record the parent of a process: there only the processes of
-the job end. The system does not enforce a job, and other limits fail
-with `ERROR_NOT_SUPPORTED`. Before Windows NT 3.5, an I/O completion port
-is a queue of the layer (`nt31_winapi_iocp.c`) for
-`PostQueuedCompletionStatus` and `GetQueuedCompletionStatus`;
-`CreateIoCompletionPort` fails for a file handle, because the system
-cannot send the end of an operation to the port.
+Some functions of Windows NT 3.1 also have a wrapper for arguments or
+behaviour of later systems:
+
+- **Libraries and processes.** `LoadLibraryEx` and `CreateProcess`
+  remove the flags that Windows NT 3.x does not know. Windows NT 3.1
+  ignores `LOAD_WITH_ALTERED_SEARCH_PATH`: there `LoadLibraryEx` puts the
+  directory of the DLL in front of `PATH` during the call, so that the
+  DLLs that it needs are found there. On Windows NT 3.x `CreateProcess`
+  gives a process that inherits no handles copies of the standard
+  handles of the caller (files and pipes), as later systems do; the
+  system gives it only the handle values.
+- **Named objects.** Before Windows 2000, the functions that create or
+  open a named mutex, event, semaphore or file mapping remove the object
+  namespace `Local\` or `Global\` from the name.
+- **Registry and environment.** On Windows NT 3.x, `RegQueryInfoKey`
+  gives the system its own variables for the results that are NULL,
+  which the system does not allow. `GetEnvironmentVariable` sets
+  `ERROR_ENVVAR_NOT_FOUND` for a missing variable, which Windows NT 3.x
+  does not do.
+- **Windows and drawing.** On Windows NT 3.x, `CreateWindowEx` gives a
+  child window with a sunken edge of later versions (`WS_EX_CLIENTEDGE`)
+  the frame of Windows NT 3.x. `FillRect` of Windows NT 3.1 does not
+  take a system colour index (`COLOR_WINDOW + 1`) in place of a brush:
+  use `GetSysColorBrush`.
+- **Locales.** Windows NT 3.x has locale identifiers only.
+  `LCIDToLocaleName`, `LocaleNameToLCID`, `GetLocaleInfoEx` and the
+  default locale names have a table of the identifiers and names
+  (language tags) that Windows uses (`nt31_locale_names.c` of the
+  run-time library); a name or an identifier that is not in it fails with
+  `ERROR_INVALID_PARAMETER`. The other functions with a locale name take
+  each name as the locale of the user. `GetLocaleInfo` takes the ISO
+  names of Windows NT 4.0 (`LOCALE_SISO639LANGNAME`,
+  `LOCALE_SISO3166CTRYNAME`) from the same table.
+- **Dialogs and menus.** Before Windows NT 3.51, `DialogBoxParam`,
+  `CreateDialogParam` and their `Indirect` forms change an extended
+  dialog template (`DIALOGEX`) into a `DIALOG` template, the only format
+  that Windows NT 3.1 reads (`nt31_winapi_dialog.c`); help identifiers,
+  the weight, italic flag and character set of the font, and the upper
+  16 bits of control identifiers are lost. On Windows NT 3.x,
+  `TrackPopupMenu` removes the flags that the system does not know and
+  gives the command for `TPM_RETURNCMD`; the window gets the
+  notifications of the menu also with `TPM_NONOTIFY`. Before Windows NT
+  4.0, `SHBrowseForFolder` shows a folder dialog of the layer
+  (`nt31_winapi_browse.c`); `SHGetPathFromIDList` reads its result.
+- **Job objects.** Before Windows 2000, job objects are lists in the
+  process (`nt31_winapi_job.c`): `TerminateJobObject`, and the normal end
+  of the process that made a job with
+  `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, end the processes of the job and
+  the processes that they started. Windows NT 3.1 does not record the
+  parent of a process: there only the processes of the job end. The
+  system does not enforce a job, and other limits fail with
+  `ERROR_NOT_SUPPORTED`.
+- **I/O completion ports.** Before Windows NT 3.5, an I/O completion
+  port is a queue of the layer (`nt31_winapi_iocp.c`) for
+  `PostQueuedCompletionStatus` and `GetQueuedCompletionStatus`;
+  `CreateIoCompletionPort` fails for a file handle, because the system
+  cannot send the end of an operation to the port.
 
 Windows NT 3.1 has no `LogonUser` and no `CreateProcessAsUser`
 (`nt31_winapi_logon.c`). `LogonUser` there is a client of the local

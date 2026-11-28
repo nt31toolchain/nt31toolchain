@@ -11,7 +11,7 @@
   for Alpha AXP (on the CD-ROM of Windows NT 3.1 for Alpha AXP).
   `nt31-sdk-import --help` tells what each source gives.
 - A Linux system with CMake 3.20 or later, Ninja, Python 3 and a C++17
-  compiler for the host (the requirements of LLVM 19).
+  compiler for the host (the requirements of LLVM 23).
 - About 10 GB of disk space for a build of LLVM.
 - For the tests: Wine and Windows NT 3.1 (i386), Windows NT 3.51 (MIPS,
   PowerPC) and Windows NT 3.1 (Alpha); see `tests/README.md`.

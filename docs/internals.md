@@ -300,7 +300,7 @@ For `alpha-windows-msvc` (Windows NT 3.1 and later for Alpha):
 - The backend (`llvm/lib/Target/Alpha`) is the one of LLVM 2.9, which the
   fork [dfyz/llvm-project](https://github.com/dfyz/llvm-project) kept for
   LLVM 13; its files keep the licence of LLVM 2.9 (University of
-  Illinois/NCSA, in `llvm/LICENSE.TXT`). It is brought to LLVM 19 and
+  Illinois/NCSA, in `llvm/LICENSE.TXT`). It is brought to LLVM 23 and
   changed for Windows NT: COFF objects, 32-bit pointers that
   are sign-extended in the 64-bit registers (`isPointerSignExtended`),
   `long` of 32 bits, `long double` = `double`. `_M_ALPHA`, `_ALPHA_`,
