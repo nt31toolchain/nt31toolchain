@@ -125,6 +125,7 @@ exit code of the system). They stay plain programs with the exit code 42.
 | `cxx23.cpp` | C++23 library and language features (`<expected>`, `<format>`, `ranges::to`, deducing `this`) |
 | `rtti.cpp`, `rtti_vbase.cpp`, `rtti_ambiguous.cpp` | `typeid`, `dynamic_cast` (virtual, repeated and private base classes) |
 | `eh_basic.cpp`, `eh_libcxx.cpp`, `eh_edge.cpp`, `eh_uncaught.cpp` | C++ exceptions |
+| `eh_nested_catch.cpp` | a `try` block in a catch block around a call with a class argument by value |
 | `eh_vc4.cpp`, `vc4/eh_vc4_part.cpp` | C++ exceptions between the code of clang and of Visual C++ 4.x (optional, see below) |
 | `iostream.cpp` | `<iostream>`, `<sstream>`, `<locale>`, `<regex>` |
 | `filesystem.cpp` | `<filesystem>`, `<fstream>` |

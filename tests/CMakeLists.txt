@@ -95,7 +95,7 @@ endforeach()
 # leave out their checks of exceptions (__cpp_exceptions).
 include(CheckCXXSourceCompiles)
 check_cxx_source_compiles("int main() { try { throw 1; } catch (int) {} return 0; }" NT31_HAVE_CXX_EXCEPTIONS)
-set(exception_tests eh_basic eh_libcxx eh_edge eh_uncaught operator_new operator_new_replace)
+set(exception_tests eh_basic eh_libcxx eh_edge eh_nested_catch eh_uncaught operator_new operator_new_replace)
 foreach(name msabi_vtable msabi_layout cxx20 cxx23 hypot rtti rtti_vbase rtti_ambiguous ${exception_tests}
              iostream filesystem threads thread_local static_init setjmp_cxx vcall_thunk)
   if(name IN_LIST exception_tests AND NOT NT31_HAVE_CXX_EXCEPTIONS)
