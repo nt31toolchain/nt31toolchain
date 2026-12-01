@@ -6,6 +6,7 @@
 nt31_test(compat compat.c MUNIT LIBRARIES ws2_32)
 nt31_test(snprintf snprintf.c MUNIT)
 nt31_test(c99math c99math.c MUNIT)
+nt31_test(c99math_cxx c99math_cxx.cpp)
 nt31_test(crt_names crt_names.c crt_old_names.c crt_stat.c crt_own_share.c MUNIT)
 set_source_files_properties(crt_own_share.c PROPERTIES
   INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/own_share)

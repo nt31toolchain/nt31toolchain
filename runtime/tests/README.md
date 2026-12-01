@@ -6,6 +6,7 @@
 | `system_names.c` | Functions of later Windows versions: `GetSystemInfo` members, slim locks and condition variables with two threads, one-time initialization, fiber-local storage, file functions by handle, UTF-8, security identifiers and security descriptor strings |
 | `compat.c` | C99 math, 64-bit atomics and `Interlocked*` with two threads, 64-bit file positions, Windows Sockets 2 (no network needed), user APCs, waitable timers, environment functions, `CreateProcess` with a program name in quotes |
 | `c99math.c` | C99 math functions: `float` variants on the runtime functions, the functions from OpenLibm, `<fenv.h>` |
+| `c99math_cxx.cpp` | The C99 classification functions in C++ (`std::isnormal`, ...) |
 | `snprintf.c` | The printf family: result value, C99 and 64-bit length modifiers in `snprintf`, `sprintf` and `fprintf`; `wcsftime` with a wide format |
 | `widepath.c` | Wide-character file names with the C runtime of 1993 |
 | `wmain.c`, `wwinmain.c` | Programs with `wmain` and `wWinMain` |

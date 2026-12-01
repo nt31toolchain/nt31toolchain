@@ -31,6 +31,45 @@
 #define islessgreater(x, y) __builtin_islessgreater(x, y)
 #define isunordered(x, y) __builtin_isunordered(x, y)
 #endif
+#ifdef __cplusplus
+/* The C runtime of Visual C++ has these functions of C99 for C++ as
+   templates in the global namespace, and libc++ takes them from there
+   (_LIBCPP_MSVCRT). fpclassify and signbit are in libc++. */
+#if __cplusplus >= 201103L
+#define __NT31_NOEXCEPT noexcept
+#else
+#define __NT31_NOEXCEPT throw()
+#endif
+extern "C++" {
+inline float __nt31_floating(float _X) __NT31_NOEXCEPT { return _X; }
+inline double __nt31_floating(double _X) __NT31_NOEXCEPT { return _X; }
+inline long double __nt31_floating(long double _X) __NT31_NOEXCEPT { return _X; }
+template <class _Ty> inline double __nt31_floating(_Ty _X) __NT31_NOEXCEPT { return (double)_X; }
+template <class _Ty> inline bool isfinite(_Ty _X) __NT31_NOEXCEPT { return __builtin_isfinite(__nt31_floating(_X)); }
+template <class _Ty> inline bool isinf(_Ty _X) __NT31_NOEXCEPT { return __builtin_isinf(__nt31_floating(_X)); }
+template <class _Ty> inline bool isnan(_Ty _X) __NT31_NOEXCEPT { return __builtin_isnan(__nt31_floating(_X)); }
+template <class _Ty> inline bool isnormal(_Ty _X) __NT31_NOEXCEPT { return __builtin_isnormal(__nt31_floating(_X)); }
+template <class _Ty1, class _Ty2> inline bool isgreater(_Ty1 _X, _Ty2 _Y) __NT31_NOEXCEPT {
+    return __builtin_isgreater(__nt31_floating(_X), __nt31_floating(_Y));
+}
+template <class _Ty1, class _Ty2> inline bool isgreaterequal(_Ty1 _X, _Ty2 _Y) __NT31_NOEXCEPT {
+    return __builtin_isgreaterequal(__nt31_floating(_X), __nt31_floating(_Y));
+}
+template <class _Ty1, class _Ty2> inline bool isless(_Ty1 _X, _Ty2 _Y) __NT31_NOEXCEPT {
+    return __builtin_isless(__nt31_floating(_X), __nt31_floating(_Y));
+}
+template <class _Ty1, class _Ty2> inline bool islessequal(_Ty1 _X, _Ty2 _Y) __NT31_NOEXCEPT {
+    return __builtin_islessequal(__nt31_floating(_X), __nt31_floating(_Y));
+}
+template <class _Ty1, class _Ty2> inline bool islessgreater(_Ty1 _X, _Ty2 _Y) __NT31_NOEXCEPT {
+    return __builtin_islessgreater(__nt31_floating(_X), __nt31_floating(_Y));
+}
+template <class _Ty1, class _Ty2> inline bool isunordered(_Ty1 _X, _Ty2 _Y) __NT31_NOEXCEPT {
+    return __builtin_isunordered(__nt31_floating(_X), __nt31_floating(_Y));
+}
+}
+#undef __NT31_NOEXCEPT
+#endif
 /* C99 functions that the C runtime of 1993 does not have. The float
    variants of the functions of the runtime calculate with the double
    function (nt31_math.c); the other functions are from OpenLibm

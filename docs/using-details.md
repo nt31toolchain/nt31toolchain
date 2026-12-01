@@ -109,8 +109,9 @@ and link without changes to the SDK:
 - The prefix header `nt31_runtime.h` and the library
   `nt31_crt.lib` add what later C runtimes have: C99 `snprintf` and
   `vsnprintf` (with `%lld`), `strtoll`/`strtoull`, `<inttypes.h>`,
-  `gmtime_s`, `_byteswap_*`, `_wfopen`, the C99 classification macros,
-  and the Win32 functions that `<filesystem>` and `<thread>` need (they
+  `gmtime_s`, `_byteswap_*`, `_wfopen`, the C99 classification macros
+  (in C++ the templates of later runtimes, which libc++ uses), and the
+  Win32 functions that `<filesystem>` and `<thread>` need (they
   are C functions). `nt31_crt.lib` is a default library; the linker
   takes only the members that a program refers to.
 - The header overlay (`<prefix>/msdk/include/overlay`) declares the non-ANSI

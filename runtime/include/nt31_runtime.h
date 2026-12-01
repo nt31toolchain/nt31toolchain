@@ -91,9 +91,12 @@ wchar_t *wmemcpy(wchar_t *to, const wchar_t *from, size_t count);
 wchar_t *wmemmove(wchar_t *to, const wchar_t *from, size_t count);
 wchar_t *wmemset(wchar_t *to, wchar_t character, size_t count);
 int wmemcmp(const wchar_t *first, const wchar_t *second, size_t count);
+#ifndef __cplusplus
+/* C++ has these functions as templates in <math.h>. */
 int isnan(double x);
 int isinf(double x);
 int isfinite(double x);
+#endif
 int isblank(int c);
 float atan2f(float y, float x);
 long double atan2l(long double y, long double x);

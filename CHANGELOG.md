@@ -18,6 +18,8 @@ project follows [Semantic Versioning](https://semver.org/).
   calls a function with a class argument by value.
 - Complex multiplication and division work on MIPS and PowerPC, and
   Intel 386 programs can use them.
+- More C99 math functions compile and link (`std::isnormal` and the
+  other classification functions of `<cmath>`).
 - The input method functions (`Imm...`) use their ANSI forms when
   `UNICODE` is not defined.
 - OpenSSH gives the correct file times.
