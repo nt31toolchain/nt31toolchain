@@ -8,7 +8,7 @@ libraries that are built from these components.
 
 | Component | Where | Licence | In a package as |
 | --- | --- | --- | --- |
-| LLVM, clang, lld, libc++, compiler-rt | `llvm-project/` (submodule, with changes for this toolchain) | Apache License 2.0 with LLVM exceptions (`llvm-project/LICENSE.TXT`) | the programs in `bin/`, `lib/clang/`, `libc++*.lib`, `include/nt31/c++`, `clang_rt.builtins-mipsel.lib` |
+| LLVM, clang, lld, libc++, compiler-rt | `llvm-project/` (submodule, with changes for this toolchain) | Apache License 2.0 with LLVM exceptions (`llvm-project/LICENSE.TXT`) | the programs in `bin/`, `lib/clang/`, `libc++*.lib`, `include/nt31/c++`, `clang_rt.builtins-*.lib` |
 | The Alpha backend of LLVM | `llvm-project/llvm/lib/Target/Alpha/` (from LLVM 2.9, changed for Windows NT) | University of Illinois/NCSA Open Source License (`llvm-project/llvm/lib/Target/Alpha/LICENSE.TXT`); the new files of the backend: Apache License 2.0 with LLVM exceptions | the programs in `bin/` |
 | OpenLibm 0.8.8 | `third_party/openlibm/` (submodule, unchanged) | MIT, BSD 2-clause, ISC and the Sun Microsystems permission notice (`third_party/openlibm/LICENSE.md`) | a part of `nt31_crt*.lib` and `nt31_runtime*.lib`: the C99 math functions that the C runtime of 1993 does not have |
 | Ryu | `third_party/ryu/` (submodule, unchanged; the file `ryu/d2fixed.c` with its tables) | Apache License 2.0 or Boost Software License 1.0 (`third_party/ryu/LICENSE-Apache2`, `LICENSE-Boost`) | a part of `nt31_crt*.lib` and `nt31_runtime*.lib`: the decimal digits of floating-point numbers in the `printf` functions |

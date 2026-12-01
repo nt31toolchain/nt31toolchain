@@ -16,6 +16,8 @@ project follows [Semantic Versioning](https://semver.org/).
 
 - Intel 386 programs do not stop when a `try` block in a `catch` block
   calls a function with a class argument by value.
+- Complex multiplication and division work on MIPS and PowerPC, and
+  Intel 386 programs can use them.
 - The input method functions (`Imm...`) use their ANSI forms when
   `UNICODE` is not defined.
 - OpenSSH gives the correct file times.

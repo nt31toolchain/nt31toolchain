@@ -107,6 +107,7 @@ exit code of the system). They stay plain programs with the exit code 42.
 | `operator_new.cpp` | `operator new`: `std::bad_alloc`, the forms with `std::nothrow`, the new-handler, alignment |
 | `operator_new_replace.cpp` | a program with its own `operator new` and `operator delete` |
 | `int64.c` | 64-bit integer arithmetic and conversions |
+| `complex.c` | complex division and multiplication: the functions of compiler-rt that clang calls |
 | `ieee_results.c` | IEEE results of masked floating-point exceptions (on Windows NT 3.1 for Alpha: the completion of the run-time library) |
 | `stack_overflow.c` | a stack overflow that the program catches, two times: `_resetstkoflw` makes the guard page again (not on Windows NT 3.1, which gives the program no stack overflow exception) |
 | `seh.c` | `__try`/`__except`/`__finally`: filters, nesting, unwinding across frames, access violation, continue execution |

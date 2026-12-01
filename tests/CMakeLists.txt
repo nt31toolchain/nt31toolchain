@@ -86,7 +86,7 @@ endfunction()
 
 # The C runtime and the compiler.
 nt31_test(ieee_results ieee_results.c)
-foreach(name setjmp sigsegv unhandled_filter jump_table alloca int64 seh stack_overflow destructor_attribute)
+foreach(name setjmp sigsegv unhandled_filter jump_table alloca int64 complex seh stack_overflow destructor_attribute)
   nt31_test(${name} ${name}.c)
 endforeach()
 

@@ -1,5 +1,5 @@
 # The run-time libraries for each target and each C runtime: libc++, the
-# libraries of runtime/, and the compiler-rt builtins for MIPS and PowerPC. They are
+# libraries of runtime/, and the compiler-rt builtins. They are
 # built with the compiler in the stage directory.
 #
 # The builds do not use the clang configuration files of the installation
@@ -117,28 +117,31 @@ foreach(target ${NT31_TARGETS})
     list(APPEND NT31_RUNTIME_TARGETS runtime-${target}-${crt})
   endforeach()
 
-  # clang calls functions of compiler-rt for 64-bit arithmetic on MIPS and
-  # PowerPC, and for complex numbers on MIPS, PowerPC and Alpha; for i386
-  # it uses the functions of the Microsoft ABI, which runtime/ has.
-  if(target STREQUAL "mipsel" OR target STREQUAL "powerpcle" OR target STREQUAL "alpha")
-    ExternalProject_Add(builtins-${target}
-      DEPENDS llvm msdk
-      SOURCE_DIR ${NT31_LLVM_SOURCE}/compiler-rt/lib/builtins
-      BINARY_DIR ${CMAKE_BINARY_DIR}/builtins-${target}
-      CMAKE_ARGS
-        ${runtime_common_args} ${target_args}
-        "-DCMAKE_C_FLAGS=--no-default-config -idirafter ${NT31_MSDK}/include/sdk"
-        -DCMAKE_MSVC_RUNTIME_LIBRARY=
-        -DCOMPILER_RT_DEFAULT_TARGET_ONLY=ON
-        -DCOMPILER_RT_BAREMETAL_BUILD=ON
-        -DCOMPILER_RT_BUILTINS_HIDE_SYMBOLS=OFF
-        -DHAVE_UNWIND_H=0
-        -DLLVM_CMAKE_DIR=${NT31_LLVM_CMAKE_DIR}
-      INSTALL_COMMAND ${CMAKE_COMMAND} -E make_directory ${library_dir}
-      COMMAND ${CMAKE_COMMAND} -E copy <BINARY_DIR>/lib/windows/clang_rt.builtins-${target}.lib ${library_dir}/
-      BUILD_ALWAYS ON)
-    list(APPEND NT31_RUNTIME_TARGETS builtins-${target})
+  # clang calls functions of compiler-rt for complex numbers, and on MIPS
+  # and PowerPC for 64-bit arithmetic; on i386 it calls the 64-bit functions
+  # of the Microsoft ABI, which runtime/ has. compiler-rt names the i686
+  # library after i386.
+  set(builtins_arch ${target})
+  if(target STREQUAL "i686")
+    set(builtins_arch i386)
   endif()
+  ExternalProject_Add(builtins-${target}
+    DEPENDS llvm msdk
+    SOURCE_DIR ${NT31_LLVM_SOURCE}/compiler-rt/lib/builtins
+    BINARY_DIR ${CMAKE_BINARY_DIR}/builtins-${target}
+    CMAKE_ARGS
+      ${runtime_common_args} ${target_args}
+      "-DCMAKE_C_FLAGS=--no-default-config ${march} -idirafter ${NT31_MSDK}/include/sdk"
+      -DCMAKE_MSVC_RUNTIME_LIBRARY=
+      -DCOMPILER_RT_DEFAULT_TARGET_ONLY=ON
+      -DCOMPILER_RT_BAREMETAL_BUILD=ON
+      -DCOMPILER_RT_BUILTINS_HIDE_SYMBOLS=OFF
+      -DHAVE_UNWIND_H=0
+      -DLLVM_CMAKE_DIR=${NT31_LLVM_CMAKE_DIR}
+    INSTALL_COMMAND ${CMAKE_COMMAND} -E make_directory ${library_dir}
+    COMMAND ${CMAKE_COMMAND} -E copy <BINARY_DIR>/lib/windows/clang_rt.builtins-${builtins_arch}.lib ${library_dir}/
+    BUILD_ALWAYS ON)
+  list(APPEND NT31_RUNTIME_TARGETS builtins-${target})
 endforeach()
 
 add_custom_target(runtime ALL DEPENDS ${NT31_RUNTIME_TARGETS})

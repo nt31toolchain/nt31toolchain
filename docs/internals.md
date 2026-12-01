@@ -408,7 +408,7 @@ built on a function of the SDK where there is one.
 | C99 math functions | OpenLibm (`third_party/openlibm`) | Only the functions that the runtime does not have, and `atan2` (an assembler name in `nt31_runtime.h`: the runtime has the symbol `atan2` in the same member as other functions); `sin`, `exp`, `pow`, ... stay with the runtime. On MIPS, `pow` of `crtdll.dll` gives 0 for a subnormal result: there `pow` of the DLL runtime is `__nt31_pow`, which uses the function of OpenLibm for these results. The OpenLibm sources use the `fabs` of the compiler: `fabs` of the MIPS runtime keeps the sign of -0 |
 | `snprintf` | `nt31_printf.c` | Correct result value and the C99 length modifiers; 64-bit integers are converted here |
 | 64-bit integer arithmetic, i386 | `nt31_crt_i386.c`, `.s` | `_alldiv`, `_aulldiv`, `_allrem`, `_aullrem`, `_allmul`: clang calls these names |
-| 64-bit integer arithmetic, MIPS and PowerPC; complex numbers, Alpha | compiler-rt builtins | clang calls the generic names (`__udivdi3`, `__muldc3`, ...) |
+| 64-bit integer arithmetic, MIPS and PowerPC; complex numbers, all targets | compiler-rt builtins | clang calls the generic names (`__udivdi3`, `__muldc3`, ...) |
 | 64-bit atomic operations | `nt31_atomic.c` | A lock: the R4000 in 32-bit mode and the 486 have no instruction |
 | Locales | `nt31_locale.c` | `_locale_t` and the `_xxx_l` functions: select the locale, call the function, restore |
 | Wide-character file functions | `nt31_wide.c` | Through the narrow functions and the ANSI code page |
@@ -424,14 +424,18 @@ built on a function of the SDK where there is one.
 
 ### compiler-rt
 
-i386 needs no compiler-rt: the SDK has the stack probe (`_chkstk`), and
-the 64-bit helpers have the Visual C++ names, which compiler-rt does not
-have. For MIPS the builtins library is built
-(`clang_rt.builtins-mipsel.lib`), without `gcc_personality_v0.c` and
-`__clear_cache` (its code uses `rdhwr`, which the R4000 does not have).
-PowerPC uses it in the same way (`clang_rt.builtins-powerpcle.lib`), and
-Alpha for the complex multiplication and division (`__muldc3`, ...;
-`clang_rt.builtins-alpha.lib`).
+The builtins library of compiler-rt is built for each target. For MIPS
+(`clang_rt.builtins-mipsel.lib`) it is built without
+`gcc_personality_v0.c` and `__clear_cache` (its code uses `rdhwr`, which
+the R4000 does not have); PowerPC uses it in the same way
+(`clang_rt.builtins-powerpcle.lib`). On i386
+(`clang_rt.builtins-i386.lib`) and Alpha (`clang_rt.builtins-alpha.lib`)
+clang calls only its complex multiplication and division (`__muldc3`,
+...): the SDK has the stack probe (`_chkstk`), and the run-time library
+has the 64-bit helpers with the Visual C++ names. The builtins use the
+complex type of C for these functions also in the Microsoft environment
+(`int_types.h`): on MIPS and PowerPC clang returns this type in
+registers, but a structure in memory.
 
 On PowerPC, the C runtimes of 1995 (`libcmt.lib` of Visual C++ 4.0 and of
 the NT 3.51 SDK) already have some functions of the run-time library
