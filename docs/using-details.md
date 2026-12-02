@@ -180,8 +180,8 @@ More of later systems and runtimes, in the run-time library:
     (`sinf`, `powf`, `floorf`, ...) calculate with the `double`
     function; their `long double` variants (`sinl`, `powl`, ...) are
     the `double` function, because `long double` has the format of
-    `double`. `copysign`, `nextafter`, `logb` and `scalbn` are the
-    runtime's `_copysign`, `_nextafter`, `_logb` and `_scalb`
+    `double`. `copysign`, `nextafter`, `logb`, `scalbn` and `scalbln`
+    are the runtime's `_copysign`, `_nextafter`, `_logb` and `_scalb`
     (`nt31_math.c`). `HUGE_VALF`, `HUGE_VALL`, and `nan`, `nanf` and
     `nanl` (a quiet NaN of the target, with the number of the text as
     payload).

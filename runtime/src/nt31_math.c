@@ -41,6 +41,7 @@ float logbf(float x) { return (float)_logb(x); }
 double scalbn(double x, int exponent) { return _scalb(x, exponent); }
 float scalbnf(float x, int exponent) { return (float)_scalb(x, exponent); }
 double scalbln(double x, long exponent) { return _scalb(x, exponent); }
+float scalblnf(float x, long exponent) { return (float)_scalb(x, exponent); }
 
 float modff(float x, float *whole) {
     double part, fraction = modf(x, &part);

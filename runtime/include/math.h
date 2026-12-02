@@ -157,6 +157,7 @@ float erff(float x);
 float erfcf(float x);
 float fmaf(float x, float y, float addend);
 double scalbln(double x, long exponent);
+float scalblnf(float x, long exponent);
 double remquo(double x, double y, int *quotient);
 float remquof(float x, float y, int *quotient);
 double lgamma(double x);
