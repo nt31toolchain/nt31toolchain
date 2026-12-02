@@ -20,6 +20,8 @@ project follows [Semantic Versioning](https://semver.org/).
   Intel 386 programs can use them.
 - More C99 math functions compile and link (`std::isnormal` and the
   other classification functions of `<cmath>`, `scalblnf`).
+- `_fseeki64` and `_ftelli64` work with positions past 4 GB on
+  Windows NT.
 - The input method functions (`Imm...`) use their ANSI forms when
   `UNICODE` is not defined.
 - OpenSSH gives the correct file times.

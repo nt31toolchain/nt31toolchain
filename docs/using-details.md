@@ -169,7 +169,9 @@ version 2 is emulated on top of it (`nt31_winsock2.c`):
   handle. This also passes a socket to a child process.
 
 The 64-bit file functions of later runtimes exist: `_lseeki64`,
-`_telli64`, `_fseeki64`, `_ftelli64`, `_fstati64` and `_stati64`.
+`_telli64`, `_fseeki64`, `_ftelli64`, `_fstati64` and `_stati64`. Past
+2 GB, `_ftelli64` gives the correct position only for a stream in binary
+mode.
 
 More of later systems and runtimes, in the run-time library:
 

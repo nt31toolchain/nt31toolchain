@@ -113,6 +113,17 @@ TEST(file_positions) {
   }
 }
 
+/* A position past the end of the file takes no disk space. */
+TEST(stream_positions_past_4gb) {
+  FILE *file = fopen("compat.tmp", "w+b");
+  CHECK(file != NULL && fwrite("0123456789", 1, 10, file) == 10);
+  CHECK(_fseeki64(file, 0x100000010LL, SEEK_SET) == 0 && _ftelli64(file) == 0x100000010LL);
+  CHECK(_fseeki64(file, 6, SEEK_CUR) == 0 && _ftelli64(file) == 0x100000016LL);
+  CHECK(_fseeki64(file, -4, SEEK_END) == 0 && _ftelli64(file) == 6);
+  fclose(file);
+  remove("compat.tmp");
+}
+
 TEST(sockets) {
   {
     struct socket_methods methods;
@@ -410,6 +421,7 @@ static MunitTest tests[] = {
     NT31_TEST_ENTRY(atomics_with_two_threads),
     NT31_TEST_ENTRY(interlocked_functions),
     NT31_TEST_ENTRY(file_positions),
+    NT31_TEST_ENTRY(stream_positions_past_4gb),
     NT31_TEST_ENTRY(sockets),
     NT31_TEST_ENTRY(apc_and_timers),
     NT31_TEST_ENTRY(environment),

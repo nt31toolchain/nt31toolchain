@@ -33,27 +33,40 @@ NT31_CRT_WEAK __int64 _lseeki64(int fd, __int64 offset, int origin) {
 
 NT31_CRT_WEAK __int64 _telli64(int fd) { return _lseeki64(fd, 0, SEEK_CUR); }
 
+/* fseek and ftell of the runtime take the position from _lseek, which
+   fails past 4 GB on Windows NT. */
 NT31_CRT_WEAK int _fseeki64(FILE *stream, __int64 offset, int origin) {
-    if (offset >= LONG_MIN && offset <= LONG_MAX)
-        return fseek(stream, (long)offset, origin);
-    /* fseek to the current position writes or drops the buffer. */
-    if (fseek(stream, 0, SEEK_CUR) != 0)
+    if (origin == SEEK_CUR) {
+        __int64 position = _ftelli64(stream);
+        if (position < 0)
+            return -1;
+        offset += position;
+        origin = SEEK_SET;
+    }
+    if (origin == SEEK_SET && offset >= 0 && offset <= LONG_MAX)
+        return fseek(stream, (long)offset, SEEK_SET);
+    if (fflush(stream) != 0)
         return -1;
+    if (stream->_flag & _IORW)
+        stream->_flag &= ~(_IOREAD | _IOWRT);
+    stream->_flag &= ~_IOEOF;
     return _lseeki64(_fileno(stream), offset, origin) < 0 ? -1 : 0;
 }
 
-/* Correct while the stream has no buffered data past 2 GB; the runtime
-   has no interface to the buffer state. */
+/* Past 2 GB the position is the one of the handle and the buffer, which
+   is correct for streams in binary mode. */
 NT31_CRT_WEAK __int64 _ftelli64(FILE *stream) {
-    long position = ftell(stream);
-    __int64 real;
+    __int64 position = _telli64(_fileno(stream));
+    long narrow;
     if (position < 0)
         return -1;
-    real = _telli64(_fileno(stream));
-    if (real < 0)
-        return position;
-    /* The low 32 bits come from the runtime, which knows the buffer. */
-    return (real & ~(__int64)0xFFFFFFFF) | (unsigned long)position;
+    if (position <= LONG_MAX && (narrow = ftell(stream)) >= 0)
+        return narrow;
+    if ((stream->_flag & _IOREAD) && stream->_cnt > 0)
+        return position - stream->_cnt;
+    if ((stream->_flag & _IOWRT) && stream->_base != NULL)
+        return position + (stream->_ptr - stream->_base);
+    return position;
 }
 
 static void copy_status(struct _stati64 *to, const struct _stat *from) {
