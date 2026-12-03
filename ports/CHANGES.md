@@ -226,6 +226,9 @@ The C changes are under `MS_WINDOWS_NT3`.
    16x16 images with 16 colours of the icons of earlier CPython versions
    (`PC/pycon.ico`, the earlier `idle.ico`), which the Program Manager
    of Windows NT 3.x shows; the images for later systems stay.
+9. **IDLE waits longer for its execution server**
+   (`Lib/idlelib/pyshell.py`): 120 seconds in place of 10. The server
+   needs more than 30 seconds to start on an emulated R4000.
 
 ## apps/python/launcher (simple_launcher, the launchers of distlib)
 
