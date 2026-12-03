@@ -18,15 +18,13 @@ Regression-C++-exception_spec_test
 # the stack of 1 MB that a program has by default.
 Shootout-C++-ackermann
 
-# Windows NT 3.1 for Alpha does not complete IEEE operations in software:
-# a subnormal operand, a signaling NaN or an underflow stops the program
-# with an invalid operation, also when the exception is masked. Windows NT
-# for MIPS does these operations in software. Seen on QEMU, not on an Alpha
-# system. simple_types_loop_invariant stops with the same exception, but
-# its registers show no such operand.
-classify
-GCC-C-execute-ieee-mul-subnormal-single-1
-linpack-pc
-Oscar
-partialsums
-simple_types_loop_invariant
+# A subnormal operand traps on Alpha, and the run-time library completes
+# the operation: in QEMU about 140 microseconds for each one. These
+# programs compare a subnormal start value with the elements about 2*10^7
+# times and run longer than 30 minutes.
+fmax-reduction
+ftic-fmax-reduction
+tf-fmax-reduction
+tf-ftic-fmax-reduction
+tfactivelanemask-fmax-reduction
+tfactivelanemask-ftic-fmax-reduction
