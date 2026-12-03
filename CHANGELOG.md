@@ -23,6 +23,8 @@ project follows [Semantic Versioning](https://semver.org/).
 - `_fseeki64` and `_ftelli64` work with positions past 4 GB on
   Windows NT.
 - IDLE starts on slow systems.
+- OpenTTD without base graphics shows the message that a graphics set is
+  missing.
 - The input method functions (`Imm...`) use their ANSI forms when
   `UNICODE` is not defined.
 - OpenSSH gives the correct file times.

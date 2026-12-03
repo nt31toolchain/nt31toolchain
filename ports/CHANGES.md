@@ -118,6 +118,11 @@ made with generative AI: these changes are not for OpenTTD.
 6. **Icon for Windows NT 3.x** (`os/windows/openttd.ico`): 32x32 and
    16x16 images with the 16 standard colours, which the Program Manager
    of Windows NT 3.x shows; the images for later systems stay.
+7. **No bootstrap window with the sprite font only**
+   (`src/bootstrap_gui.cpp`): without a set of base graphics, OpenTTD
+   stops with its message that a graphics set is missing when it has no
+   font other than the sprite font (Windows NT 3.x), in place of a
+   window whose text it cannot draw.
 
 ## apps/putty (PuTTY 0.85)
 
