@@ -25,6 +25,7 @@ project follows [Semantic Versioning](https://semver.org/).
 - IDLE starts on slow systems.
 - OpenTTD without base graphics shows the message that a graphics set is
   missing.
+- MuPDF shows pages on MIPS.
 - The input method functions (`Imm...`) use their ANSI forms when
   `UNICODE` is not defined.
 - OpenSSH gives the correct file times.

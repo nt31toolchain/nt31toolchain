@@ -13,8 +13,10 @@ set(mupdf_winapi_libs -L${NT31_SDK}/lib/nt31/${NT31_TRIPLE}/winapi -lnt31_winapi
   -lcomdlg32 -lshell32)
 set(mupdf_system_libs -L${NT31_PREFIX_zlib}/lib -lz -L${NT31_PREFIX_libjpeg}/lib -ljpeg-static)
 string(JOIN " " mupdf_xlibs ${mupdf_crt} ${mupdf_winapi_libs})
+# lcms2 keeps doubles in its own allocations; MIPS faults on a double
+# that is not aligned to 8 bytes (CMS_PTR_ALIGNMENT, default 4).
 string(JOIN " " mupdf_xcflags ${mupdf_crt} -isystem ${NT31_WINAPI_INCLUDE} -w -DARCH_HAS_SSE=0
-  -I${NT31_PREFIX_zlib}/include -Ithirdparty/gumbo-parser/visualc/include)
+  -DCMS_PTR_ALIGNMENT=8 -I${NT31_PREFIX_zlib}/include -Ithirdparty/gumbo-parser/visualc/include)
 set(mupdf_make ${NT31_ENV} make -j${NT31_JOBS} OS=nt31 build=release HAVE_X11=no HAVE_GLUT=no HAVE_CURL=no
   HAVE_PTHREAD=no CC=${mupdf_cc} CXX=${mupdf_cc}++ AR=${NT31_SDK}/bin/llvm-ar
   USE_SYSTEM_ZLIB=yes SYS_ZLIB_CFLAGS=-I${NT31_PREFIX_zlib}/include "SYS_ZLIB_LIBS=-L${NT31_PREFIX_zlib}/lib -lz"

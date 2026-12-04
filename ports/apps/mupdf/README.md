@@ -46,6 +46,9 @@ Not tested: XPS, CBZ, forms, printing, files of more than a few MB.
   are the copies of MuPDF.
 - No SSE code (`ARCH_HAS_SSE=0`): Windows NT 3.x does not keep the SSE
   registers in a thread switch.
+- lcms2 aligns its own allocations to 8 bytes (`CMS_PTR_ALIGNMENT=8`):
+  it keeps doubles in them, and MIPS stops at a double that is aligned
+  to 4 bytes only (colour management of each page).
 - The fonts of MuPDF are in the programs (about 40 MB each).
 
 ## Limits on Windows NT 3.x
