@@ -12,70 +12,7 @@ are not official.
 
 ## State
 
-1. The JavaScript engine (SpiderMonkey) with its shell, ICU 78 and
-   NSPR build for i386 and MIPS with the build system of UXP and run on
-   Windows NT 3.51 for MIPS.
-2. The whole platform (project `xulrunner`: `xul.dll`, `mozjs.dll`,
-   NSS, the media libraries, `xpcshell.exe`, `xulrunner.exe`) builds
-   for i386 and MIPS. `xpcshell.exe` passes the 20 checks of
-   `xpcshell_check.js` on Windows NT 3.51 for MIPS and, for i386, under
-   Wine: files, preferences, SQLite storage, NSS hash, character sets,
-   XML, `Intl`, timers, HTTP over the loopback interface, and `ctypes`
-   calls with a callback and the error code of the system.
-3. Graphics and layout work without a window: `render_check.js` lets
-   `xpcshell.exe` lay out a page and draw it into a PNG file. On Windows
-   NT 3.51 for MIPS the result has the text (Arial and Times New Roman
-   with bold, italic and underline), colours, a gradient and a rounded
-   border (`results/render_check-nt351-mips.png`); under Wine for i386
-   too. Text has no smoothing: the GDI of the system draws one-bit
-   glyphs.
-4. Windows and the browser front end: the browser application of
-   Pale Moon 35.0.2 builds on this platform for i386 and MIPS and runs
-   on Windows NT 3.51 for MIPS: menu bar, toolbars, tabs, a page loaded over HTTP,
-   a modal dialog (`results/browser-nt351-mips.png`). Its name is "Old
-   Moon" (`branding/`): the name Pale Moon is not permitted for builds
-   that are not official. Before that, `xulrunner.exe` showed a small
-   XUL application (`results/window-nt351-mips.png`). On Windows NT 3.x
-   the browser has the look of the programs of that time
-   (`results/style-nt351-mips.png`: a page with form controls and the
-   preferences window): menu bar and dialogs in the window colour;
-   buttons with a black frame; check boxes, radio buttons, scroll arrows
-   and the button of a drop-down list from the bitmaps of the system;
-   fields, lists and groups with a frame of one line.
-   The installer for MIPS installs and removes the browser on that
-   system (silent mode).
-   The i386 build runs under Wine without a display (it makes its
-   profile and stays in operation; no picture was examined).
-   On Windows NT 3.1 for Alpha (QEMU, 128 MB of RAM, 2026-11-19) the
-   installer installs the browser; it runs scripts and shows a page with
-   form controls and a modal dialog in the look of Windows NT 3.x
-   (`results/browser-nt31-alpha.png`).
-   Not done: tests of input, menus, the file dialog, printing and
-   downloads. The widget code has these
-   parts off or empty: visual styles, window manager composition, text
-   services, taskbar and jump list functions, ink input, audio
-   sessions. The file dialog is the common dialog of the system
-   (`nsFilePickerNT3.cpp`). The browser needs much memory: the test
-   system has 191 MB of RAM and needed a larger page file; the start
-   takes some minutes on the emulated R4000.
-   Large pages are slow: there is no JIT compiler, so all scripts run in
-   the interpreter. The main script of youtube.com runs longer than the
-   limit for scripts (20 seconds); the browser then asks whether the
-   script may continue. If it stops the script, only the page frame is
-   drawn. On Windows NT 3.51 for MIPS (192 MB of RAM, 2026-11-11) the
-   start page of youtube.com is complete after about 50 minutes and 38
-   answers "Continue"; the commit charge has a peak of 432 MB. The check
-   box "Don't ask me again" removes the limit. Memory is not the
-   limit: on Windows NT 3.1 (i386, 64 MB of RAM) the commit charge stays
-   near 220 MB of 578 MB. On the PowerPC test system (192 MB of RAM,
-   commit limit 390 MB) the system stops about 3 minutes into the load
-   of youtube.com (2 of 2 runs, commit charge 275 MB at the last sample):
-   the kernel repeats a page fault on its processor control region
-   (`DAR` 0xffffd4a8). A program cannot change that mapping, so the cause
-   is probably in the system or in the emulator under memory pressure
-   (not confirmed; a larger page file was not tested). At the first
-   start the question for the default browser waits until it is
-   answered.
+The parts of the port, each with a check:
 
 Build (see [../../README.md](../../README.md)):
 
@@ -236,8 +173,11 @@ Limits:
 
 - PowerPC. On Windows NT 3.51 for PowerPC (QEMU) `xpcshell.exe` with
   `ctypes` ran, and the browser starts and loads a local page and
-  https://example.org/ (2026-11-11). `xpcshell_check.js` and
-  `render_check.js` did not run there yet.
+  https://example.org/ (2026-11-11).
+- Alpha. On Windows NT 3.1 for Alpha the LLVM 19 build passes 19 of the
+  20 checks of `xpcshell_check.js`; the check of JSON, typed arrays and
+  regular expressions stops the program (2026-12-02). The LLVM 23 build
+  did not run there completely yet.
 - The i386 programs ran on Windows NT 3.1 and under Wine.
 - Windows NT 3.x has no random number generator. `nt31_winapi_random.c`
   supplies `RtlGenRandom`, from which NSS, `Math.random` and the hash
