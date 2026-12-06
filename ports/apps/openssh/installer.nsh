@@ -1,6 +1,7 @@
 ; Additions of the OpenSSH port to its installer (ports/cmake/installer.nsi.in):
-; the server as a service of the system. The option /SERVICE of the
-; command line selects it, for an installation without questions (/S).
+; the server as a service of the system, and equal processor time for the
+; programs in the background. The options /SERVICE and /TASKING of the
+; command line select them, for an installation without questions (/S).
 !include FileFunc.nsh
 !include Sections.nsh
 
@@ -25,6 +26,12 @@ installed:
     MessageBox MB_OK|MB_ICONEXCLAMATION "The service was installed but did not start (sshd-service: $0)."
 service_done:
 SectionEnd
+
+; The Tasking option of the System applet; the system reads it at its next start
+Section /o "Foreground and background programs equally responsive" PortTaskingSection
+  WriteRegDWORD HKLM "SYSTEM\CurrentControlSet\Control\PriorityControl" \
+    "Win32PrioritySeparation" 0
+SectionEnd
 !macroend
 
 !macro PortInit
@@ -34,6 +41,11 @@ SectionEnd
   IfErrors no_service_option
     !insertmacro SelectSection ${PortServiceSection}
 no_service_option:
+  ClearErrors
+  ${GetOptions} $1 "/TASKING" $2
+  IfErrors no_tasking_option
+    !insertmacro SelectSection ${PortTaskingSection}
+no_tasking_option:
 !macroend
 
 !macro PortBeforeFiles

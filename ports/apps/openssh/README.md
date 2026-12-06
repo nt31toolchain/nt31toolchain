@@ -28,7 +28,11 @@ The server:
   `sshd-service install`, then `sshd-service start` (`sshd-service.exe`
   is a program of this port: `install [<path of sshd.exe>]`, `start`,
   `stop`, `remove`, `status`). The removal program removes the service
-  if it runs the `sshd.exe` of its directory. On its first start the service makes the directory
+  if it runs the `sshd.exe` of its directory. The installer option
+  "Foreground and background programs equally responsive" (`/TASKING`)
+  sets the Tasking setting of the same name (`Win32PrioritySeparation`
+  0), from the next start of the system: otherwise the program in the
+  foreground gets most of the processor, and sessions become slow. On its first start the service makes the directory
   `%SystemRoot%\ssh` with `sshd_config` (a copy of
   `sshd_config_default`), the host keys and `logs\sshd.log`. Windows
   NT 3.x has no `%ProgramData%`: the Windows directory takes its

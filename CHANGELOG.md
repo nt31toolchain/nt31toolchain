@@ -6,6 +6,12 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The OpenSSH installer has the option "Foreground and background
+  programs equally responsive" (`/TASKING`). With it, SSH sessions stay
+  fast while a program runs in the foreground.
+
 ### Changed
 
 - clang and lld are LLVM 23 (from LLVM 19). In C, clang stops with an
