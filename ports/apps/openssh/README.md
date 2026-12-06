@@ -61,7 +61,12 @@ How it is done:
   The submodule changes the Windows layer in about 20 places, all under
   `__NT31_SDK__`: accept without `AcceptEx`, the home directory, the
   log file in place of event tracing, the hidden console of the pseudo
-  terminal, 32-bit `time_t`, and the end of a session.
+  terminal, 32-bit `time_t`, the end of a session, and pipe names with
+  a locally unique ID.
+- The names of the pipes have a locally unique ID beside the process
+  ID: Windows NT 3.x gives the ID of an ended process to the next
+  process at once, and a program that a session started (`start`) keeps
+  the pipes that it inherited from `sshd-session`.
 - `nt31_usertoken.c` and `nt31_createtoken.c` replace the logon code
   (S4U, user profiles). The session process starts with
   `CreateProcessAsUser`; on Windows NT 3.x the Windows API layer gives

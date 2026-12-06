@@ -14,6 +14,8 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- sshd on Windows NT 3.x keeps taking connections after a session that
+  started a program with `start`.
 - Intel 386 programs do not stop when a `try` block in a `catch` block
   calls a function with a class argument by value.
 - Complex multiplication and division work on MIPS and PowerPC, and
