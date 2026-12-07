@@ -32,11 +32,11 @@ The server:
   "Foreground and background programs equally responsive" (`/TASKING`)
   sets the Tasking setting of the same name (`Win32PrioritySeparation`
   0), from the next start of the system: otherwise the program in the
-  foreground gets most of the processor, and sessions become slow. On its first start the service makes the directory
-  `%SystemRoot%\ssh` with `sshd_config` (a copy of
-  `sshd_config_default`), the host keys and `logs\sshd.log`. Windows
-  NT 3.x has no `%ProgramData%`: the Windows directory takes its
-  place.
+  foreground gets most of the processor, and sessions become slow. On
+  its first start the service makes the directory `%SystemRoot%\ssh`
+  with `sshd_config` (a copy of `sshd_config_default`), the host keys
+  and `logs\sshd.log`. Windows NT 3.x has no `%ProgramData%`: the
+  Windows directory takes its place.
 - As a service, sshd accepts password authentication (`LogonUser`) for
   all accounts, and public key authentication for the accounts of the
   computer. The system has no logon without a password, so sshd makes
@@ -114,17 +114,10 @@ Limits:
 - End all sessions before you start sshd again. A new sshd gets no
   connections while a process of a session of the former sshd runs.
 - The interactive `ssh` client in a command prompt uses the terminal
-  emulation of the OpenSSH port for systems before Windows 10; it was
-  tested with a command prompt session of another Windows NT 3.51
-  only.
-- Tested as a service on Windows NT 3.1 (i386) and Windows NT 3.51
-  (MIPS, PowerPC): public key and password authentication, `scp` in
-  both directions, 60 connections in sequence. On Windows NT 3.1 for
-  Alpha, `sshd` was tested in a command prompt of the administrator, not
-  as a service: public key authentication, `scp` of 3 MB in both
-  directions, 20 connections in sequence; the installer (`/S`) ran. Under Wine only the
-  client programs run (Wine does not accept a duplicated socket
-  handle); Windows NT 3.51 for i386 was not tested.
+  emulation of the OpenSSH port for systems before Windows 10. It is
+  tested only with a command prompt session of another Windows NT 3.51.
+- Under Wine only the client programs run (Wine does not accept a
+  duplicated socket handle). Windows NT 3.51 for i386 is not tested.
 - sshd runs a command with `cmd.exe /c`. The `cmd.exe` of Windows NT 3.1
   uses only about the first 1024 characters of its command line (the
   system itself starts programs with 32000 characters): put a longer
