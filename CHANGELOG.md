@@ -35,6 +35,7 @@ project follows [Semantic Versioning](https://semver.org/).
   missing.
 - MuPDF shows pages on MIPS.
 - Alpha programs compare unsigned 8-bit values correctly.
+- clang compiles an Alpha function that gets a large structure by value.
 - The input method functions (`Imm...`) use their ANSI forms when
   `UNICODE` is not defined.
 - OpenSSH gives the correct file times.
