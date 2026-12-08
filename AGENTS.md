@@ -122,6 +122,38 @@ start time (ISO 8601).
   contribution policy of that upstream project, and add a new restriction
   to the list above.
 
+## Style of comments and documents
+
+Generated text often has the faults below. Read your diff for them before
+each commit.
+
+- Code MUST be clear without many comments. If code needs a long comment,
+  make the code simpler.
+- A comment tells why, not what. It MUST NOT repeat the next line of code
+  or list the cases that the code shows.
+- A comment MUST NOT tell history ("was", "before", "now", "fixed", "we
+  found", "the old code", "as before"). The commit message tells it.
+- Own code (`runtime/`, `winapi/`, `cmake/`, `sdk-import/`, `tests/`, the
+  port glue): a "why" has one line. A fact of the ABI or of Windows NT 3.x
+  that is not clear from the code has at most 3 lines. A longer
+  description (for example a protocol of exception handling) goes into
+  `docs/internals.md`; the code refers to its section.
+- A file header tells what the file contains, in at most 5 lines.
+  Docstrings are short too.
+- Code of an upstream project: use the comment density of the surrounding
+  upstream code. Keep the licence header of the upstream project where its
+  files have one; never change the licence of code that an other author
+  licensed.
+- Do not write: "X, not Y" contrasts that add nothing, "Note that",
+  "This ensures that", "In order to", "Importantly", hedging words ("in
+  practice", "should be safe", "probably"), informal words ("landmine",
+  "silently", "magic"), tutorial text that speaks to the reader, and
+  commented-out code.
+- A README tells the current state: what works on each target, and the
+  known limits, in the present tense. Dated test results and test numbers
+  go into the commit message, and the change for the user into
+  `CHANGELOG.md`.
+
 ## Attribution
 
 Commit messages and files get no attribution lines for AI agents (no
