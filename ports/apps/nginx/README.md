@@ -42,15 +42,15 @@ of the service ends nginx with `nginx -s quit`; after 20 seconds with
 
 ## State
 
-Tested 2026-11-12 in QEMU on Windows NT 3.1 (i386): static files, a
-regular expression location, `stub_status`, a 5 MB download (SHA-256
-compared), TLS 1.3 on port 8443 with a self-signed certificate, `-s
-reload` with a new server, `-s stop`, 100 requests in a row (100 times
-status 200), a request with the short name of a file (`LONGFI~1.TXT`:
-status 404, as nginx refuses such names), the service with the installer
-(`/SERVICE`): start, request, stop in 4 seconds. On Windows NT 3.51 for
-MIPS and PowerPC: 50 requests in a row, TLS, the 5 MB download (files
-compared).
+Windows NT 3.1 for i386: static files, a regular expression location,
+`stub_status`, large downloads, TLS 1.3 with a self-signed certificate,
+`-s reload` with a new server, `-s stop` and many requests in a row
+work. A request with the short name of a file (`LONGFI~1.TXT`) gets
+status 404: nginx refuses such names. The service of the installer
+(`/SERVICE`) starts, answers and stops.
+
+Windows NT 3.51 for MIPS and PowerPC: many requests in a row, TLS and
+large downloads work. Windows NT 3.1 for Alpha: `nginx -v` works.
 
 ## How it is done
 

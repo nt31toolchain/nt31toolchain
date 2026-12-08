@@ -15,11 +15,6 @@ SQLite uses functions of later systems; they come from `winapi/`, so a
 program with the library links `nt31_winapi.lib` too (CMake:
 `nt31::winapi`).
 
-Tested: tables, indexes, FTS5, JSON functions, a recursive query, WAL mode
-and `integrity_check` with `sqlite3.exe` under Wine (i686).
-
-An earlier state of this port had its own small file layer
-(`SQLITE_OS_OTHER`, no locks, no WAL). The layer of SQLite itself works
-since the libraries of the toolchain have what it needs; it showed one
-defect of the run-time headers (the calling convention of the inline
-`Interlocked...` functions), which is corrected.
+State: under Wine (i686), `sqlite3.exe` works with tables, indexes,
+FTS5, JSON functions, a recursive query, WAL mode and `integrity_check`.
+On Windows NT 3.1 for Alpha, the library works in CPython (`sqlite3`).

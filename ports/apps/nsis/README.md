@@ -87,13 +87,19 @@ The other application ports make their installers with it
   `NSIS_COMPRESSORS` and `NSIS_CHARSETS` of `CMakeLists.txt` select the
   stubs.
 
-Tests: `tests/plugins.nsi` (stub functions, `System` with many
-arguments, strings, 64-bit values, the error code, structures;
-`nsExec`) gives the content of `tests/plugins-expected.txt` on Windows
-NT 3.51 for MIPS and for PowerPC and, for i386, under Wine. `tests/progman.nsi` makes
-and removes a group on the desktop of Windows NT 3.51. Installers
-with the pages of the classic user interface
-(`results/installer-nt351-mips.png`) and of the Modern UI (`MUI2.nsh`:
-welcome, licence, components, directory, installation and finish page;
-`results/mui2-nt351-mips.png`) were shown there. The i386 programs ran
-under Wine only.
+State:
+
+- `tests/plugins.nsi` (stub functions, `System` with many arguments,
+  strings, 64-bit values, the error code, structures; `nsExec`) gives the
+  content of `tests/plugins-expected.txt` on Windows NT 3.51 for MIPS
+  and for PowerPC and, for i386, under Wine.
+- `tests/progman.nsi` makes and removes a group on the desktop of
+  Windows NT 3.51.
+- Windows NT 3.51 for MIPS shows installers with the pages of the
+  classic user interface (`results/installer-nt351-mips.png`) and of the
+  Modern UI (`MUI2.nsh`: welcome, licence, components, directory,
+  installation and finish page; `results/mui2-nt351-mips.png`).
+- The installers of the ports run on Windows NT 3.1 for i386 and on
+  Windows NT 3.51 for PowerPC.
+- On Windows NT 3.1 for Alpha, a silent installer (`/S`) works; the
+  Modern UI and the plug-ins are not tested there.

@@ -32,8 +32,9 @@ PDF page and with EPUB pages (text, fonts, links), and the viewer shows a
 PDF file (`results/mupdf-nt31-i386.png`,
 `results/mutool-epub-nt31-i386.png`).
 
-Windows NT 3.51 for MIPS: the viewer with a PDF file
-(`results/mupdf-nt351-mips.png`). PowerPC: built, not tested.
+Windows NT 3.51 for MIPS: the viewer shows a PDF file
+(`results/mupdf-nt351-mips.png`). Windows NT 3.1 for Alpha: `mutool`
+works. PowerPC: built, not tested.
 
 Not tested: XPS, CBZ, forms, printing, files of more than a few MB.
 

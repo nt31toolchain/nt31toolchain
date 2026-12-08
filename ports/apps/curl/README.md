@@ -29,4 +29,6 @@ The result is `<build>/dist/curl/curl.exe`, and an installer in
 
 State: on Windows NT 3.51 for MIPS and for i386 under Wine, HTTP and
 HTTPS downloads work (with name resolution), a server certificate is
-verified against a CA file, and an expired certificate is refused.
+verified against a CA file, and an expired certificate is refused. curl
+also runs on Windows NT 3.51 for PowerPC. On Windows NT 3.1 for Alpha,
+`curl --version` works; the downloads are not tested there.

@@ -22,20 +22,20 @@ other programs.
 | `libs/iniparser` | 4.2.6 | static library | (used by isle-portable) |
 | `libs/pcre2` | 10.49 | static library (8 bit, no JIT), `pcre2grep.exe`, `pcre2test.exe` | Wine (`pcre2test` with a part of its test inputs), Windows NT 3.1 Alpha (`pcre2grep`) |
 | `libs/freetype` | 2.15.0 | static library with zlib, bzip2 and libpng | (used by Simutrans) |
-| `apps/curl` | 8.14.1 | `curl.exe` with HTTPS, gzip and zstd | Windows NT 3.51 MIPS, Wine, Windows NT 3.1 Alpha (`--version`) |
-| `apps/python` | 3.13.7 | CPython with `ssl`, `ctypes`, `sqlite3`, `bz2`, `lzma`, `decimal`, `tkinter`, IDLE, pip and venv | Windows NT 3.51 MIPS, Wine, Windows NT 3.1 Alpha (`ssl`, `sqlite3`, `ctypes`, `lzma`, `decimal`) |
-| `apps/openssh` | 9.8.3.0 | OpenSSH client and server | Windows NT 3.51 MIPS, Wine |
+| `apps/curl` | 8.14.1 | `curl.exe` with HTTPS, gzip and zstd | Windows NT 3.51 MIPS and PowerPC, Wine, Windows NT 3.1 Alpha (`--version`) |
+| `apps/python` | 3.13.7 | CPython with `ssl`, `ctypes`, `sqlite3`, `bz2`, `lzma`, `decimal`, `tkinter`, IDLE, pip and venv | Windows NT 3.51 MIPS and PowerPC, Wine, Windows NT 3.1 Alpha (`ssl`, `sqlite3`, `ctypes`, `lzma`, `decimal`) |
+| `apps/openssh` | 9.8.3.0 | OpenSSH client and server | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC, Windows NT 3.1 Alpha, Wine (client) |
 | `apps/vnc` | | VNC server for the desktop | Windows NT 3.51 MIPS |
-| `apps/nsis` | 3.11 | NSIS: `makensis` for the build host, stubs and plug-ins for the targets | Windows NT 3.51 MIPS, Wine |
-| `apps/7zip` | 26.04 | `7zz.exe`: 7-Zip for the console; `7zFM.exe`: the 7-Zip File Manager; all formats but RAR | Windows NT 3.51 MIPS, Wine (`7zz.exe`), Windows NT 3.1 Alpha (`7zz.exe`) |
-| `apps/winfile` | 10.4.0.0 | the Windows File Manager | Windows NT 3.51 MIPS |
-| `apps/vim` | 9.2.1178 | Vim: `vim.exe`, `gvim.exe`, `xxd.exe` and the runtime files, `:py3` and `:tcl` with the ports Python and Tcl | Windows NT 3.51 MIPS, Wine (script mode), Windows NT 3.1 Alpha (`vim.exe` with `:py3`) |
+| `apps/nsis` | 3.11 | NSIS: `makensis` for the build host, stubs and plug-ins for the targets | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC, Wine, Windows NT 3.1 Alpha (silent installer) |
+| `apps/7zip` | 26.04 | `7zz.exe`: 7-Zip for the console; `7zFM.exe`: the 7-Zip File Manager; all formats but RAR | Windows NT 3.51 MIPS, Windows NT 3.51 PowerPC (`7zz.exe`), Wine (`7zz.exe`), Windows NT 3.1 Alpha (`7zz.exe`) |
+| `apps/winfile` | 10.4.0.0 | the Windows File Manager | Windows NT 3.1 i386, Windows NT 3.51 MIPS |
+| `apps/vim` | 9.2.1178 | Vim: `vim.exe`, `gvim.exe`, `xxd.exe` and the runtime files, `:py3` and `:tcl` with the ports Python and Tcl | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC, Wine (script mode), Windows NT 3.1 Alpha (`vim.exe` with `:py3`) |
 | `apps/isle` | (2026-10-18) | isle-portable: LEGO Island on SDL 3 (software renderer; game data from the original CD-ROM) | Windows NT 3.51 MIPS (the Information Center; play and sound not tested) |
-| `apps/palemoon` | 35.0.2 | the Pale Moon browser as "Old Moon" | Windows NT 3.51 MIPS, Wine (no display), Windows NT 3.1 Alpha (local pages, scripts, form controls) |
+| `apps/palemoon` | 35.0.2 | the Pale Moon browser as "Old Moon" | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC, Wine (no display), Windows NT 3.1 Alpha (local pages, scripts, form controls) |
 | `apps/classicube` | 1.3.9 | ClassiCube, a game with blocks (software renderer; game data downloaded at the first start) | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
 | `apps/putty` | 0.85 | PuTTY: `putty.exe`, `plink.exe`, `pscp.exe`, `psftp.exe`, `pageant.exe`, `puttygen.exe` | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC, Windows NT 3.1 Alpha (`plink`) |
 | `apps/nginx` | 1.31.8 | nginx with HTTP/2, TLS, PCRE2, gzip, stream and mail modules; `nginx-service.exe` | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC, Windows NT 3.1 Alpha (`nginx -v`) |
-| `apps/mupdf` | 1.28.6 | MuPDF: `mupdf.exe` (viewer), `mutool.exe`; PDF, XPS, EPUB, CBZ | Windows NT 3.1 i386, Windows NT 3.1 Alpha (`mutool`) |
+| `apps/mupdf` | 1.28.6 | MuPDF: `mupdf.exe` (viewer), `mutool.exe`; PDF, XPS, EPUB, CBZ | Windows NT 3.1 i386, Windows NT 3.51 MIPS, Windows NT 3.1 Alpha (`mutool`) |
 | `apps/simutrans` | 125.0.1 | Simutrans with the GDI backend (game and server; pakset not included) | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
 | `apps/openttd` | 15.3 | OpenTTD with the GDI driver and the dedicated server (base graphics not included) | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
 
@@ -69,7 +69,7 @@ cmake --build build-ports
 | Option | Meaning |
 | --- | --- |
 | `NT31_SDK` | The directory of the toolchain. |
-| `NT31_TARGET` | `i686`, `mipsel`, `powerpcle` or `alpha`. On `powerpcle` every port builds; the installers, 7-Zip, curl, CPython with `ctypes`, Vim and gVim, OpenSSH (`ssh`, `scp`, `sshd`) and the NSIS plug-in test ran on Windows NT 3.51 for PowerPC. The Pale Moon browser started there and loaded a page (see its README). On `alpha` (experimental) every port builds; the table above has the results on Windows NT 3.1 for Alpha. |
+| `NT31_TARGET` | `i686`, `mipsel`, `powerpcle` or `alpha` (experimental). Every port builds for each target; the table above gives the systems that each port is tested on. |
 | `NT31_PORTS` | The ports to build. What a port needs is added. The default is all ports but `nsis` and `palemoon`; the applications add `nsis` for their installers. |
 | `CMAKE_C_COMPILER_LAUNCHER` | The usual CMake variable (or environment variable) for ccache: all ports then compile through it. |
 

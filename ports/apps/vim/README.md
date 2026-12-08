@@ -21,11 +21,18 @@ Program Manager with the items "gVim" and "Vim".
 
 State:
 
-- `vim.exe` in script mode (`-es`): text changes, expressions, 64-bit
-  numbers, `strftime`, `sort`, the environment. `xxd.exe`.
-- `gvim.exe` on the desktop: menu bar, toolbar, scroll bar, colours,
-  dialogs of the system (`results/gvim-nt351-mips.png`).
-- Not examined: work in the console window with the keyboard, the mouse,
+- Windows NT 3.51 for MIPS: `vim.exe` in script mode (`-es`) with text
+  changes, expressions, 64-bit numbers, `strftime`, `sort` and the
+  environment; `xxd.exe`; `gvim.exe` on the desktop with menu bar,
+  toolbar, scroll bar, colours and the dialogs of the system
+  (`results/gvim-nt351-mips.png`).
+- Windows NT 3.51 for PowerPC: `vim.exe` and `gvim.exe` run.
+- Windows NT 3.1 for i386: `vim.exe --version`, and `gvim.exe` on the
+  desktop with menu bar and scroll bar, but without tab line and tool
+  tips: `comctl32.dll` of Windows NT 3.1 has neither.
+- Windows NT 3.1 for Alpha: `vim.exe` with `:py3`.
+- Wine (i386): `vim.exe` in script mode.
+- Not tested: work in the console window with the keyboard, the mouse,
   printing, the file dialogs.
 
 How it is done:

@@ -72,10 +72,12 @@ them before your first change.
 If a change can have an effect on the code that the toolchain makes, or on
 the run-time libraries, it must pass the tests on all four targets, each
 with the static C runtime and with `crtdll.dll`: Intel 386 with Wine, MIPS
-and PowerPC on Windows NT 3.51, Alpha on Windows NT 3.1. A release also
-needs a test run of a build with only the Windows NT 3.1 SDK.
-[tests/README.md](tests/README.md) tells how to run them and lists the
-known failures.
+and PowerPC on Windows NT 3.51, Alpha on Windows NT 3.1. Before a release,
+the Intel 386 tests also run on Windows NT 3.1, and a build with only the
+Windows NT 3.1 SDK passes the tests too. [tests/README.md](tests/README.md)
+tells how to run them; the known failures are in
+[docs/internals.md](docs/internals.md#known-limits) and in
+`tests/conformance`.
 
 - A change in `llvm-project/` must have a lit test in the test directory of
   the changed project (`llvm/test`, `clang/test`, `lld/test`). If the

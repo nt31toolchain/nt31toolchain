@@ -59,6 +59,17 @@ The server:
   terminal. It follows the window size of the client, up to the
   largest console window that the display of the target allows.
 
+State of the service:
+
+- Windows NT 3.1 for i386 and Windows NT 3.51 for MIPS and PowerPC:
+  public key and password authentication, `scp` in both directions and
+  many connections in sequence work.
+- Windows NT 3.1 for Alpha: the service starts with the system; public
+  key authentication and `scp` in both directions work, and the test
+  runs of the toolchain use this server. The installer (`/S /TASKING`)
+  installs the service and starts it again. Password authentication is
+  not tested there.
+
 How it is done:
 
 - The file lists come from the Visual Studio projects of the port.

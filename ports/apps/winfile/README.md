@@ -18,9 +18,9 @@ Program Manager.
 State: the program starts on Windows NT 3.51 for MIPS and shows the
 drive bar, the toolbar, the directory tree and the file list
 (`results/winfile-nt351-mips.png`; the texts are in the language of the
-system, here German). Not examined: copy and move, drag and drop, the
-dialogs, search, the "Goto Directory" list. The i386 program was built
-and not started.
+system, here German). On Windows NT 3.1 for i386 it works with the
+limits below. Not tested: copy and move, drag and drop, the dialogs,
+search, the "Goto Directory" list.
 
 How it is done:
 

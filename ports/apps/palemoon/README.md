@@ -14,7 +14,69 @@ are not official.
 
 The parts of the port, each with a check:
 
-Build (see [../../README.md](../../README.md)):
+- The JavaScript engine (SpiderMonkey) with its shell, ICU 78 and NSPR.
+  The test suite of the engine (`js/src/tests`, without the slow and
+  skipped tests) gives the results of a Linux shell of the same sources
+  (both without JIT) under Wine, and for a part of the tests on Windows
+  NT 3.51 for MIPS, with the limits below.
+- The whole platform (project `xulrunner`: `xul.dll`, `mozjs.dll`, NSS,
+  the media libraries, `xpcshell.exe`, `xulrunner.exe`).
+  `xpcshell_check.js` checks files, preferences, SQLite storage, NSS
+  hash, character sets, XML, `Intl`, timers, HTTP over the loopback
+  interface, and `ctypes` calls with a callback and the error code of
+  the system.
+- Graphics and layout without a window: `render_check.js` lets
+  `xpcshell.exe` lay out a page and draw it into a PNG file, with text
+  (Arial and Times New Roman with bold, italic and underline), colours,
+  a gradient and a rounded border
+  (`results/render_check-nt351-mips.png`). Text has no smoothing: the
+  GDI of the system draws one-bit glyphs.
+- The browser: menu bar, toolbars, tabs, pages over HTTP and HTTPS, a
+  modal dialog (`results/browser-nt351-mips.png`), and a small XUL
+  application in `xulrunner.exe` (`results/window-nt351-mips.png`). On
+  Windows NT 3.x the browser has the look of the programs of that time
+  (`results/style-nt351-mips.png`: a page with form controls and the
+  preferences window): menu bar and dialogs in the window colour;
+  buttons with a black frame; check boxes, radio buttons, scroll arrows
+  and the button of a drop-down list from the bitmaps of the system;
+  fields, lists and groups with a frame of one line.
+
+On each system:
+
+- Windows NT 3.51 for MIPS: `xpcshell_check.js` and `render_check.js`
+  pass, and the browser runs. The installer installs and removes the
+  browser (silent mode).
+- Windows NT 3.51 for PowerPC: `xpcshell_check.js` and
+  `render_check.js` pass. The browser starts and loads a local page and
+  https://example.org/.
+- Windows NT 3.1 for i386: `xpcshell_check.js` and `render_check.js`
+  pass, and the browser runs.
+- Wine (i386): `xpcshell_check.js` and `render_check.js` pass. The
+  browser runs without a display (it makes its profile and stays in
+  operation); its picture is not examined.
+- Windows NT 3.1 for Alpha (experimental): the installer installs the
+  browser; it runs scripts and shows a page with form controls and a
+  modal dialog in the look of Windows NT 3.x
+  (`results/browser-nt31-alpha.png`). `xpcshell_check.js` is not
+  confirmed with the current toolchain there.
+
+Not tested: input, menus, the file dialog, printing and downloads.
+
+The browser needs much memory, and the start takes some minutes on an
+emulated R4000: give the system a large page file. Large pages are slow:
+there is no JIT compiler, so all scripts run in the interpreter. The
+main script of youtube.com runs longer than the limit for scripts (20
+seconds); the browser then asks whether the script may continue, and the
+check box "Don't ask me again" removes the limit. If the user stops the
+script, only the page frame is drawn. On Windows NT 3.51 for MIPS the
+start page of youtube.com is complete after nearly an hour, with a
+commit charge of more than 400 MB; on Windows NT 3.1 for i386 with 64 MB
+of RAM, its commit charge is about 220 MB. At the first start the
+question for the default browser waits until it is answered.
+
+## Build
+
+See [../../README.md](../../README.md):
 
 ```
 git -C ports/apps/palemoon/src submodule update --init --depth 1 platform
@@ -158,27 +220,15 @@ autoconf 2.13 (the build system of UXP uses this version;
 
 ## Limits
 
-- i386 under Wine, all tests: 3519 have the same result. Of the 5
-  others, 4 are not defects of the port (the reference fails or does
-  not end, or only a path in a message is different).
-- MIPS on Windows NT 3.51, each sixth test (588): 586 have the same
-  result. One of the 2 others needs more memory than the test system
-  has.
-- The one real difference on i386 and MIPS is a limit:
-  `Date.prototype.toLocaleFormat`, an old extension of Mozilla, uses
-  `strftime` of the C runtime, and the runtime of 1993 has no C99
-  conversions such as `%C` and `%V`.
-
-Limits:
-
-- PowerPC. On Windows NT 3.51 for PowerPC (QEMU) `xpcshell.exe` with
-  `ctypes` ran, and the browser starts and loads a local page and
-  https://example.org/ (2026-11-11).
-- Alpha. On Windows NT 3.1 for Alpha the LLVM 19 build passes 19 of the
-  20 checks of `xpcshell_check.js`; the check of JSON, typed arrays and
-  regular expressions stops the program (2026-12-02). The LLVM 23 build
-  did not run there completely yet.
-- The i386 programs ran on Windows NT 3.1 and under Wine.
+- The test suite of the engine has one real difference to the Linux
+  shell on i386 and MIPS: `Date.prototype.toLocaleFormat`, an old
+  extension of Mozilla, uses `strftime` of the C runtime, and the
+  runtime of 1993 has no C99 conversions such as `%C` and `%V`. On a
+  MIPS system with 192 MB of RAM, a test that needs much memory fails.
+- PowerPC: under the load of youtube.com, the system stops after some
+  minutes: the kernel repeats a page fault on its processor control
+  region (`DAR` 0xffffd4a8). A program cannot change that mapping. The
+  cause is not known; a larger page file is not tested.
 - Windows NT 3.x has no random number generator. `nt31_winapi_random.c`
   supplies `RtlGenRandom`, from which NSS, `Math.random` and the hash
   seeds get their values. Its seed comes from 1024 readings of the

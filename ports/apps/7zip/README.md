@@ -21,10 +21,11 @@ Results in `<build>/dist/7zip`, and an installer in
 | `7zCon.sfx` | The module for self-extracting archives for the console: `7zz a -sfx7zCon.sfx archive.exe files`. |
 | `License.txt`, `copying.txt`, `readme.txt` | The licence (GNU LGPL, parts under BSD licences) and notes of 7-Zip. |
 
-State: on Windows NT 3.51 for MIPS and under Wine (i386): archives of the
-formats 7z and zip made, tested and extracted; a tar archive extracted; a
-7z archive with AES encryption from the other system extracted; SHA-256
-of a file; the benchmark (`7zz b`).
+State of `7zz.exe`: on Windows NT 3.51 for MIPS and under Wine (i386),
+it makes, tests and extracts archives of the formats 7z and zip, extracts
+tar archives and 7z archives with AES encryption from another system,
+calculates SHA-256 of a file and runs the benchmark (`7zz b`). It also
+runs on Windows NT 3.51 for PowerPC and on Windows NT 3.1 for Alpha.
 
 State of the File Manager on Windows NT 3.51 for MIPS: the folder list,
 the address bar, the toolbar with its pictures and texts, the menus, the

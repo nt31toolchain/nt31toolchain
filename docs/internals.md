@@ -606,6 +606,9 @@ libraries and in `libcmt.lib`). There the function is the only unit:
   and loads its TOC pointer itself: from `8(establisher)` in the code of
   Visual C++, from a slot of the function frame in that of this
   toolchain. A catch funclet returns the continuation address in `r3`.
+  The last two words of a funclet frame hold `r31` and the establisher
+  frame, so that the runtime finds the frame of the function when an
+  exception passes through the funclet.
 - Funclets of this toolchain have the handler `__nt31_CxxFuncletHandler`
   (for an exception in a catch handler). Catch funclets of Visual C++
   have `__CxxFrameHandler` with the table of their function, and keep
