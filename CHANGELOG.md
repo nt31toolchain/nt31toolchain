@@ -36,6 +36,9 @@ project follows [Semantic Versioning](https://semver.org/).
 - MuPDF shows pages on MIPS.
 - Alpha programs compare unsigned 8-bit values correctly.
 - clang compiles an Alpha function that gets a large structure by value.
+- PowerPC programs get the correct value of a `bool` argument after the
+  eighth argument: 7-Zip writes the selected archive format. Build
+  PowerPC programs and libraries again to get the correction.
 - The input method functions (`Imm...`) use their ANSI forms when
   `UNICODE` is not defined.
 - OpenSSH gives the correct file times.
