@@ -68,3 +68,16 @@ say another one.
 | SDL 3 | zlib licence (`LICENSE.txt`); the waveOut audio driver of the port is marked as an altered source version |
 | iniparser | MIT licence |
 | isle-portable | GNU Lesser General Public License 3.0; it contains miniaudio (public domain or MIT No Attribution) and libsmacker (GNU Lesser General Public License 2.1). The game data of LEGO Island is not part of the port |
+| zlib | zlib licence |
+| libffi | MIT licence |
+| PCRE2 | BSD 3-Clause License with the PCRE2 exception for binary distributions (`LICENCE.md`) |
+| FreeType | FreeType License or GNU General Public License 2 (`LICENSE.TXT`) |
+| 7-Zip | GNU Lesser General Public License 2.1 or later, some files under BSD licences (`DOC/License.txt`); the port has no RAR code, which has the unRAR licence restriction |
+| Vim | Vim licence (`LICENSE`) |
+| WinFile | MIT licence |
+| PuTTY | MIT licence (`LICENCE`) |
+| nginx | BSD 2-Clause License |
+| MuPDF | GNU Affero General Public License 3; the libraries in its `thirdparty/` have their own licences |
+| Simutrans | Artistic License (`LICENSE.txt`); the pakset is not part of the port |
+| OpenTTD | GNU General Public License 2, with the exceptions for third-party modules in its `README.md`; the base graphics are not part of the port |
+| ClassiCube | BSD 3-Clause License (`license.txt`); its copy of BearSSL: MIT licence. The game data is not part of the port |
