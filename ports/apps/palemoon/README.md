@@ -202,10 +202,8 @@ autoconf 2.13 (the build system of UXP uses this version;
 - **No SSE.** Windows NT 3.x does not keep the SSE registers of a
   thread. The libraries with a processor check at run time must not
   select SSE code: `nt31_SystemKeepsSSE` tests if the system permits an
-  SSE instruction (mozglue, libvpx); Skia, NSS and ffvpx use their
-  portable C code, and so does libjpeg-turbo. pixman and libyuv do not
-  have this test and can select SSE code; Wine does not show this
-  defect.
+  SSE instruction (mozglue, libvpx, pixman, libyuv, qcms); Skia, NSS
+  and ffvpx use their portable C code, and so does libjpeg-turbo.
 - **Source changes** are under `#ifdef __NT31_SDK__`:
   ICU without the date and number formats of Windows (the locale names
   come from the Windows API layer), no stack

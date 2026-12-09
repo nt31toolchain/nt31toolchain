@@ -34,6 +34,8 @@ project follows [Semantic Versioning](https://semver.org/).
 - OpenTTD without base graphics shows the message that a graphics set is
   missing.
 - MuPDF shows pages on MIPS.
+- Old Moon on Intel 386 uses no SSE code on Windows NT 3.x, also in
+  its graphics and video libraries.
 - Alpha programs compare unsigned 8-bit values correctly.
 - clang compiles an Alpha function that gets a large structure by value.
 - PowerPC programs get the correct value of a `bool` argument after the

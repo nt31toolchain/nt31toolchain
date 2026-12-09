@@ -373,9 +373,10 @@ that keeps the error code of the system, the object namespaces
    `gfxWindowsPlatformNT3.cpp` with GDI surfaces and GDI fonts; no
    Direct3D, Direct2D, DirectWrite, ANGLE; Skia and the other libraries
    with portable C code. The YUV row filter (`gfx/ycbcr`) has no MMX
-   version and the colour management (`gfx/qcms`) no SSE version: clang
+   version and the colour management (`gfx/qcms`) no SSE1 version: clang
    20 and later make the MMX intrinsics, which these versions use, of
-   SSE2 instructions.
+   SSE2 instructions. pixman, libyuv and qcms select SSE code only if
+   the system keeps the SSE registers.
 7. **Media** (`dom/media`, `media/*`, `layout/media`): no Media
    Foundation; ffvpx, libvpx, libtheora, libwebp, libstagefright with
    portable C code; MIPS byte order; PowerPC in libstagefright's
