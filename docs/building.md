@@ -105,10 +105,9 @@ of this build. The installer copies the files, lets the user select the
 optional libraries, takes the SDKs from archive.org (the default) or
 asks for the directory `MSTOOLS` of the Windows NT 3.1 SDK and for up to
 two more SDK or compiler directories, and imports them. The package has
-the embeddable Python of python.org for the import (`python\`; the
-configuration downloads it and checks its SHA-256 checksum,
-`NT31_WINDOWS_PYTHON_ZIP` names a local copy), so the Windows host needs
-no Python of its own.
+the Python port for the import (`python\`: CPython for i686 with only
+the modules for sockets and TLS, built with `NT31_PYTHON_MINIMAL`), so
+the Windows host needs no Python of its own.
 
 On Windows, select the target with `clang --target=<triple>` or with a
 CMake toolchain file; there are no programs with the triple in their

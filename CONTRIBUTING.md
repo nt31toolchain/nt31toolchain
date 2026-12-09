@@ -97,8 +97,8 @@ tells how to run them; the known failures are in
 - A new source file starts with a comment that tells what the file
   contains. Files have no licence lines: [LICENSE](LICENSE) (MIT) applies.
 - New shell scripts must run with `/bin/sh` (POSIX).
-- `sdk-import/` runs with the embeddable Python of the Windows package, so
-  it uses only the standard library.
+- `sdk-import/` runs with the minimal Python port of the Windows package,
+  so it uses only the standard library.
 - Do not change the base image of the package build (`almalinux:8` in
   `docker/Dockerfile`) without a discussion: it sets the oldest Linux
   system that can run the packages.

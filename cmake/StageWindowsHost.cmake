@@ -33,11 +33,7 @@ if(NOT EXISTS ${STAGE}/bin/clang.exe OR NOT EXISTS ${STAGE}/bin/lld-link.exe)
 endif()
 file(COPY ${SOURCE}/sdk/windows/nt31-sdk-import.cmd DESTINATION ${STAGE}/bin)
 
-# The embeddable Python for the import. Its ._pth file gives the module
-# path; the directory of the import scripts is not in it otherwise.
-file(ARCHIVE_EXTRACT INPUT ${PYTHON} DESTINATION ${STAGE}/python)
-file(GLOB path_files ${STAGE}/python/*._pth)
-if(NOT path_files)
-  message(FATAL_ERROR "${PYTHON} is not an embeddable package of Python (no ._pth file)")
-endif()
-file(APPEND ${path_files} "..\\share\\nt31\\sdk-import\n")
+# The Python of the import.
+file(COPY ${PYTHON}/ DESTINATION ${STAGE}/python)
+configure_file(${SOURCE}/ports/apps/python/src/LICENSE ${STAGE}/python/LICENSE.txt COPYONLY)
+configure_file(${SOURCE}/ports/libs/openssl/src/LICENSE.txt ${STAGE}/python/LICENSE-OpenSSL.txt COPYONLY)

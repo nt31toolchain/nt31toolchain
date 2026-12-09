@@ -8,9 +8,7 @@
 #
 # The build host needs the MinGW-w64 compilers for x86-64 with POSIX threads
 # (x86_64-w64-mingw32-gcc-posix, -g++-posix) and makensis. The package has
-# the embeddable Python of python.org for the import of the Microsoft SDK
-# (nt31-sdk-import.cmd): the configuration downloads it and checks its
-# SHA-256 checksum; NT31_WINDOWS_PYTHON_ZIP names a local copy instead.
+# the Python port for the import of the Microsoft SDK (nt31-sdk-import.cmd).
 #
 # The libraries of the targets are those that this build made with its own
 # clang: they do not depend on the host. Only the programs are built again.
@@ -79,29 +77,19 @@ ExternalProject_Add(llvm-windows
     ${native_tools}
     ${windows_launcher})
 
-set(NT31_WINDOWS_PYTHON_URL "https://www.python.org/ftp/python/3.13.7/python-3.13.7-embed-amd64.zip"
-  CACHE STRING "The embeddable package of Python (x86-64) for the import on a Windows host")
-set(NT31_WINDOWS_PYTHON_SHA256 "f6cca216a359be84797cabb54149ce5e062afb16cc7567eb7fc51cacb2d86b65"
-  CACHE STRING "The SHA-256 checksum of NT31_WINDOWS_PYTHON_URL")
-set(NT31_WINDOWS_PYTHON_ZIP "" CACHE FILEPATH "A local copy of the embeddable package of Python (optional)")
-set(windows_python ${NT31_WINDOWS_PYTHON_ZIP})
-if(NOT windows_python)
-  set(windows_python ${CMAKE_BINARY_DIR}/python-embed-amd64.zip)
-  if(NOT EXISTS ${windows_python})
-    file(DOWNLOAD ${NT31_WINDOWS_PYTHON_URL} ${windows_python}
-      EXPECTED_HASH SHA256=${NT31_WINDOWS_PYTHON_SHA256} STATUS download_status)
-    list(GET download_status 0 download_code)
-    if(NOT download_code EQUAL 0)
-      file(REMOVE ${windows_python})
-      message(FATAL_ERROR "The embeddable Python was not downloaded (${download_status}): "
-        "set NT31_WINDOWS_PYTHON_ZIP to a local copy of ${NT31_WINDOWS_PYTHON_URL}")
-    endif()
-  endif()
+# The Python of the import: the CPython port for i686 with only the modules
+# for sockets and TLS. Windows on x86-64 runs it as a 32-bit program.
+if(NOT "i686" IN_LIST NT31_TARGETS)
+  message(FATAL_ERROR "NT31_HOST_WINDOWS needs the target i686 for the Python of the SDK import")
 endif()
-file(SHA256 ${windows_python} python_checksum)
-if(NOT python_checksum STREQUAL NT31_WINDOWS_PYTHON_SHA256)
-  message(FATAL_ERROR "${windows_python} does not have the checksum NT31_WINDOWS_PYTHON_SHA256")
-endif()
+set(windows_python ${CMAKE_BINARY_DIR}/python-windows)
+ExternalProject_Add(python-windows
+  DEPENDS ${NT31_SDK_COMPLETE}
+  SOURCE_DIR ${CMAKE_SOURCE_DIR}/ports
+  BINARY_DIR ${windows_python}
+  CMAKE_ARGS -DNT31_SDK=${NT31_STAGE} -DNT31_TARGET=i686 -DNT31_PORTS=python -DNT31_PYTHON_MINIMAL=ON
+  INSTALL_COMMAND ""
+  EXCLUDE_FROM_ALL ON)
 
 # One section of the installer for each optional library.
 set(windows_library_sections "")
@@ -122,10 +110,10 @@ add_custom_target(package-windows
   # The files of the package of this host, then the Windows programs in the
   # place of the programs of this host.
   COMMAND ${CMAKE_COMMAND} -DBUILD=${CMAKE_BINARY_DIR} -DSTAGE=${windows_stage}
-          -DLLVM=${windows_llvm}/install -DSOURCE=${CMAKE_SOURCE_DIR} -DPYTHON=${windows_python}
+          -DLLVM=${windows_llvm}/install -DSOURCE=${CMAKE_SOURCE_DIR} -DPYTHON=${windows_python}/dist/python
           -P ${CMAKE_CURRENT_LIST_DIR}/StageWindowsHost.cmake
   COMMAND ${NT31_MAKENSIS} -V2 ${CMAKE_BINARY_DIR}/installer-windows.nsi
-  DEPENDS llvm-windows ${NT31_SDK_COMPLETE}
+  DEPENDS llvm-windows python-windows ${NT31_SDK_COMPLETE}
   COMMENT "Making ${windows_installer}"
   USES_TERMINAL VERBATIM)
 if(TARGET libs)

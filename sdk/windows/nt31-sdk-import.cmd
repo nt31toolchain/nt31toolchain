@@ -1,7 +1,7 @@
 @echo off
 rem Imports the Microsoft Windows NT 3.1 SDK into this installation; see
-rem share\nt31\sdk-import\nt31_sdk_import.py. It uses the embeddable Python
-rem of the package (python\python.exe), or else Python 3 of the system
+rem share\nt31\sdk-import\nt31_sdk_import.py. It uses the Python of the
+rem package (python\python.exe), or else Python 3 of the system
 rem (the launcher py.exe or python.exe in PATH).
 setlocal
 set "NT31_PREFIX=%~dp0.."

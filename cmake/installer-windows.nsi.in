@@ -2,7 +2,7 @@
 ; cmake/NT31WindowsHost.cmake from installer-windows.nsi.in; do not edit.
 ; It copies the toolchain and the selected optional libraries, and imports
 ; the SDKs from archive.org or from SDK directories with nt31-sdk-import and
-; the embeddable Python of the package. It has no part of a Microsoft SDK.
+; the Python of the package. It has no part of a Microsoft SDK.
 Unicode true
 SetCompressor /SOLID lzma
 !include MUI2.nsh
