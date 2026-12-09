@@ -110,7 +110,8 @@ things make that possible:
   pip's configuration for this
   Python and its environments. It selects pip's own CA list
   (`use-deprecated = legacy-certs`): the default is the certificate
-  store of Windows, which the system does not have.
+  store of Windows, which Windows NT 3.x does not have. On later systems
+  `ssl` uses the certificate store of the system.
 
 - The programs `<name>.exe` that pip makes in `Scripts` (`pip.exe`, ...)
   are launchers of distlib with the script appended. distlib has only

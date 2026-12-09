@@ -215,7 +215,8 @@ The C changes are under `MS_WINDOWS_NT3`.
 2. **System interfaces**: file functions (`Python/fileutils.c`,
    `Modules/posixmodule.c`),
    `sys.winver` (`Python/sysmodule.c`).
-3. **No certificate store** (`Modules/_ssl.c`).
+3. **Certificate stores** (`Modules/_ssl.c`): an empty list on a system
+   without them (Windows NT 3.x).
 4. **ensurepip** (`Lib/ensurepip/__init__.py`).
 5. **site.py**: imports `nt31_launchers` (a module of the port) on
    Windows, which gives distlib the launchers of the port.

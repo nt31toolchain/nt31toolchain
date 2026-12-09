@@ -14,6 +14,8 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Python uses the certificate store of the system for TLS on Windows NT
+  4.0 and later.
 - clang and lld are LLVM 23 (from LLVM 19). In C, clang stops with an
   error for incompatible pointer types. Intel 386 programs cannot use the
   MMX intrinsics (`mmintrin.h`).
