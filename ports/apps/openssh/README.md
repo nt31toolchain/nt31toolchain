@@ -122,8 +122,6 @@ Limits:
 - Access lists that OpenSSH writes for "authenticated users" have no
   effect: the system does not have that group. A user who is not an
   administrator cannot read the files in `%SystemRoot%\ssh`.
-- End all sessions before you start sshd again. A new sshd gets no
-  connections while a process of a session of the former sshd runs.
 - The interactive `ssh` client in a command prompt uses the terminal
   emulation of the OpenSSH port for systems before Windows 10. It is
   tested only with a command prompt session of another Windows NT 3.51.
