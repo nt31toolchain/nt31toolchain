@@ -45,7 +45,7 @@ endif()
 
 # The build system writes into its source directory (generated configure
 # scripts): a copy.
-nt31_copy_source_command(palemoon_copy ${palemoon_source})
+nt31_copy_source_command(palemoon_copy ${palemoon_source} palemoon)
 set(palemoon_stage ${NT31_DIST}/palemoon)
 ExternalProject_Add(palemoon
   DEPENDS libffi zlib bzip2

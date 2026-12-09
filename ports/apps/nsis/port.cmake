@@ -7,7 +7,7 @@ set(nsis_root ${NT31_DIST}/nsis)
 
 # The build of makensis writes into its source directory: a copy. It also
 # makes the configuration header of the stubs (nsis-sconf.h).
-nt31_copy_source_command(nsis_copy ${nsis_source})
+nt31_copy_source_command(nsis_copy ${nsis_source} nsis-makensis)
 ExternalProject_Add(nsis-makensis
   SOURCE_DIR ${CMAKE_BINARY_DIR}/src/nsis
   DOWNLOAD_COMMAND ${nsis_copy}

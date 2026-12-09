@@ -6,7 +6,7 @@
 nt31_port_source(simutrans_source apps/simutrans)
 nt31_require_port(zlib bzip2 libpng zstd freetype)
 set(simutrans_version 125.0.1)
-nt31_copy_source_command(simutrans_copy ${simutrans_source})
+nt31_copy_source_command(simutrans_copy ${simutrans_source} simutrans)
 set(simutrans_stage ${NT31_DIST}/simutrans)
 # pkg-config files for the static libraries of the ports: libpng installs
 # none (freetype2.pc requires one), libzstd.pc names the library zstd.

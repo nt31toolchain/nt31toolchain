@@ -32,7 +32,7 @@ set(vim_make
     TCL=${NT31_PREFIX_tcl} TCL_VER=86 TCL_VER_LONG=8.6 DYNAMIC_TCL=yes
     "LIB=-L${NT31_PREFIX_tcl}/lib -ltclstub86 -lnt31_winapi -luser32 -lgdi32 -ladvapi32 -lcomdlg32 -lshell32 -lnetapi32 -lversion")
 nt31_require_port(python tcl)
-nt31_copy_source_command(vim_copy ${vim_source})
+nt31_copy_source_command(vim_copy ${vim_source} vim)
 set(vim_stage ${NT31_DIST}/vim)
 ExternalProject_Add(vim
   DEPENDS python tcl

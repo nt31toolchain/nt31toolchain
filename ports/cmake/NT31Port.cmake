@@ -114,9 +114,17 @@ function(nt31_require_port)
 endfunction()
 
 # A build system that writes into its source directory gets a copy of the
-# source: the submodule stays as it is. Use as DOWNLOAD_COMMAND of
-# ExternalProject_Add with SOURCE_DIR in the build directory.
-function(nt31_copy_source_command variable source)
+# source: the submodule stays as it is. Use as DOWNLOAD_COMMAND of the
+# ExternalProject <project>, with SOURCE_DIR in the build directory. The copy
+# is made again after a commit or a change in the source.
+function(nt31_copy_source_command variable source project)
+  set(state ${CMAKE_BINARY_DIR}/${project}-source.state)
+  add_custom_target(${project}-source-state
+    COMMAND ${CMAKE_COMMAND} -DSOURCE=${source} -DSTATE=${state}
+            -P ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/NT31SourceState.cmake
+    BYPRODUCTS ${state} VERBATIM)
+  cmake_language(EVAL CODE "cmake_language(DEFER CALL ExternalProject_Add_StepDependencies
+    ${project} download ${project}-source-state [[${state}]])")
   set(${variable}
     ${CMAKE_COMMAND} -E rm -rf <SOURCE_DIR>
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${source} <SOURCE_DIR>

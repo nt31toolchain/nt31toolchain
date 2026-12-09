@@ -6,7 +6,7 @@
 nt31_port_source(mupdf_source apps/mupdf)
 nt31_require_port(zlib libjpeg)
 set(mupdf_version 1.28.6)
-nt31_copy_source_command(mupdf_copy ${mupdf_source})
+nt31_copy_source_command(mupdf_copy ${mupdf_source} mupdf)
 set(mupdf_cc ${NT31_SDK}/bin/${NT31_TRIPLE}-clang)
 set(mupdf_crt -fms-runtime-lib=${NT31_PORT_CRT})
 set(mupdf_winapi_libs -L${NT31_SDK}/lib/nt31/${NT31_TRIPLE}/winapi -lnt31_winapi -luser32 -lgdi32 -ladvapi32

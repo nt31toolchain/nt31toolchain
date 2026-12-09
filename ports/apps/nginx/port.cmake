@@ -6,7 +6,7 @@
 nt31_port_source(nginx_source apps/nginx)
 nt31_require_port(pcre2 openssl zlib)
 set(nginx_version 1.31.8)
-nt31_copy_source_command(nginx_copy ${nginx_source})
+nt31_copy_source_command(nginx_copy ${nginx_source} nginx)
 set(nginx_libs ${CMAKE_BINARY_DIR}/nginx-libs)
 set(nginx_cc_opt "-fms-runtime-lib=${NT31_PORT_CRT} -isystem ${NT31_WINAPI_INCLUDE}"
   "-I${NT31_PREFIX_pcre2}/include -I${NT31_PREFIX_zlib}/include -I${NT31_PREFIX_openssl}/include"

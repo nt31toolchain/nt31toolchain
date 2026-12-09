@@ -9,7 +9,7 @@ foreach(option LZO SDL GTK QT LIBSSHTUNNEL THREADS GNUTLS OPENSSL SYSTEMD GCRYPT
   list(APPEND libvncserver_options -DWITH_${option}=OFF)
 endforeach()
 # The CMake build of LibVNCServer writes a file into its source directory.
-nt31_copy_source_command(libvncserver_copy ${libvncserver_source})
+nt31_copy_source_command(libvncserver_copy ${libvncserver_source} libvncserver)
 nt31_require_port(zlib libjpeg libpng)
 ExternalProject_Add(libvncserver
   DEPENDS zlib libjpeg libpng

@@ -2,7 +2,7 @@
 # prefix, with the CMake build of zlib.
 nt31_port_source(zlib_source libs/zlib)
 # The CMake build of zlib renames a file of its source directory.
-nt31_copy_source_command(zlib_copy ${zlib_source})
+nt31_copy_source_command(zlib_copy ${zlib_source} zlib)
 ExternalProject_Add(zlib
   SOURCE_DIR ${CMAKE_BINARY_DIR}/src/zlib
   DOWNLOAD_COMMAND ${zlib_copy}
