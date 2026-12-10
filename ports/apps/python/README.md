@@ -51,6 +51,10 @@ too: `hello_ext.c` is an example with its command line; link with
 - An extension module needs `nt31_python.h` as its first header
   (`-include`), as the core does.
 - `_ssl.pyd` and `_hashlib.pyd` each have their own copy of OpenSSL.
+  `cacert.pem` beside `python.exe` has the CA certificates of Mozilla
+  of 2026-09-25 in the form of curl.se (MPL 2.0), as in the curl port:
+  `ssl` uses them together with the certificate store of the system,
+  so TLS also works on Windows NT 3.x, which has no store.
   `os.urandom` uses the random generator of `winapi/` (the system
   generator of later systems; on Windows NT 3.x its own generator).
 - All modules use the DLL C runtime (`crtdll.dll`) and thus share one
@@ -110,8 +114,7 @@ things make that possible:
   pip's configuration for this
   Python and its environments. It selects pip's own CA list
   (`use-deprecated = legacy-certs`): the default is the certificate
-  store of Windows, which Windows NT 3.x does not have. On later systems
-  `ssl` uses the certificate store of the system.
+  store of Windows, which Windows NT 3.x does not have.
 
 - The programs `<name>.exe` that pip makes in `Scripts` (`pip.exe`, ...)
   are launchers of distlib with the script appended. distlib has only

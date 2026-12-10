@@ -7,6 +7,10 @@ project(nt31-python C ASM RC)
 
 set(PYTHON_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/src CACHE PATH "The CPython source")
 option(NT31_PYTHON_MINIMAL "Only the modules for sockets and TLS (the Python of the SDK import)" OFF)
+set(NT31_CA_BUNDLE "" CACHE FILEPATH "The CA certificates of the installation (nt31_ca_bundle)")
+if(NOT EXISTS "${NT31_CA_BUNDLE}")
+  message(FATAL_ERROR "NT31_CA_BUNDLE must name the file of CA certificates")
+endif()
 set(SRC ${PYTHON_SOURCE})
 set(HERE ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -231,6 +235,8 @@ add_custom_target(stdlib ALL DEPENDS ${stdlib})
 # The installation, in the layout of the standard Windows build.
 install(TARGETS python_exe pythonw_exe RUNTIME DESTINATION .)
 install(FILES $<TARGET_FILE:python> ${stdlib} DESTINATION .)
+# The CA certificates that ssl.py loads beside those of the system.
+install(FILES ${NT31_CA_BUNDLE} DESTINATION . RENAME cacert.pem)
 install(FILES $<TARGET_LINKER_FILE:python> DESTINATION libs)
 foreach(module ${module_targets})
   install(FILES $<TARGET_FILE:${module}> DESTINATION DLLs)

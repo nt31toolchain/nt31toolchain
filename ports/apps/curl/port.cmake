@@ -3,11 +3,7 @@
 # the functions of later systems that curl uses. Without a certificate store
 # in the system, curl takes curl-ca-bundle.crt beside the program (the Mozilla
 # CA certificates of curl.se, MPL 2.0) or the option --cacert.
-set(curl_ca_bundle ${CMAKE_BINARY_DIR}/cacert-2026-09-25.pem)
-if(NOT EXISTS ${curl_ca_bundle})
-  file(DOWNLOAD https://curl.se/ca/cacert-2026-09-25.pem ${curl_ca_bundle}
-    EXPECTED_HASH SHA256=a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505)
-endif()
+nt31_ca_bundle(curl_ca_bundle)
 nt31_port_source(curl_source apps/curl)
 nt31_require_port(openssl zlib zstd)
 ExternalProject_Add(curl

@@ -113,6 +113,17 @@ function(nt31_require_port)
   endforeach()
 endfunction()
 
+# The CA certificates of Mozilla in the form of curl.se (MPL 2.0), for the
+# ports that use TLS: Windows NT 3.x has no certificate store.
+function(nt31_ca_bundle variable)
+  set(bundle ${CMAKE_BINARY_DIR}/cacert-2026-09-25.pem)
+  if(NOT EXISTS ${bundle})
+    file(DOWNLOAD https://curl.se/ca/cacert-2026-09-25.pem ${bundle}
+      EXPECTED_HASH SHA256=a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505)
+  endif()
+  set(${variable} ${bundle} PARENT_SCOPE)
+endfunction()
+
 # A build system that writes into its source directory gets a copy of the
 # source: the submodule stays as it is. Use as DOWNLOAD_COMMAND of the
 # ExternalProject <project>, with SOURCE_DIR in the build directory. The copy

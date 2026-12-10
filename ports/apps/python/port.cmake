@@ -6,11 +6,12 @@ else()
   set(python_ports openssl zlib libffi bzip2 xz sqlite tcl tk)
 endif()
 nt31_require_port(${python_ports})
+nt31_ca_bundle(python_ca_bundle)
 ExternalProject_Add(python
   DEPENDS ${python_ports}
   SOURCE_DIR ${CMAKE_CURRENT_LIST_DIR}
   CMAKE_ARGS ${NT31_CMAKE_ARGS} -DPYTHON_SOURCE=${python_source}
-             -DNT31_PYTHON_MINIMAL=${NT31_PYTHON_MINIMAL}
+             -DNT31_PYTHON_MINIMAL=${NT31_PYTHON_MINIMAL} -DNT31_CA_BUNDLE=${python_ca_bundle}
              -DCMAKE_INSTALL_PREFIX=${NT31_DIST}/python -DCMAKE_BUILD_TYPE=)
 if(NOT NT31_PYTHON_MINIMAL)
   nt31_require_port(nsis)

@@ -14,8 +14,9 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Python uses the certificate store of the system for TLS on Windows NT
-  4.0 and later.
+- Python has the CA certificates of Mozilla (`cacert.pem`, as curl) and
+  uses them together with the certificate store of the system: TLS works
+  on Windows NT 3.x too.
 - The Windows host package has a minimal Python port of the toolchain
   for the SDK import, in place of the Python of python.org.
 - clang and lld are LLVM 23 (from LLVM 19). In C, clang stops with an
