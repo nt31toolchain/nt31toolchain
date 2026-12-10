@@ -12,6 +12,7 @@ set_source_files_properties(crt_own_share.c PROPERTIES
   INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/own_share)
 nt31_test(system_names system_names.c MUNIT LIBRARIES advapi32)
 nt31_test(widepath widepath.c)
+nt31_test(signal_table signal_table.c)
 # The entry points for wide characters.
 nt31_test(wmain wmain.c)
 nt31_test(wmain_cxx wmain_cxx.cpp)

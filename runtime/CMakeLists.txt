@@ -75,7 +75,7 @@ add_library(c_level OBJECT
   ${S}/nt31_errno.c ${S}/nt31_printf.c ${S}/nt31_positional.c ${S}/nt31_tls.c ${S}/nt31_winsock2.c ${S}/nt31_in6addr.c
   ${S}/nt31_file64.c ${S}/nt31_math.c ${S}/nt31_atomic.c ${S}/nt31_secure.c
   ${S}/nt31_utf8.c ${S}/nt31_apc.c ${S}/nt31_wide.c ${S}/nt31_wargv.c ${S}/nt31_strtod.c ${S}/nt31_strftime.c ${S}/nt31_scanf.c
-  ${S}/nt31_security.c ${S}/nt31_process.c ${S}/nt31_resource_languages.c)
+  ${S}/nt31_security.c ${S}/nt31_process.c ${S}/nt31_resource_languages.c ${S}/nt31_signal.c)
 # Start-up code for wmain and wWinMain. The static C runtime of Visual C++
 # 4.0 (PowerPC) has its own; there these functions are weak.
 target_sources(c_level PRIVATE ${S}/nt31_wmain.c ${S}/nt31_wwinmain.c)

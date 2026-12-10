@@ -421,6 +421,34 @@ built on a function of the SDK where there is one.
 | Security | `nt31_security.c` | Security descriptor strings, well-known SIDs |
 | `wmain`, `wWinMain` | `nt31_wmain.c`, `nt31_wwinmain.c` | Entry points that call the start-up code of `main` and `WinMain` |
 | Structured exception handling | `nt31_seh_i386.c`, `nt31_seh_mips.c` (also PowerPC) | The handlers that clang names for `__try` |
+| `signal` | `nt31_signal.c` | One more entry in the table of exception actions of each thread; see below |
+
+### signal
+
+The C runtime of 1993 (`crtdll.dll` and `libcmt.lib` on all processors,
+also `libcmt.lib` of Visual C++ 4.0) keeps a table of 10 exception
+actions (`_XcptActTab`, 120 bytes). The first call of `signal` for
+`SIGSEGV`, `SIGILL` or `SIGFPE` in a thread copies the table into a
+block of `_XcptActTabSize` bytes on the heap. `signal` then sets the
+action in all entries of the signal, in a loop that ends at the first
+entry of another signal, without a check for the end of the table. The
+seven `SIGFPE` entries are the last ones, so for `SIGFPE` the loop reads
+the word at offset 124 of the copy. The global table is followed by
+`_XcptActTabSize` and `_XcptActTabCount`, which end the loop; the copy is
+not. On the heap of Windows NT 3.51 the header of the next block follows
+the 120 bytes directly, and the read faults if the copy is the last block
+of the committed memory (Python calls `signal(SIGFPE, ...)` at its
+start). The heap of Windows NT 3.1 has 8 bytes after each block of this
+size, and the loop ends there.
+
+The first call of `signal` of the run-time library sets
+`_XcptActTabSize` to 132 bytes: each copy then has the two variables
+after the table as an eleventh entry, whose signal field is not a signal
+of the table. `raise` and `_XcptFilter` use `_XcptActTabCount` and do
+not see the entry. `crtdll.dll` does not export the variable: the
+function finds the table by its contents in the writable sections of the
+DLL, and changes nothing if the contents or the two variables are not
+there. The static runtime has the symbol `_XcptActTab`.
 
 ### compiler-rt
 

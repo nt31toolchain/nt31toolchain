@@ -57,6 +57,7 @@ functions of the Windows API.
 | `nt31_wargv.c` | The wide argument table `__wargv` |
 | `nt31_strtod.c` | `strtod`, `atof`, `wcstod` of C99 (correct rounding with Ryu, `inf`, `nan`, hexadecimal numbers, `ERANGE`) |
 | `nt31_strftime.c` | `strftime` with the conversions of C99, `%c` of C99 in the "C" locale |
+| `nt31_signal.c` | `signal` with a table of exception actions that has an end for each thread |
 
 `src/`, only in `nt31_crt`:
 

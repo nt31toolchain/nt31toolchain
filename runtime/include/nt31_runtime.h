@@ -219,6 +219,9 @@ int __cdecl _putenv(const char *assignment) NT31_RUNTIME_NAME("putenv");
 int __cdecl sscanf(const char *text, const char *format, ...) NT31_RUNTIME_NAME("sscanf");
 int __cdecl fscanf(struct _iobuf *file, const char *format, ...) NT31_RUNTIME_NAME("fscanf");
 int __cdecl scanf(const char *format, ...) NT31_RUNTIME_NAME("scanf");
+/* signal of the runtime of 1993 reads past the table of exception actions
+   of a thread; nt31_signal.c makes the table one entry longer. */
+void(__cdecl *__cdecl signal(int sig, void(__cdecl *handler)(int)))(int) NT31_RUNTIME_NAME("signal");
 #undef NT31_RUNTIME_NAME
 #pragma clang diagnostic pop
 /* As in <ctype.h> of later runtimes: the letters of ASCII, without the

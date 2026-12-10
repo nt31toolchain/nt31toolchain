@@ -40,6 +40,8 @@ project follows [Semantic Versioning](https://semver.org/).
 - MuPDF shows pages on MIPS.
 - Old Moon on Alpha does not stop when a script fills a typed array
   (`new Uint8Array([1, 2])`).
+- Programs on Windows NT 3.51 do not stop at times in
+  `signal(SIGFPE, ...)`, for example Python and IDLE at their start.
 - Old Moon on Intel 386 uses no SSE code on Windows NT 3.x, also in
   its graphics and video libraries.
 - Alpha programs compare unsigned 8-bit values correctly.
