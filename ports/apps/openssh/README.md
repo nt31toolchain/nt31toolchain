@@ -65,10 +65,9 @@ State of the service:
   public key and password authentication, `scp` in both directions and
   many connections in sequence work.
 - Windows NT 3.1 for Alpha: the service starts with the system; public
-  key authentication and `scp` in both directions work, and the test
-  runs of the toolchain use this server. The installer (`/S /TASKING`)
-  installs the service and starts it again. Password authentication is
-  not tested there.
+  key and password authentication and `scp` in both directions work,
+  and the test runs of the toolchain use this server. The installer
+  (`/S /TASKING`) installs the service and starts it again.
 
 How it is done:
 
