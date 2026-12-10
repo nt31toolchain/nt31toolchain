@@ -57,9 +57,7 @@ On each system:
 - Windows NT 3.1 for Alpha (experimental): the installer installs the
   browser; it runs scripts and shows a page with form controls and a
   modal dialog in the look of Windows NT 3.x
-  (`results/browser-nt31-alpha.png`). `xpcshell_check.js` passes
-  except the check of JSON, typed arrays and regular expressions: a
-  typed array (`new Uint8Array(...)`) ends the program.
+  (`results/browser-nt31-alpha.png`). `xpcshell_check.js` passes.
 
 Not tested: input, menus, the file dialog, printing and downloads.
 

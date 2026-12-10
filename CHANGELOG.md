@@ -38,6 +38,8 @@ project follows [Semantic Versioning](https://semver.org/).
 - OpenTTD without base graphics shows the message that a graphics set is
   missing.
 - MuPDF shows pages on MIPS.
+- Old Moon on Alpha does not stop when a script fills a typed array
+  (`new Uint8Array([1, 2])`).
 - Old Moon on Intel 386 uses no SSE code on Windows NT 3.x, also in
   its graphics and video libraries.
 - Alpha programs compare unsigned 8-bit values correctly.
