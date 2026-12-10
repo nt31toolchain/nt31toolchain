@@ -1,24 +1,24 @@
 @echo off
-rem Imports the Microsoft Windows NT 3.1 SDK into this installation; see
-rem share\nt31\sdk-import\nt31_sdk_import.py. It uses the Python of the
-rem package (python\python.exe), or else Python 3 of the system
-rem (the launcher py.exe or python.exe in PATH).
+rem Imports the Microsoft Windows NT 3.1 SDK into this installation with the
+rem Python of the package; see share\nt31\sdk-import\nt31_sdk_import.py.
+rem cmd.exe of Windows NT 3.x keeps %~dp0 as text and has no %*; there
+rem %0 must have the directory of this command. It also takes the text
+rem between two percent signs on a line as a variable.
 setlocal
-set "NT31_PREFIX=%~dp0.."
-set "NT31_IMPORT=%NT31_PREFIX%\share\nt31\sdk-import\nt31_sdk_import.py"
-if exist "%NT31_PREFIX%\python\python.exe" (
-  "%NT31_PREFIX%\python\python.exe" "%NT31_IMPORT%" --prefix "%NT31_PREFIX%" %*
-  exit /b %errorlevel%
-)
-where py >nul 2>nul
-if not errorlevel 1 (
-  py -3 "%NT31_IMPORT%" --prefix "%NT31_PREFIX%" %*
-  exit /b %errorlevel%
-)
-where python >nul 2>nul
-if not errorlevel 1 (
-  python "%NT31_IMPORT%" --prefix "%NT31_PREFIX%" %*
-  exit /b %errorlevel%
-)
-echo nt31-sdk-import: Python 3 was not found. Install it from https://www.python.org and run this command again.
-exit /b 1
+set NT31_PREFIX=%0\..\..
+if "%~dp0"=="~dp0" goto arguments
+set NT31_PREFIX=%~dp0..
+:arguments
+set NT31_ARGUMENTS=
+:argument
+if [%1]==[] goto run
+set NT31_ARGUMENTS=%NT31_ARGUMENTS% %1
+shift
+goto argument
+:run
+if not exist "%NT31_PREFIX%\python\python.exe" goto nopython
+"%NT31_PREFIX%\python\python.exe" "%NT31_PREFIX%\share\nt31\sdk-import\nt31_sdk_import.py" --prefix "%NT31_PREFIX%" %NT31_ARGUMENTS%
+goto end
+:nopython
+echo nt31-sdk-import: %NT31_PREFIX%\python\python.exe was not found. Start this command with its directory, for example C:\nt31-sdk\bin\nt31-sdk-import.
+:end
