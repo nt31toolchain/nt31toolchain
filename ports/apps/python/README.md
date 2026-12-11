@@ -15,8 +15,10 @@ cmake --build <ports build directory> --target python
 The result is `<build>/dist/python` (copy it to the target system as it
 is), and an installer in `<build>/dist/installers`.
 
-`python3` of the build host must be Python 3.13: it compiles the frozen
-modules and the standard library, so the target does not have to.
+The build first makes `_bootstrap_python` of the submodule for the build
+host (with the C compiler and `make` of the host). It compiles the frozen
+modules and the standard library, so the target does not have to, and its
+bytecode always matches the source.
 
 State:
 

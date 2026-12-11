@@ -14,6 +14,8 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The Python port no longer needs Python 3.13 on the build host: the
+  build makes its own host interpreter from the CPython source.
 - Python has the CA certificates of Mozilla (`cacert.pem`, as curl) and
   uses them together with the certificate store of the system: TLS works
   on Windows NT 3.x too.

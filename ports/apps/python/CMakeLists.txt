@@ -1,7 +1,8 @@
 # CPython for Windows NT 3.x in the layout of the Windows build (python.exe,
 # python<XY>.dll, extension modules); see README.md. The file list comes from
-# PCbuild/pythoncore.vcxproj. The build host needs a Python of the same minor
-# version for the frozen modules and the compiled standard library.
+# PCbuild/pythoncore.vcxproj. NT31_HOST_PYTHON, a build host interpreter of
+# the same source (port.cmake), makes the frozen modules and the compiled
+# standard library.
 cmake_minimum_required(VERSION 3.20)
 project(nt31-python C ASM RC)
 
@@ -11,6 +12,12 @@ set(NT31_CA_BUNDLE "" CACHE FILEPATH "The CA certificates of the installation (n
 if(NOT EXISTS "${NT31_CA_BUNDLE}")
   message(FATAL_ERROR "NT31_CA_BUNDLE must name the file of CA certificates")
 endif()
+set(NT31_HOST_PYTHON "" CACHE FILEPATH "The _bootstrap_python of PYTHON_SOURCE for the build host")
+if(NOT EXISTS "${NT31_HOST_PYTHON}")
+  message(FATAL_ERROR "NT31_HOST_PYTHON must name the _bootstrap_python of the source")
+endif()
+# -B: no __pycache__ in the source directory.
+set(host_python ${NT31_HOST_PYTHON} -B)
 set(SRC ${PYTHON_SOURCE})
 set(HERE ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -19,7 +26,6 @@ string(REGEX REPLACE ".*PY_MAJOR_VERSION +([0-9]+).*PY_MINOR_VERSION +([0-9]+).*
 list(GET version 0 py_major)
 list(GET version 1 py_minor)
 set(PY_XY ${py_major}${py_minor})
-find_package(Python3)
 
 find_path(ZLIB_INCLUDE zlib.h REQUIRED)
 find_library(ZLIB_LIBRARY zlibstatic REQUIRED)
@@ -72,7 +78,7 @@ foreach(line ${freeze_lines})
   string(REPLACE "$(srcdir)/" "" input "${input}")
   add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/${output}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/Python/frozen_modules
-    COMMAND Python3::Interpreter ${SRC}/Programs/_freeze_module.py ${name} ${SRC}/${input}
+    COMMAND ${host_python} ${SRC}/Programs/_freeze_module.py ${name} ${SRC}/${input}
             ${CMAKE_BINARY_DIR}/${output}
     DEPENDS ${SRC}/${input}
     VERBATIM)
@@ -222,12 +228,17 @@ endforeach()
 target_compile_definitions(distlib_t32 PRIVATE _CONSOLE)
 target_link_options(distlib_w32 PRIVATE -Wl,/subsystem:windows)
 
-# The standard library as python<XY>.zip beside python.exe.
+# The standard library as python<XY>.zip beside python.exe. CMake packs it:
+# _bootstrap_python has no zlib.
 set(stdlib ${CMAKE_BINARY_DIR}/python${PY_XY}.zip)
+set(stdlib_files ${CMAKE_BINARY_DIR}/stdlib)
 file(GLOB_RECURSE stdlib_sources CONFIGURE_DEPENDS ${SRC}/Lib/*.py)
 add_custom_command(OUTPUT ${stdlib}
-  COMMAND Python3::Interpreter ${HERE}/pack_stdlib.py ${SRC}/Lib ${stdlib}
-  DEPENDS pack_stdlib.py ${stdlib_sources}
+  COMMAND ${host_python} ${HERE}/compile_stdlib.py ${SRC}/Lib ${stdlib_files} ${stdlib_files}.txt
+  COMMAND ${CMAKE_COMMAND} -E rm -f ${stdlib}
+  COMMAND ${CMAKE_COMMAND} -E chdir ${stdlib_files}
+          ${CMAKE_COMMAND} -E tar cf ${stdlib} --format=zip --files-from=${stdlib_files}.txt
+  DEPENDS compile_stdlib.py ${stdlib_sources}
   COMMENT "Compiling and packing the standard library"
   VERBATIM)
 add_custom_target(stdlib ALL DEPENDS ${stdlib})

@@ -82,9 +82,10 @@ Results in the build directory:
 | `dist/installers` | An installer for each application, made with the NSIS port. |
 
 The build host is Linux. In addition to CMake and Ninja it needs: perl and
-make (OpenSSL, 7-Zip), Tcl (SQLite), Python 3.13 (CPython), SCons and the zlib
-development files (NSIS), and for `palemoon` autoconf 2.13, yasm, zip and
-a host C and C++ compiler.
+make (OpenSSL, 7-Zip), Tcl (SQLite), Python 3 (icons of the installers),
+a host C compiler and make (CPython), SCons and the zlib development files
+(NSIS), and for `palemoon` autoconf 2.13, yasm, zip and a host C++
+compiler.
 
 ## Conventions
 
