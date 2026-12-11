@@ -45,7 +45,10 @@ clang -isystem <prefix>/include/nt31/winapi app.c -o app.exe \
 
 - The headers of the layer must be ahead of the SDK headers (`-isystem`
   or `-I`).
-- The layer is built for the DLL C runtime (`crtdll.dll`).
+- The layer has a library for each C runtime: `nt31_winapi.lib` for the
+  DLL C runtime (`crtdll.dll`), `nt31_winapi_static.lib` for the static
+  one. `nt31::winapi` and `NT31_WINAPI=ON` take the library for the C
+  runtime of the program.
 - The compiler of the toolchain predefines `__NT31_SDK__`, for source
   changes of a port (`#ifdef __NT31_SDK__`); the layer itself does not
   need it.

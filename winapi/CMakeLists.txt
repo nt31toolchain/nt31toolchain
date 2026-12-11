@@ -1,8 +1,8 @@
 # The library with the functions of Windows 95 and later systems for
 # programs on Windows NT 3.x (see README.md). A project for the finished
 # SDK: the top-level build configures it for each target
-# (NT31_BUILD_WINAPI) and installs nt31_winapi.lib, import libraries
-# without imports and the headers into the SDK.
+# (NT31_BUILD_WINAPI) and installs nt31_winapi.lib, nt31_winapi_static.lib,
+# import libraries without imports and the headers into the SDK.
 cmake_minimum_required(VERSION 3.20)
 project(nt31-winapi C CXX)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -53,20 +53,26 @@ const struct nt31_winapi_export *const nt31_winapi_export_tables[] = {${pointers
 # directory includes some of them.
 add_custom_target(generated_headers DEPENDS ${generated_headers})
 
-add_library(nt31_winapi STATIC
-  src/nt31_winapi.c src/nt31_winapi_gui.c src/nt31_winapi_random.c src/nt31_winapi_font.c
-  src/nt31_winapi_bstr.c src/nt31_winapi_lookup.c src/nt31_winapi_pathcch.c src/nt31_winapi_browse.c
-  src/nt31_winapi_shell.cpp src/nt31_winapi_guids.c src/nt31_winapi_comctl.c src/nt31_winapi_image.c
-  src/nt31_winapi_procaddress.c src/nt31_winapi_dialog.c src/nt31_winapi_job.c src/nt31_winapi_iocp.c
-  src/nt31_winapi_logon.c src/nt31_winapi_base64.c src/nt31_winapi_locale.c
-  ${generated_dir}/nt31_winapi_exports.c ${generated_sources})
-add_dependencies(nt31_winapi generated_headers)
-target_include_directories(nt31_winapi PRIVATE include src ${generated_dir})
-# -Wno-ignored-attributes: on MIPS each __stdcall gives a warning.
-target_compile_definitions(nt31_winapi PRIVATE STRICT)
-target_compile_options(nt31_winapi PRIVATE -O2 -Wno-ignored-attributes
-  $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions -fno-rtti>)
-set_target_properties(nt31_winapi PROPERTIES PREFIX "" SUFFIX .lib)
+# nt31_winapi.lib for the DLL C runtime (crtdll.dll), nt31_winapi_static.lib
+# for the static C runtime.
+foreach(library nt31_winapi nt31_winapi_static)
+  add_library(${library} STATIC
+    src/nt31_winapi.c src/nt31_winapi_gui.c src/nt31_winapi_random.c src/nt31_winapi_font.c
+    src/nt31_winapi_bstr.c src/nt31_winapi_lookup.c src/nt31_winapi_pathcch.c src/nt31_winapi_browse.c
+    src/nt31_winapi_shell.cpp src/nt31_winapi_guids.c src/nt31_winapi_comctl.c src/nt31_winapi_image.c
+    src/nt31_winapi_procaddress.c src/nt31_winapi_dialog.c src/nt31_winapi_job.c src/nt31_winapi_iocp.c
+    src/nt31_winapi_logon.c src/nt31_winapi_base64.c src/nt31_winapi_locale.c
+    ${generated_dir}/nt31_winapi_exports.c ${generated_sources})
+  add_dependencies(${library} generated_headers)
+  target_include_directories(${library} PRIVATE include src ${generated_dir})
+  # -Wno-ignored-attributes: on MIPS each __stdcall gives a warning.
+  target_compile_definitions(${library} PRIVATE STRICT)
+  target_compile_options(${library} PRIVATE -O2 -Wno-ignored-attributes
+    $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions -fno-rtti>)
+  set_target_properties(${library} PROPERTIES PREFIX "" SUFFIX .lib)
+endforeach()
+set_target_properties(nt31_winapi PROPERTIES MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
+set_target_properties(nt31_winapi_static PROPERTIES MSVC_RUNTIME_LIBRARY MultiThreaded)
 
 # Windows NT 3.x does not have these libraries of later systems, and the
 # functions are in nt31_winapi.lib: import libraries without imports, for
@@ -88,7 +94,7 @@ foreach(name shlwapi userenv imm32 bcrypt crypt32 setupapi cfgmgr32 iphlpapi sec
 endforeach()
 add_custom_target(empty_libraries ALL DEPENDS ${empty_libraries})
 
-install(TARGETS nt31_winapi ARCHIVE DESTINATION lib/nt31/${NT31_TRIPLE})
+install(TARGETS nt31_winapi nt31_winapi_static ARCHIVE DESTINATION lib/nt31/${NT31_TRIPLE})
 install(FILES ${empty_libraries} DESTINATION lib/nt31/${NT31_TRIPLE}/winapi)
 install(DIRECTORY include/ DESTINATION include/nt31/winapi)
 install(FILES ${generated_headers} DESTINATION include/nt31/winapi)

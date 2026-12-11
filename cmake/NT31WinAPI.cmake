@@ -1,6 +1,5 @@
 # The library winapi/ for each target, built with the finished SDK and
-# installed into it. The library uses the DLL C runtime (crtdll.dll), as
-# the ports do.
+# installed into it, with a library for each C runtime.
 set(NT31_WINAPI_TARGETS)
 set(previous)
 foreach(target ${NT31_TARGETS})

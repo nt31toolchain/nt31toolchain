@@ -11,6 +11,9 @@ project follows [Semantic Versioning](https://semver.org/).
 - The OpenSSH installer has the option "Foreground and background
   programs equally responsive" (`/TASKING`). With it, SSH sessions stay
   fast while a program runs in the foreground.
+- The Windows API layer has a library for the static C runtime
+  (`nt31_winapi_static`). `NT31_WINAPI=ON` and `nt31::winapi` select the
+  library for the C runtime of the program.
 - More functions of later C runtimes and of Windows Vista: `_heapwalk`,
   `_CrtSetReportHook`, `FP_ILOGB0`, `FP_ILOGBNAN` and the rename with
   `SetFileInformationByHandle`.

@@ -115,6 +115,8 @@ clang -I<prefix>/include/nt31/winapi app.c -o app.exe \
   -fms-runtime-lib=dll -lnt31_winapi -ladvapi32 -luser32
 ```
 
+With the static C runtime, the library is `nt31_winapi_static`.
+
 With CMake, `-DNT31_WINAPI=ON` gives the layer to all targets of a
 project (also of a project that does not know the toolchain); in a
 `CMakeLists.txt`, `include(NT31WinAPI)` and
