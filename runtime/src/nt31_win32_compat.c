@@ -11,6 +11,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <io.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include <wchar.h>
@@ -31,6 +32,7 @@ typedef struct {
 enum {
     NT31FileBasicInformation = 4,
     NT31FileStandardInformation = 5,
+    NT31FileRenameInformation = 10,
     NT31FileDispositionInformation = 13,
     NT31ObjectNameInformation = 1
 };
@@ -96,8 +98,64 @@ BOOL WINAPI GetFileInformationByHandleEx(HANDLE file, FILE_INFO_BY_HANDLE_CLASS 
     }
 }
 
+/* The native rename takes a native path: \DosDevices\ (the DOS device
+   directory of every version) before the full path, or before UNC\ for a
+   network path. A name relative to RootDirectory stays as it is. */
+static BOOL rename_file(HANDLE file, const FILE_RENAME_INFO *info) {
+    const WCHAR *name = info->FileName;
+    DWORD length = info->FileNameLength / sizeof(WCHAR);
+    WCHAR given[MAX_PATH * 2], full[MAX_PATH * 2];
+    const WCHAR *prefix = L"\\DosDevices\\";
+    FILE_RENAME_INFO *native;
+    DWORD fullLength, nativeLength, size;
+    BOOL result;
+
+    if (info->RootDirectory || (length >= 4 && wcsncmp(name, L"\\??\\", 4) == 0))
+        return file_information("NtSetInformationFile", file, NT31FileRenameInformation, (void *)info,
+                                (ULONG)(offsetof(FILE_RENAME_INFO, FileName) + info->FileNameLength));
+    if (length >= 4 && wcsncmp(name, L"\\\\?\\", 4) == 0) {
+        name += 4;
+        length -= 4;
+    }
+    if (length >= MAX_PATH * 2)
+        return fail(ERROR_FILENAME_EXCED_RANGE);
+    memcpy(given, name, length * sizeof(WCHAR));
+    given[length] = 0;
+    if (wcsncmp(given, L"UNC\\", 4) == 0) {
+        fullLength = length;
+        memcpy(full, given, (length + 1) * sizeof(WCHAR));
+    } else {
+        fullLength = GetFullPathNameW(given, MAX_PATH * 2, full, NULL);
+        if (fullLength == 0 || fullLength >= MAX_PATH * 2)
+            return fail(fullLength ? ERROR_FILENAME_EXCED_RANGE : GetLastError());
+        if (full[0] == L'\\' && full[1] == L'\\') {
+            prefix = L"\\DosDevices\\UNC";
+            memmove(full, full + 1, fullLength * sizeof(WCHAR));
+            --fullLength;
+        }
+    }
+    nativeLength = (DWORD)wcslen(prefix) + fullLength;
+    size = (DWORD)offsetof(FILE_RENAME_INFO, FileName) + nativeLength * sizeof(WCHAR);
+    native = (FILE_RENAME_INFO *)HeapAlloc(GetProcessHeap(), 0, size + sizeof(WCHAR));
+    if (!native)
+        return fail(ERROR_NOT_ENOUGH_MEMORY);
+    native->ReplaceIfExists = info->ReplaceIfExists;
+    native->RootDirectory = NULL;
+    native->FileNameLength = nativeLength * sizeof(WCHAR);
+    wcscpy(native->FileName, prefix);
+    memcpy(native->FileName + wcslen(prefix), full, fullLength * sizeof(WCHAR));
+    result = file_information("NtSetInformationFile", file, NT31FileRenameInformation, native, size);
+    HeapFree(GetProcessHeap(), 0, native);
+    return result;
+}
+
 BOOL WINAPI SetFileInformationByHandle(HANDLE file, FILE_INFO_BY_HANDLE_CLASS infoClass, LPVOID info, DWORD size) {
     switch (infoClass) {
+    case FileRenameInfo:
+        if (size < offsetof(FILE_RENAME_INFO, FileName) ||
+            size < offsetof(FILE_RENAME_INFO, FileName) + ((FILE_RENAME_INFO *)info)->FileNameLength)
+            return fail(ERROR_BAD_LENGTH);
+        return rename_file(file, (FILE_RENAME_INFO *)info);
     case FileBasicInfo:
         if (size < sizeof(FILE_BASIC_INFO))
             return fail(ERROR_BAD_LENGTH);
@@ -114,8 +172,8 @@ BOOL WINAPI SetFileInformationByHandle(HANDLE file, FILE_INFO_BY_HANDLE_CLASS in
 }
 
 /* The object manager gives the native name of the file, for example
-   \Device\Harddisk0\Partition1\dir\file. The drive letter is the DOS device
-   whose target is the start of that name. */
+   \Device\Harddisk0\Partition1\dir\file (the result for VOLUME_NAME_NT).
+   The drive letter is the DOS device whose target is the start of that name. */
 DWORD WINAPI GetFinalPathNameByHandleW(HANDLE file, LPWSTR path, DWORD size, DWORD flags) {
     struct {
         NT31UnicodeString Name;
@@ -146,6 +204,13 @@ DWORD WINAPI GetFinalPathNameByHandleW(HANDLE file, LPWSTR path, DWORD size, DWO
     if (!check_status(queryObject(file, NT31ObjectNameInformation, &object, sizeof(object), &returned)))
         return 0;
     nameLength = object.Name.Length / sizeof(WCHAR);
+    if (flags & VOLUME_NAME_NT) {
+        if (nameLength + 1 > size)
+            return nameLength + 1;
+        memcpy(path, object.Name.Buffer, nameLength * sizeof(WCHAR));
+        path[nameLength] = 0;
+        return nameLength;
+    }
 
     drives = GetLogicalDrives();
     drive[1] = L':';

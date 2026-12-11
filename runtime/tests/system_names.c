@@ -168,6 +168,30 @@ TEST(files)
     DeleteFileW(L"sysnames.tmp");
 }
 
+TEST(rename_by_handle)
+{
+    static const WCHAR target[] = L"sysrenamed.tmp";
+    struct {
+        FILE_RENAME_INFO info;
+        WCHAR name[MAX_PATH];
+    } request;
+    WCHAR path[MAX_PATH];
+    HANDLE file = CreateFileW(L"sysrename.tmp", GENERIC_WRITE | DELETE, 0, NULL, CREATE_ALWAYS,
+                              FILE_ATTRIBUTE_NORMAL, NULL);
+
+    munit_assert_true(file != INVALID_HANDLE_VALUE);
+    memset(&request, 0, sizeof(request));
+    request.info.ReplaceIfExists = TRUE;
+    request.info.FileNameLength = sizeof(target) - sizeof(WCHAR);
+    memcpy(request.info.FileName, target, sizeof(target));
+    munit_assert_true(SetFileInformationByHandle(file, FileRenameInfo, &request, sizeof(request)));
+    munit_assert_true(GetFinalPathNameByHandleW(file, path, MAX_PATH, VOLUME_NAME_NT) > 0);
+    munit_assert_true(wcsncmp(path, L"\\Device\\", 8) == 0);
+    CloseHandle(file);
+    munit_assert_true(GetFileAttributesW(L"sysrename.tmp") == INVALID_FILE_ATTRIBUTES);
+    munit_assert_true(DeleteFileW(target));
+}
+
 TEST(utf8)
 {
     static const char text[] = "gr\xc3\xb6\xc3\x9f" "e \xe2\x82\xac \xf0\x9f\x98\x80";

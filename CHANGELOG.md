@@ -11,6 +11,9 @@ project follows [Semantic Versioning](https://semver.org/).
 - The OpenSSH installer has the option "Foreground and background
   programs equally responsive" (`/TASKING`). With it, SSH sessions stay
   fast while a program runs in the foreground.
+- More functions of later C runtimes and of Windows Vista: `_heapwalk`,
+  `_CrtSetReportHook`, `FP_ILOGB0`, `FP_ILOGBNAN` and the rename with
+  `SetFileInformationByHandle`.
 
 ### Changed
 

@@ -41,6 +41,7 @@ TEST(parts_of_a_number)
     CHECK(isnan(nan("")) && isnan(nanf("1")) && isnan(nanl("0x55")));
     CHECK(copysign(1.0, -zero) == -1.0 && _copysign(two, -1.0) == -2.0 && fabsl(-2.0L) == 2.0L);
     CHECK(scalbn(1.0, 4) == 16.0 && ilogb(8.0) == 3 && logb(half) == -1.0);
+    CHECK(ilogb(zero) == FP_ILOGB0 && ilogb(nan("")) == FP_ILOGBNAN && ilogbf(0.0f) == FP_ILOGB0);
     CHECK(scalbln(1.0, 4L) == 16.0 && scalblnf(1.0f, 3L) == 8.0f && scalblnl(1.0L, 2L) == 4.0L);
     CHECK(modff(2.75f, &whole) == 0.75f && whole == 2.0f);
     CHECK(frexpf(8.0f, &exponent) == 0.5f && exponent == 4 && ldexpf(1.0f, 3) == 8.0f);

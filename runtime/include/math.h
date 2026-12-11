@@ -132,6 +132,9 @@ long long llround(double x);
 long long llroundf(float x);
 double scalbn(double x, int exponent);
 float scalbnf(float x, int exponent);
+/* The results of ilogb of OpenLibm for 0 and NaN. */
+#define FP_ILOGB0 (-0x7fffffff)
+#define FP_ILOGBNAN 0x7fffffff
 int ilogb(double x);
 int ilogbf(float x);
 double logb(double x);

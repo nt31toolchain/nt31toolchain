@@ -20,6 +20,11 @@
 #define _CrtSetReportFile(type, file) ((void *)0)
 #define _CrtSetDbgFlag(flag) 0
 #define _CrtDbgReport(...) 0
+typedef int(__cdecl *_CRT_REPORT_HOOK)(int type, char *message, int *result);
+static __inline _CRT_REPORT_HOOK _CrtSetReportHook(_CRT_REPORT_HOOK hook) {
+    (void)hook;
+    return 0;
+}
 /* The assertion macros of the debug runtime: no check in this runtime. */
 #define _ASSERT(expression) ((void)0)
 #define _ASSERTE(expression) ((void)0)

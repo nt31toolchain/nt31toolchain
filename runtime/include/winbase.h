@@ -82,7 +82,17 @@ int WINAPI GetLocaleInfoEx(LPCWSTR name, DWORD type, LPWSTR data, int size);
 #endif
 #ifndef FILE_NAME_NORMALIZED
 #define FILE_NAME_NORMALIZED 0x0
+#define FILE_NAME_OPENED 0x8
 #define VOLUME_NAME_DOS 0x0
+#define VOLUME_NAME_GUID 0x1
+#define VOLUME_NAME_NT 0x2
+#define VOLUME_NAME_NONE 0x4
+#endif
+#ifndef FSCTL_SET_SPARSE
+#define FSCTL_SET_SPARSE 0x000900C4
+#endif
+#ifndef ERROR_NOT_A_REPARSE_POINT
+#define ERROR_NOT_A_REPARSE_POINT 4390L
 #endif
 #ifndef ERROR_RETRY
 #define ERROR_RETRY 1237L
@@ -98,6 +108,7 @@ typedef enum _FILE_INFO_BY_HANDLE_CLASS {
     FileBasicInfo = 0,
     FileStandardInfo = 1,
     FileNameInfo = 2,
+    FileRenameInfo = 3,
     FileDispositionInfo = 4,
     FileAttributeTagInfo = 9
 } FILE_INFO_BY_HANDLE_CLASS;
@@ -106,6 +117,13 @@ typedef struct _FILE_NAME_INFO {
     DWORD FileNameLength;
     WCHAR FileName[1];
 } FILE_NAME_INFO, *PFILE_NAME_INFO;
+
+typedef struct _FILE_RENAME_INFO {
+    BOOLEAN ReplaceIfExists;
+    HANDLE RootDirectory;
+    DWORD FileNameLength;
+    WCHAR FileName[1];
+} FILE_RENAME_INFO, *PFILE_RENAME_INFO;
 
 typedef struct _FILE_BASIC_INFO {
     LARGE_INTEGER CreationTime;

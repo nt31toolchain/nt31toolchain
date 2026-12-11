@@ -6,6 +6,7 @@
 #include <float.h>
 #include <errno.h>
 #include <limits.h>
+#include <malloc.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -51,6 +52,10 @@ int isfinite(double x) {
     return (_fpclass(x) & (_FPCLASS_SNAN | _FPCLASS_QNAN | _FPCLASS_NINF | _FPCLASS_PINF)) == 0;
 }
 int isblank(int c) { return c == ' ' || c == '\t'; }
+NT31_CRT_WEAK int __cdecl _heapwalk(_HEAPINFO *entry) {
+    (void)entry;
+    return _HEAPEND;
+}
 float atan2f(float y, float x) { return (float)atan2(y, x); }
 
 #if !defined(_M_IX86)

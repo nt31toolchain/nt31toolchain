@@ -17,8 +17,10 @@ struct thread_methods {
 #include <winsock2.h>
 #include <windows.h>
 
+#include <crtdbg.h>
 #include <io.h>
 #include <fcntl.h>
+#include <malloc.h>
 #include <math.h>
 #include <stdatomic.h>
 #include <stdio.h>
@@ -62,6 +64,17 @@ TEST(aligned_memory) {
   aligned = _aligned_realloc(aligned, 10, 16);
   CHECK(aligned != NULL && aligned[9] == 0x5a);
   _aligned_free(aligned);
+}
+
+TEST(heap_walk_and_report_hook) {
+  _HEAPINFO entry;
+  int status;
+
+  entry._pentry = NULL;
+  while ((status = _heapwalk(&entry)) == _HEAPOK)
+    ;
+  CHECK(status == _HEAPEND);
+  CHECK(_CrtSetReportHook(NULL) == NULL);
 }
 
 TEST(math) {
