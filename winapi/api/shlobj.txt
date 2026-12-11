@@ -15,3 +15,6 @@ shell32 | HRESULT | SHGetDesktopFolder | IShellFolder **folder | *folder = NULL;
 # Windows NT 3.x (nt31_winapi_shell.cpp).
 shell32 | HRESULT | SHGetFolderPathW | HWND owner, int folder, HANDLE token, DWORD flags, LPWSTR path | nt31_folder_path_w(owner, folder, token, flags, path)
 shell32 | HRESULT | SHGetFolderPathA | HWND owner, int folder, HANDLE token, DWORD flags, LPSTR path | nt31_folder_path_a(owner, folder, token, flags, path)
+# Windows Vista: known folders and shell items; Windows NT 3.x has none.
+shell32 | HRESULT | SHGetKnownFolderPath | REFKNOWNFOLDERID id, DWORD flags, HANDLE token, PWSTR *path | *path = NULL; E_NOTIMPL
+shell32 | HRESULT | SHCreateItemFromIDList | PCIDLIST_ABSOLUTE list, REFIID iid, void **item | *item = NULL; E_NOTIMPL

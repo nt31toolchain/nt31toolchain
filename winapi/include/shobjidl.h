@@ -302,4 +302,49 @@ MIDL_INTERFACE("2e941141-7f97-4756-ba1d-9decde894a3d") IApplicationActivationMan
                                                           DWORD *processId) = 0;
 };
 #endif
+
+/* The file operations of Windows Vista (copy, move, delete into the recycle
+   bin). */
+DEFINE_GUID(CLSID_FileOperation, 0x3ad05575, 0x8857, 0x4850, 0x92, 0x77, 0x11, 0xb8, 0x5b, 0xdb, 0x8e, 0x09);
+DEFINE_GUID(IID_IFileOperation, 0x947aab5f, 0x0a5c, 0x4c13, 0xb4, 0xd6, 0x4b, 0xf7, 0x83, 0x6f, 0xc9, 0xf8);
+#define FOFX_NOSKIPJUNCTIONS 0x00010000
+#define FOFX_PREFERHARDLINK 0x00020000
+#define FOFX_SHOWELEVATIONPROMPT 0x00040000
+#define FOFX_EARLYFAILURE 0x00100000
+#define FOFX_PRESERVEFILEEXTENSIONS 0x00200000
+#define FOFX_KEEPNEWERFILE 0x00400000
+#define FOFX_NOCOPYHOOKS 0x00800000
+#define FOFX_NOMINIMIZEBOX 0x01000000
+#define FOFX_MOVEACLSACROSSVOLUMES 0x02000000
+#define FOFX_DONTDISPLAYSOURCEPATH 0x04000000
+#define FOFX_DONTDISPLAYDESTPATH 0x08000000
+#ifdef __cplusplus
+struct IFileOperationProgressSink;
+struct IOperationsProgressDialog;
+MIDL_INTERFACE("947aab5f-0a5c-4c13-b4d6-4bf7836fc9f8") IFileOperation : public IUnknown {
+    virtual HRESULT STDMETHODCALLTYPE Advise(IFileOperationProgressSink *sink, DWORD *cookie) = 0;
+    virtual HRESULT STDMETHODCALLTYPE Unadvise(DWORD cookie) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SetOperationFlags(DWORD flags) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SetProgressMessage(LPCWSTR message) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SetProgressDialog(IOperationsProgressDialog *dialog) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SetProperties(IUnknown *properties) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SetOwnerWindow(HWND owner) = 0;
+    virtual HRESULT STDMETHODCALLTYPE ApplyPropertiesToItem(IShellItem *item) = 0;
+    virtual HRESULT STDMETHODCALLTYPE ApplyPropertiesToItems(IUnknown *items) = 0;
+    virtual HRESULT STDMETHODCALLTYPE RenameItem(IShellItem *item, LPCWSTR name, IFileOperationProgressSink *sink) = 0;
+    virtual HRESULT STDMETHODCALLTYPE RenameItems(IUnknown *items, LPCWSTR name) = 0;
+    virtual HRESULT STDMETHODCALLTYPE MoveItem(IShellItem *item, IShellItem *destination, LPCWSTR name,
+                                               IFileOperationProgressSink *sink) = 0;
+    virtual HRESULT STDMETHODCALLTYPE MoveItems(IUnknown *items, IShellItem *destination) = 0;
+    virtual HRESULT STDMETHODCALLTYPE CopyItem(IShellItem *item, IShellItem *destination, LPCWSTR name,
+                                               IFileOperationProgressSink *sink) = 0;
+    virtual HRESULT STDMETHODCALLTYPE CopyItems(IUnknown *items, IShellItem *destination) = 0;
+    virtual HRESULT STDMETHODCALLTYPE DeleteItem(IShellItem *item, IFileOperationProgressSink *sink) = 0;
+    virtual HRESULT STDMETHODCALLTYPE DeleteItems(IUnknown *items) = 0;
+    virtual HRESULT STDMETHODCALLTYPE NewItem(IShellItem *folder, DWORD attributes, LPCWSTR name, LPCWSTR templateName,
+                                              IFileOperationProgressSink *sink) = 0;
+    virtual HRESULT STDMETHODCALLTYPE PerformOperations() = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetAnyOperationsAborted(BOOL *aborted) = 0;
+};
+#endif
 #endif

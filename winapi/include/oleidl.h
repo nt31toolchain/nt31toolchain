@@ -1,3 +1,5 @@
+/* First: <windows.h> without WIN32_LEAN_AND_MEAN includes the OLE headers. */
+#include <windows.h>
 #ifndef NT31_WINAPI_OLEIDL_H
 #define NT31_WINAPI_OLEIDL_H
 /* Header of later SDK versions: drag and drop and the window interfaces of

@@ -754,6 +754,11 @@ TEST(locale_functions)
 TEST(process_functions)
 {
     SYSTEM_INFO information;
+    SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX processors[34];
+    DWORD length = 0;
+    USHORT groupCount = 0, groups[1];
+    GROUP_AFFINITY affinity, previous;
+    CONTEXT context;
     FILETIME before, precise;
     HMODULE module;
     LPWCH block, entry;
@@ -763,6 +768,28 @@ TEST(process_functions)
     FALLBACKS_ONLY();
     GetSystemInfo(&information);
     munit_assert_ulong(nt31_GetActiveProcessorCount(0xFFFF), ==, information.dwNumberOfProcessors);
+    munit_assert_false(nt31_GetLogicalProcessorInformationEx(RelationAll, NULL, &length));
+    munit_assert_ulong(GetLastError(), ==, ERROR_INSUFFICIENT_BUFFER);
+    munit_assert_ulong(length, ==, (information.dwNumberOfProcessors + 2) * sizeof(processors[0]));
+    munit_assert_true(nt31_GetLogicalProcessorInformationEx(RelationGroup, processors, &length));
+    munit_assert_int(processors[0].Relationship, ==, RelationGroup);
+    munit_assert_uint(processors[0].Group.GroupInfo[0].ActiveProcessorCount, ==, information.dwNumberOfProcessors);
+    munit_assert_false(nt31_GetProcessGroupAffinity(GetCurrentProcess(), &groupCount, NULL));
+    munit_assert_uint(groupCount, ==, 1);
+    munit_assert_true(nt31_GetProcessGroupAffinity(GetCurrentProcess(), &groupCount, groups));
+    munit_assert_uint(groups[0], ==, 0);
+    munit_assert_true(nt31_GetThreadGroupAffinity(GetCurrentThread(), &affinity));
+    munit_assert_uint(affinity.Group, ==, 0);
+    munit_assert_true(affinity.Mask != 0);
+    munit_assert_true(nt31_SetThreadGroupAffinity(GetCurrentThread(), &affinity, &previous));
+    munit_assert_true(previous.Mask == affinity.Mask);
+    affinity.Group = 1;
+    munit_assert_false(nt31_SetThreadGroupAffinity(GetCurrentThread(), &affinity, NULL));
+    munit_assert_ulong(GetLastError(), ==, ERROR_INVALID_PARAMETER);
+    munit_assert_size(nt31_GetLargePageMinimum(), ==, 0);
+    memset(&context, 0xFF, sizeof(context));
+    nt31_RtlCaptureContext(&context);
+    munit_assert_ulong(context.ContextFlags, ==, 0);
 
     mode = SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
     munit_assert_uint(nt31_GetErrorMode(), ==, SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
@@ -1287,11 +1314,15 @@ TEST(base64_text)
 }
 
 /* SHGetFolderPath of Windows 2000 gives the folders of the layer; a token
-   and the default path are not there. No interface table. */
+   and the default path are not there. No known folders, no shell items and
+   no interface table. */
 TEST(folders_and_interfaces)
 {
+    static const GUID none;
     WCHAR wide[MAX_PATH] = L"", special[MAX_PATH] = L"";
     char narrow[MAX_PATH] = "";
+    PWSTR known = (PWSTR)(ULONG_PTR)1;
+    void *item = (void *)(ULONG_PTR)1;
     PMIB_IF_TABLE2 table = (PMIB_IF_TABLE2)(ULONG_PTR)1;
 
     FALLBACKS_ONLY();
@@ -1303,6 +1334,10 @@ TEST(folders_and_interfaces)
     munit_assert_true(nt31_SHGetFolderPathW(NULL, CSIDL_SYSTEM, (HANDLE)(ULONG_PTR)4, 0, wide) == E_INVALIDARG);
     munit_assert_true(nt31_SHGetFolderPathW(NULL, CSIDL_SYSTEM, NULL, 1, wide) == E_INVALIDARG);
     munit_assert_true(nt31_SHGetFolderPathW(NULL, 0x00F0, NULL, 0, wide) == E_FAIL);
+    munit_assert_true(nt31_SHGetKnownFolderPath(&none, 0, NULL, &known) == E_NOTIMPL);
+    munit_assert_null(known);
+    munit_assert_true(nt31_SHCreateItemFromIDList(NULL, &none, &item) == E_NOTIMPL);
+    munit_assert_null(item);
 
     munit_assert_ulong(nt31_GetIfTable2Ex(MibIfTableRaw, &table), ==, ERROR_NOT_SUPPORTED);
     munit_assert_null(table);

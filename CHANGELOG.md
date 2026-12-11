@@ -14,6 +14,10 @@ project follows [Semantic Versioning](https://semver.org/).
 - The Windows API layer has a library for the static C runtime
   (`nt31_winapi_static`). `NT31_WINAPI=ON` and `nt31::winapi` select the
   library for the C runtime of the program.
+- The Windows API layer has more functions of later Windows versions:
+  the processor groups of Windows 7, `RtlCaptureContext`, and the
+  headers `winhttp.h` and `afunix.h` (WinHTTP and local sockets fail on
+  Windows NT 3.x).
 - More functions of later C runtimes and of Windows Vista: `_heapwalk`,
   `_CrtSetReportHook`, `FP_ILOGB0`, `FP_ILOGBNAN` and the rename with
   `SetFileInformationByHandle`.

@@ -20,6 +20,7 @@ crypt32 | PCCERT_CONTEXT | CertEnumCertificatesInStore | HCERTSTORE store, PCCER
 crypt32 | PCCRL_CONTEXT | CertEnumCRLsInStore | HCERTSTORE store, PCCRL_CONTEXT previous | error(CRYPT_E_NOT_FOUND); NULL
 crypt32 | BOOL | CertFreeCertificateContext | PCCERT_CONTEXT context | TRUE
 crypt32 | BOOL | CertFreeCRLContext | PCCRL_CONTEXT context | TRUE
+crypt32 | BOOL | CertGetCertificateContextProperty | PCCERT_CONTEXT context, DWORD property, void *data, DWORD *size | error(CRYPT_E_NOT_FOUND); FALSE
 crypt32 | BOOL | CertGetEnhancedKeyUsage | PCCERT_CONTEXT context, DWORD flags, PCERT_ENHKEY_USAGE usage, DWORD *size | error(CRYPT_E_NOT_FOUND); FALSE
 crypt32 | BOOL | CertGetIntendedKeyUsage | DWORD encoding, PCERT_INFO information, BYTE *usage, DWORD size | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
 crypt32 | DWORD | CertGetNameStringA | PCCERT_CONTEXT context, DWORD type, DWORD flags, void *typeParameter, LPSTR name, DWORD size | (name != NULL && size != 0 ? (void)(name[0] = 0) : (void)0); 1

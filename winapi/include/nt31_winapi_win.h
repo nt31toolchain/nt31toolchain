@@ -386,6 +386,9 @@ inline unsigned long InterlockedDecrement(unsigned long volatile *target) {
 #ifndef MEM_RESET
 #define MEM_RESET 0x00080000
 #endif
+#ifndef MEM_LARGE_PAGES
+#define MEM_LARGE_PAGES 0x20000000
+#endif
 /* A critical section has no spin count here. */
 #define SetCriticalSectionSpinCount(section, count) ((void)(section), 0UL)
 
@@ -529,11 +532,13 @@ inline BOOL VerQueryValueW(LPCVOID block, LPCWSTR name, LPVOID *data, PUINT size
 }
 inline LONG RegDeleteValueW(HKEY key, LPCWSTR name) { return RegDeleteValueW(key, const_cast<LPWSTR>(name)); }
 /* A function, not a macro: sources have methods with the name GetObject. */
+#ifndef NOGDI
 #undef GetObject
 #ifdef UNICODE
 inline int GetObject(HANDLE object, int size, LPVOID data) { return GetObjectW(object, size, data); }
 #else
 inline int GetObject(HANDLE object, int size, LPVOID data) { return GetObjectA(object, size, data); }
+#endif
 #endif
 }
 #endif
@@ -549,6 +554,14 @@ typedef struct _NT_TIB {
 } NT_TIB, *PNT_TIB;
 
 typedef OSVERSIONINFOEXW OSVERSIONINFOEX, *LPOSVERSIONINFOEX;
+/* The status type of the native functions (ntdef.h). */
+#ifndef _NTDEF_
+typedef LONG NTSTATUS;
+#endif
+typedef OSVERSIONINFOW RTL_OSVERSIONINFOW, *PRTL_OSVERSIONINFOW;
+typedef OSVERSIONINFOEXW RTL_OSVERSIONINFOEXW, *PRTL_OSVERSIONINFOEXW;
+#define VER_NT_DOMAIN_CONTROLLER 2
+#define VER_NT_SERVER 3
 #define VER_MINORVERSION 0x0000001
 #define VER_MAJORVERSION 0x0000002
 #define VER_BUILDNUMBER 0x0000004
@@ -609,6 +622,10 @@ typedef struct _FILE_NOTIFY_INFORMATION {
 #define FILE_ACTION_MODIFIED 0x00000003
 #define FILE_ACTION_RENAMED_OLD_NAME 0x00000004
 #define FILE_ACTION_RENAMED_NEW_NAME 0x00000005
+#endif
+#ifndef FILE_NOTIFY_CHANGE_CREATION
+#define FILE_NOTIFY_CHANGE_LAST_ACCESS 0x00000020
+#define FILE_NOTIFY_CHANGE_CREATION 0x00000040
 #endif
 
 #ifndef PROCESS_HEAP_REGION
@@ -701,6 +718,8 @@ typedef enum _JOBOBJECTINFOCLASS {
     JobObjectBasicAndIoAccountingInformation,
     JobObjectExtendedLimitInformation
 } JOBOBJECTINFOCLASS;
+#define JOB_OBJECT_LIMIT_PROCESS_MEMORY 0x00000100
+#define JOB_OBJECT_LIMIT_JOB_MEMORY 0x00000200
 #define JOB_OBJECT_LIMIT_BREAKAWAY_OK 0x00000800
 #define JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK 0x00001000
 #define JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE 0x00002000
@@ -754,6 +773,76 @@ typedef struct _SYSTEM_LOGICAL_PROCESSOR_INFORMATION {
         ULONGLONG Reserved[2];
     };
 } SYSTEM_LOGICAL_PROCESSOR_INFORMATION, *PSYSTEM_LOGICAL_PROCESSOR_INFORMATION;
+/* The processor information of Windows 7 (GetLogicalProcessorInformationEx):
+   on Windows NT 3.x one group, one core for each processor. */
+typedef struct _GROUP_AFFINITY {
+    KAFFINITY Mask;
+    WORD Group;
+    WORD Reserved[3];
+} GROUP_AFFINITY, *PGROUP_AFFINITY;
+#define LTP_PC_SMT 0x1
+typedef struct _PROCESSOR_RELATIONSHIP {
+    BYTE Flags;
+    BYTE EfficiencyClass;
+    BYTE Reserved[20];
+    WORD GroupCount;
+    GROUP_AFFINITY GroupMask[ANYSIZE_ARRAY];
+} PROCESSOR_RELATIONSHIP, *PPROCESSOR_RELATIONSHIP;
+typedef struct _NUMA_NODE_RELATIONSHIP {
+    DWORD NodeNumber;
+    BYTE Reserved[18];
+    WORD GroupCount;
+    union {
+        GROUP_AFFINITY GroupMask;
+        GROUP_AFFINITY GroupMasks[ANYSIZE_ARRAY];
+    };
+} NUMA_NODE_RELATIONSHIP, *PNUMA_NODE_RELATIONSHIP;
+typedef struct _CACHE_RELATIONSHIP {
+    BYTE Level;
+    BYTE Associativity;
+    WORD LineSize;
+    DWORD CacheSize;
+    PROCESSOR_CACHE_TYPE Type;
+    BYTE Reserved[18];
+    WORD GroupCount;
+    union {
+        GROUP_AFFINITY GroupMask;
+        GROUP_AFFINITY GroupMasks[ANYSIZE_ARRAY];
+    };
+} CACHE_RELATIONSHIP, *PCACHE_RELATIONSHIP;
+typedef struct _PROCESSOR_GROUP_INFO {
+    BYTE MaximumProcessorCount;
+    BYTE ActiveProcessorCount;
+    BYTE Reserved[38];
+    KAFFINITY ActiveProcessorMask;
+} PROCESSOR_GROUP_INFO, *PPROCESSOR_GROUP_INFO;
+typedef struct _GROUP_RELATIONSHIP {
+    WORD MaximumGroupCount;
+    WORD ActiveGroupCount;
+    BYTE Reserved[20];
+    PROCESSOR_GROUP_INFO GroupInfo[ANYSIZE_ARRAY];
+} GROUP_RELATIONSHIP, *PGROUP_RELATIONSHIP;
+typedef struct _SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX {
+    LOGICAL_PROCESSOR_RELATIONSHIP Relationship;
+    DWORD Size;
+    union {
+        PROCESSOR_RELATIONSHIP Processor;
+        NUMA_NODE_RELATIONSHIP NumaNode;
+        CACHE_RELATIONSHIP Cache;
+        GROUP_RELATIONSHIP Group;
+    };
+} SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX, *PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX;
+#ifdef __cplusplus
+extern "C" {
+#endif
+BOOL WINAPI nt31_logical_processor_information_ex(LOGICAL_PROCESSOR_RELATIONSHIP relationship,
+                                                  PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX buffer, PDWORD length);
+BOOL WINAPI nt31_process_group_affinity(PUSHORT count, PUSHORT groups);
+BOOL WINAPI nt31_get_thread_group_affinity(HANDLE thread, PGROUP_AFFINITY affinity);
+BOOL WINAPI nt31_set_thread_group_affinity(HANDLE thread, const GROUP_AFFINITY *affinity, PGROUP_AFFINITY previous);
+#ifdef __cplusplus
+}
+#endif
 
 /* The storage property query of later systems (DeviceIoControl fails). */
 #ifndef IOCTL_STORAGE_QUERY_PROPERTY

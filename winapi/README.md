@@ -53,9 +53,10 @@ clang -isystem <prefix>/include/nt31/winapi app.c -o app.exe \
   changes of a port (`#ifdef __NT31_SDK__`); the layer itself does not
   need it.
 - A build definition that names `shlwapi.lib` (or `userenv`, `imm32`,
-  `bcrypt`, `crypt32`, `setupapi`, `cfgmgr32`, `iphlpapi`, `secur32`, `usp10`, `psapi`) finds an import library
-  without imports in `<prefix>/lib/nt31/<triple>/winapi`: the functions
-  are in `nt31_winapi.lib`.
+  `bcrypt`, `crypt32`, `setupapi`, `cfgmgr32`, `iphlpapi`, `secur32`,
+  `usp10`, `psapi`, `winhttp`, `ntdll`) finds an import library without
+  imports in `<prefix>/lib/nt31/<triple>/winapi`: the functions are in
+  the library of the layer.
 
 ## How a function works
 

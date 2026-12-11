@@ -794,6 +794,102 @@ DWORD WINAPI nt31_processor_count(void)
     return info.dwNumberOfProcessors;
 }
 
+static BOOL wants(LOGICAL_PROCESSOR_RELATIONSHIP wanted, LOGICAL_PROCESSOR_RELATIONSHIP relationship)
+{
+    return wanted == relationship || wanted == RelationAll;
+}
+
+BOOL WINAPI nt31_logical_processor_information_ex(LOGICAL_PROCESSOR_RELATIONSHIP relationship,
+                                                  PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX buffer, PDWORD length)
+{
+    SYSTEM_INFO system;
+    SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX entries[2 + 32];
+    DWORD count = 0, processor, entry, size;
+
+    GetSystemInfo(&system);
+    memset(entries, 0, sizeof(entries));
+    if (wants(relationship, RelationProcessorCore)) {
+        for (processor = 0; processor < 32; ++processor) {
+            if (!(system.dwActiveProcessorMask & ((KAFFINITY)1 << processor)))
+                continue;
+            entries[count].Relationship = RelationProcessorCore;
+            entries[count].Processor.GroupCount = 1;
+            entries[count].Processor.GroupMask[0].Mask = (KAFFINITY)1 << processor;
+            ++count;
+        }
+    }
+    if (wants(relationship, RelationProcessorPackage)) {
+        entries[count].Relationship = RelationProcessorPackage;
+        entries[count].Processor.GroupCount = 1;
+        entries[count].Processor.GroupMask[0].Mask = system.dwActiveProcessorMask;
+        ++count;
+    }
+    if (wants(relationship, RelationGroup)) {
+        entries[count].Relationship = RelationGroup;
+        entries[count].Group.MaximumGroupCount = 1;
+        entries[count].Group.ActiveGroupCount = 1;
+        entries[count].Group.GroupInfo[0].MaximumProcessorCount = (BYTE)system.dwNumberOfProcessors;
+        entries[count].Group.GroupInfo[0].ActiveProcessorCount = (BYTE)system.dwNumberOfProcessors;
+        entries[count].Group.GroupInfo[0].ActiveProcessorMask = system.dwActiveProcessorMask;
+        ++count;
+    }
+    for (entry = 0; entry < count; ++entry)
+        entries[entry].Size = sizeof(entries[0]);
+    size = count * sizeof(entries[0]);
+    if (!buffer || *length < size) {
+        *length = size;
+        SetLastError(ERROR_INSUFFICIENT_BUFFER);
+        return FALSE;
+    }
+    memcpy(buffer, entries, size);
+    *length = size;
+    return TRUE;
+}
+
+/* The affinity of a thread is not readable before Windows 7: the mask of
+   the process stands for it. */
+BOOL WINAPI nt31_get_thread_group_affinity(HANDLE thread, PGROUP_AFFINITY affinity)
+{
+    DWORD process, system;
+
+    (void)thread;
+    if (!GetProcessAffinityMask(GetCurrentProcess(), &process, &system))
+        return FALSE;
+    memset(affinity, 0, sizeof(*affinity));
+    affinity->Mask = process;
+    return TRUE;
+}
+
+BOOL WINAPI nt31_set_thread_group_affinity(HANDLE thread, const GROUP_AFFINITY *affinity, PGROUP_AFFINITY previous)
+{
+    DWORD old;
+
+    if (affinity->Group != 0) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+    old = SetThreadAffinityMask(thread, (DWORD)affinity->Mask);
+    if (old == 0)
+        return FALSE;
+    if (previous) {
+        memset(previous, 0, sizeof(*previous));
+        previous->Mask = old;
+    }
+    return TRUE;
+}
+
+BOOL WINAPI nt31_process_group_affinity(PUSHORT count, PUSHORT groups)
+{
+    if (!groups || *count < 1) {
+        *count = 1;
+        SetLastError(ERROR_INSUFFICIENT_BUFFER);
+        return FALSE;
+    }
+    groups[0] = 0;
+    *count = 1;
+    return TRUE;
+}
+
 /* Every locale name is the locale of the user. The case mappings use the
    functions of the system that have the full Unicode tables. */
 int WINAPI nt31_lcmap_string_ex(LPCWSTR locale, DWORD flags, LPCWSTR from, int fromSize, LPWSTR to, int toSize)

@@ -123,6 +123,19 @@ typedef GUID KNOWNFOLDERID;
 #else
 #define REFKNOWNFOLDERID const KNOWNFOLDERID *
 #endif
+typedef enum KNOWN_FOLDER_FLAG {
+    KF_FLAG_DEFAULT = 0x00000000,
+    KF_FLAG_NO_APPCONTAINER_REDIRECTION = 0x00010000,
+    KF_FLAG_CREATE = 0x00008000,
+    KF_FLAG_DONT_VERIFY = 0x00004000,
+    KF_FLAG_DONT_UNEXPAND = 0x00002000,
+    KF_FLAG_NO_ALIAS = 0x00001000,
+    KF_FLAG_INIT = 0x00000800,
+    KF_FLAG_DEFAULT_PATH = 0x00000400,
+    KF_FLAG_NOT_PARENT_RELATIVE = 0x00000200,
+    KF_FLAG_SIMPLE_IDLIST = 0x00000100,
+    KF_FLAG_ALIAS_ONLY = 0x80000000
+} KNOWN_FOLDER_FLAG;
 DEFINE_GUID(FOLDERID_DocumentsLibrary, 0x7B0DB17D, 0x9CD2, 0x4A93, 0x97, 0x33, 0x46, 0xCC, 0x89, 0x02, 0x2E, 0x7C);
 DEFINE_GUID(FOLDERID_MusicLibrary, 0x2112AB0A, 0xC86A, 0x4FFE, 0xA3, 0x68, 0x0D, 0xE9, 0x6E, 0x47, 0x01, 0x2E);
 DEFINE_GUID(FOLDERID_PicturesLibrary, 0xA990AE9F, 0xA03B, 0x4E80, 0x94, 0xBC, 0x99, 0x12, 0xD7, 0x50, 0x41, 0x04);
@@ -131,6 +144,7 @@ DEFINE_GUID(FOLDERID_Downloads, 0x374DE290, 0x123F, 0x4565, 0x91, 0x64, 0x39, 0x
 DEFINE_GUID(FOLDERID_LocalAppDataLow, 0xA520A1A4, 0x1780, 0x4FF6, 0xBD, 0x18, 0x16, 0x73, 0x43, 0xC5, 0xAF, 0x16);
 DEFINE_GUID(FOLDERID_RoamingAppData, 0x3EB685DB, 0x65F9, 0x4CF6, 0xA0, 0x3A, 0xE3, 0xEF, 0x65, 0x72, 0x9F, 0x3D);
 DEFINE_GUID(FOLDERID_LocalAppData, 0xF1B32785, 0x6FBA, 0x4FCF, 0x9D, 0x55, 0x7B, 0x8E, 0x7F, 0x15, 0x70, 0x91);
+DEFINE_GUID(FOLDERID_Profile, 0x5E6C858F, 0x0E22, 0x4760, 0x9A, 0xFE, 0xEA, 0x33, 0x17, 0xB6, 0x71, 0x73);
 
 /* Shell links. */
 DEFINE_GUID(CLSID_ShellLink, 0x00021401, 0, 0, 0xC0, 0, 0, 0, 0, 0, 0, 0x46);
@@ -467,7 +481,6 @@ BOOL WINAPI nt31_path_from_id_list_a(LPCITEMIDLIST list, LPSTR path);
 
 /* Functions of Windows 2000 and later without a counterpart here: they
    fail. */
-#define SHGetKnownFolderPath(id, flags, token, path) ((void)(id), *(path) = NULL, (HRESULT)0x80004001L)
 #define SHParseDisplayName(name, context, list, attributes, result) ((void)(name), *(list) = NULL, (HRESULT)0x80004001L)
 #define SHOpenFolderAndSelectItems(folder, count, items, flags) ((void)(folder), (HRESULT)0x80004001L)
 #define ILCreateFromPathW(path) ((void)(path), (LPITEMIDLIST)NULL)

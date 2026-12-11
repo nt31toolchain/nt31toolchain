@@ -1,0 +1,20 @@
+# The HTTP client of winhttp.dll (Windows 2000 and later) for ported
+# sources; see gen_shims.py for the format and include/winhttp.h. Windows
+# NT 3.x has no such library: no session opens, and the other functions get
+# no valid handle.
+#
+# dll | return type | name | parameters | fallback
+
+winhttp | HINTERNET | WinHttpOpen | LPCWSTR agent, DWORD accessType, LPCWSTR proxy, LPCWSTR proxyBypass, DWORD flags | error(ERROR_CALL_NOT_IMPLEMENTED); NULL
+winhttp | HINTERNET | WinHttpConnect | HINTERNET session, LPCWSTR server, INTERNET_PORT port, DWORD reserved | error(ERROR_INVALID_HANDLE); NULL
+winhttp | HINTERNET | WinHttpOpenRequest | HINTERNET connection, LPCWSTR verb, LPCWSTR object, LPCWSTR version, LPCWSTR referrer, LPCWSTR *acceptTypes, DWORD flags | error(ERROR_INVALID_HANDLE); NULL
+winhttp | BOOL | WinHttpCloseHandle | HINTERNET handle | error(ERROR_INVALID_HANDLE); FALSE
+winhttp | BOOL | WinHttpSetTimeouts | HINTERNET handle, int resolve, int connect, int send, int receive | error(ERROR_INVALID_HANDLE); FALSE
+winhttp | BOOL | WinHttpSetOption | HINTERNET handle, DWORD option, LPVOID buffer, DWORD length | error(ERROR_INVALID_HANDLE); FALSE
+winhttp | BOOL | WinHttpQueryOption | HINTERNET handle, DWORD option, LPVOID buffer, LPDWORD length | error(ERROR_INVALID_HANDLE); FALSE
+winhttp | BOOL | WinHttpAddRequestHeaders | HINTERNET request, LPCWSTR headers, DWORD length, DWORD modifiers | error(ERROR_INVALID_HANDLE); FALSE
+winhttp | BOOL | WinHttpSendRequest | HINTERNET request, LPCWSTR headers, DWORD headersLength, LPVOID data, DWORD dataLength, DWORD totalLength, DWORD_PTR context | error(ERROR_INVALID_HANDLE); FALSE
+winhttp | BOOL | WinHttpReceiveResponse | HINTERNET request, LPVOID reserved | error(ERROR_INVALID_HANDLE); FALSE
+winhttp | BOOL | WinHttpQueryHeaders | HINTERNET request, DWORD level, LPCWSTR name, LPVOID buffer, LPDWORD length, LPDWORD index | error(ERROR_INVALID_HANDLE); FALSE
+winhttp | BOOL | WinHttpQueryDataAvailable | HINTERNET request, LPDWORD available | error(ERROR_INVALID_HANDLE); FALSE
+winhttp | BOOL | WinHttpReadData | HINTERNET request, LPVOID buffer, DWORD size, LPDWORD read | error(ERROR_INVALID_HANDLE); FALSE

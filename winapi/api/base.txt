@@ -110,6 +110,18 @@ kernel32 | int | CompareStringOrdinal | LPCWCH first, int firstSize, LPCWCH seco
 advapi32 | LONG | RegDeleteKeyExW | HKEY key, LPCWSTR subKey, REGSAM access, DWORD reserved | RegDeleteKeyW(key, subKey)
 kernel32 | UINT | GetErrorMode | void | nt31_error_mode()
 kernel32 | DWORD | GetActiveProcessorCount | WORD group | nt31_processor_count()
+# Windows 7: one group with all processors, one core for each processor.
+kernel32 | BOOL | GetLogicalProcessorInformationEx | LOGICAL_PROCESSOR_RELATIONSHIP relationship, PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX buffer, PDWORD length | nt31_logical_processor_information_ex(relationship, buffer, length)
+kernel32 | BOOL | GetProcessGroupAffinity | HANDLE process, PUSHORT count, PUSHORT groups | nt31_process_group_affinity(count, groups)
+kernel32 | BOOL | GetThreadGroupAffinity | HANDLE thread, PGROUP_AFFINITY affinity | nt31_get_thread_group_affinity(thread, affinity)
+kernel32 | BOOL | SetThreadGroupAffinity | HANDLE thread, const GROUP_AFFINITY *affinity, PGROUP_AFFINITY previous | nt31_set_thread_group_affinity(thread, affinity, previous)
+# No large pages before Windows Server 2003.
+kernel32 | SIZE_T | GetLargePageMinimum | void | 0
+# Windows XP: without it, a context with all registers 0.
+kernel32 | void | RtlCaptureContext | PCONTEXT context | ZeroMemory(context, sizeof(CONTEXT))
+# Windows XP: without it, the status 0 (STATUS_SUCCESS).
+ntdll | LONG | RtlGetLastNtStatus | void | 0
+psapi | BOOL | EnumProcessModules | HANDLE process, HMODULE *modules, DWORD size, LPDWORD needed | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
 kernel32 | int | LCMapStringEx | LPCWSTR locale, DWORD flags, LPCWSTR from, int fromSize, LPWSTR to, int toSize, LPNLSVERSIONINFO version, LPVOID reserved, LPARAM sortHandle | nt31_lcmap_string_ex(locale, flags, from, fromSize, to, toSize)
 # Every locale name is the locale of the user; Windows NT 3.x has no kana and
 # width differences (NORM_IGNOREKANATYPE, NORM_IGNOREWIDTH: 0x30000) and fails

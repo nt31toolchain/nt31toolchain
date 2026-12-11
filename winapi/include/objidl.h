@@ -1,3 +1,5 @@
+/* First: <windows.h> without WIN32_LEAN_AND_MEAN includes the OLE headers. */
+#include <windows.h>
 #ifndef NT31_WINAPI_OBJIDL_H
 #define NT31_WINAPI_OBJIDL_H
 /* Header of later SDK versions: the object interfaces of OLE (memory,
