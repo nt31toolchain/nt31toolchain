@@ -52,6 +52,7 @@ The steps of the build, each a target:
 | `examples`, `check` | with `NT31_BUILD_EXAMPLES` and `NT31_BUILD_TESTS` |
 | `package` | the installer for this host |
 | `package-windows` | the installer for a Windows host (with `NT31_HOST_WINDOWS`) |
+| `package-nt3-<processor>` | the installer for a Windows NT 3.x host with that processor (with `NT31_HOSTS_NT3`) |
 
 ## Options
 
@@ -67,6 +68,7 @@ The steps of the build, each a target:
 | `NT31_BUILD_TESTS` | `OFF` | Build the tests (`tests/`, `runtime/tests`, `winapi/tests`); the target `check` runs them. |
 | `NT31_PACKAGE_LIBS` | `zlib;bzip2;xz;zstd;libpng;libjpeg;tcl;openssl;sqlite;libffi;sdl3` (`tcl` includes Tk) | Library ports that a package offers as optional parts. Empty: none. |
 | `NT31_HOST_WINDOWS` | `OFF` | Build the programs for a Windows host too. |
+| `NT31_HOSTS_NT3` | empty | The processors of Windows NT 3.x hosts (`i686`, `mipsel`, `powerpcle`, `alpha`): build the programs for them too. |
 | `NT31_WIN32JSON_DIR` | empty | A copy of <https://github.com/marlersoft/win32json>, for the target `api-coverage`. |
 | `NT31_TEST_SUITE_DIR` | `third_party/llvm-test-suite` | The LLVM test-suite, for the target `conformance`. |
 | `CMAKE_C_COMPILER_LAUNCHER` | empty | The usual CMake variable for ccache; the build of LLVM and of the libraries uses it. |
@@ -112,6 +114,21 @@ the Windows host needs no Python of its own.
 On Windows, select the target with `clang --target=<triple>` or with a
 CMake toolchain file; there are no programs with the triple in their
 names. The ports are built on Linux only.
+
+### Windows NT 3.x hosts
+
+```
+cmake -G Ninja -S . -B build -DNT31_SDK_DIRS=<MSTOOLS> "-DNT31_HOSTS_NT3=i686;mipsel"
+cmake --build build --target package-nt3-i686
+```
+
+makes `nt31-sdk-<version>-nt3-<i386|mips|ppc|alpha>-setup.exe`: the same
+package as for the Windows host, with clang, lld and the LLVM tools for
+Windows NT 3.1 and later on that processor (PowerPC: 3.51), the Python
+port for that processor, and an installer of the NSIS port. This
+toolchain builds the programs, with the static C runtime and `winapi/`.
+The installation needs an NTFS drive (the headers of libc++ have long
+names) and about 650 MB with the SDKs from archive.org.
 
 ## Release builds in a container
 

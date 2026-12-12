@@ -17,7 +17,9 @@ SetCompressor @installer_compressor@
 
 Name "${NAME} ${VERSION} (@installer_host_name@)"
 OutFile "@installer_output@"
-InstallDir "$LOCALAPPDATA\Programs\nt31-sdk"
+; No InstallDir: .onInit gives the default, if neither the option /D nor an
+; older installation gave a directory.
+InstallDir ""
 InstallDirRegKey HKCU "Software\NT31 SDK" "InstallDir"
 RequestExecutionLevel user
 
@@ -34,6 +36,7 @@ Var SdkDownloadBox
 !define MUI_UNICON "@CMAKE_SOURCE_DIR@/cmake/nt31-toolchain.ico"
 !insertmacro MUI_PAGE_LICENSE "@CMAKE_SOURCE_DIR@/LICENSE"
 !insertmacro MUI_PAGE_COMPONENTS
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE DirectoryLeave
 !insertmacro MUI_PAGE_DIRECTORY
 Page custom SdkPage SdkPageLeave
 !insertmacro MUI_PAGE_INSTFILES
@@ -50,8 +53,30 @@ Page custom SdkPage SdkPageLeave
   ${NSD_OnClick} $0 SdkBrowse
 !macroend
 
+; Windows NT 3.x has no directory for the programs of a user: the default
+; is a directory on the system drive there.
 Function .onInit
   StrCpy $SdkDownload ${BST_CHECKED}
+  StrCmp $INSTDIR "" 0 done
+  StrCpy $INSTDIR "$LOCALAPPDATA\Programs\nt31-sdk"
+  ReadRegStr $0 HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion" "CurrentVersion"
+  StrCpy $0 $0 2
+  StrCmp $0 "3." 0 done
+  StrCpy $0 $WINDIR 2
+  StrCpy $INSTDIR "$0\NT31SDK"
+done:
+FunctionEnd
+
+; The headers of libc++ have long names: FAT of Windows NT 3.x has 8.3 names
+; only.
+Function DirectoryLeave
+  StrCpy $0 $INSTDIR 3
+  System::Call 'kernel32::GetVolumeInformation(t r0, t .r1, i ${NSIS_MAX_STRLEN}, *i .r2, *i .r3, *i .r4, t .r5, i ${NSIS_MAX_STRLEN}) i .r6'
+  ${If} $6 != 0
+  ${AndIf} $3 < 255
+    MessageBox MB_OK|MB_ICONEXCLAMATION "The drive $0 has no long file names ($5). Select a directory on an NTFS drive."
+    Abort
+  ${EndIf}
 FunctionEnd
 
 Function SdkPage

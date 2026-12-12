@@ -59,7 +59,9 @@ sh nt31-sdk-<version>-linux-x86_64.sh      # asks for a directory and the SDKs
 ```
 
 A Windows host (x86-64) has an installer,
-`nt31-sdk-<version>-windows-x86_64-setup.exe`.
+`nt31-sdk-<version>-windows-x86_64-setup.exe`. The toolchain also runs on
+Windows NT 3.x on all four processors, with the installers
+`nt31-sdk-<version>-nt3-<i386|mips|ppc|alpha>-setup.exe`.
 [docs/using.md](docs/using.md) tells how to use the toolchain.
 
 From source:
