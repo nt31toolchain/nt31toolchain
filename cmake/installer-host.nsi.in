@@ -1,21 +1,22 @@
 ; Installer of the NT 3.1 SDK toolchain for a Windows host, made by
-; cmake/NT31WindowsHost.cmake from installer-windows.nsi.in; do not edit.
+; cmake/NT31HostInstaller.cmake from installer-host.nsi.in; do not edit.
 ; It copies the toolchain and the selected optional libraries, and imports
 ; the SDKs from archive.org or from SDK directories with nt31-sdk-import and
 ; the Python of the package. It has no part of a Microsoft SDK.
+@installer_target_line@
 Unicode true
-SetCompressor /SOLID lzma
+SetCompressor @installer_compressor@
 !include MUI2.nsh
 !include nsDialogs.nsh
 !include LogicLib.nsh
 
 !define NAME "NT 3.1 SDK toolchain"
 !define VERSION "@PROJECT_VERSION@"
-!define STAGE "@windows_stage@"
+!define STAGE "@installer_stage@"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\NT31SDK"
 
-Name "${NAME} ${VERSION}"
-OutFile "@windows_installer@"
+Name "${NAME} ${VERSION} (@installer_host_name@)"
+OutFile "@installer_output@"
 InstallDir "$LOCALAPPDATA\Programs\nt31-sdk"
 InstallDirRegKey HKCU "Software\NT31 SDK" "InstallDir"
 RequestExecutionLevel user
@@ -120,7 +121,7 @@ Section "Toolchain" SectionToolchain
 SectionEnd
 
 SectionGroup "Libraries for the targets" SectionLibraries
-@windows_library_sections@
+@installer_library_sections@
 SectionGroupEnd
 
 ; After the libraries: the import reads the headers of the installation.

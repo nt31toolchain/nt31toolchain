@@ -25,21 +25,6 @@ find_program(NT31_MAKENSIS makensis REQUIRED DOC "makensis, for the installer of
 
 set(windows_llvm ${CMAKE_BINARY_DIR}/llvm-windows)
 set(windows_stage ${CMAKE_BINARY_DIR}/sdk-windows)
-string(REPLACE ";" "|" llvm_tools "${NT31_LLVM_TOOLS}")
-# The table generators run on this host: those of the build of this host, if
-# it has one; LLVM builds them itself if not.
-set(native_tools)
-if(NT31_LLVM_ROOT AND EXISTS ${NT31_LLVM_ROOT}/bin/llvm-tblgen)
-  set(native_tools -DLLVM_NATIVE_TOOL_DIR=${NT31_LLVM_ROOT}/bin)
-elseif(EXISTS ${CMAKE_BINARY_DIR}/llvm/bin/llvm-tblgen)
-  set(native_tools -DLLVM_NATIVE_TOOL_DIR=${CMAKE_BINARY_DIR}/llvm/bin)
-endif()
-set(windows_launcher)
-if(CMAKE_C_COMPILER_LAUNCHER)
-  set(windows_launcher
-    -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
-    -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER})
-endif()
 ExternalProject_Add(llvm-windows
   SOURCE_DIR ${NT31_LLVM_SOURCE}/llvm
   BINARY_DIR ${windows_llvm}
@@ -57,25 +42,12 @@ ExternalProject_Add(llvm-windows
     "-DCMAKE_EXE_LINKER_FLAGS=-static -s"
     -DCMAKE_INSTALL_PREFIX=${windows_llvm}/install
     -DLLVM_HOST_TRIPLE=x86_64-w64-mingw32
-    -DLLVM_ENABLE_PROJECTS=clang|lld
-    -DLLVM_TARGETS_TO_BUILD=X86|Mips|PowerPC
-    -DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD=Alpha
-    -DLLVM_DEFAULT_TARGET_TRIPLE=i686-pc-windows-msvc
-    -DLLVM_INSTALL_TOOLCHAIN_ONLY=ON
-    -DLLVM_TOOLCHAIN_TOOLS=${llvm_tools}
-    -DLLVM_ENABLE_ASSERTIONS=OFF
-    -DLLVM_INCLUDE_EXAMPLES=OFF
-    -DLLVM_INCLUDE_TESTS=OFF
-    -DLLVM_INCLUDE_BENCHMARKS=OFF
-    -DLLVM_ENABLE_BINDINGS=OFF
-    -DLLVM_ENABLE_ZLIB=OFF
-    -DLLVM_ENABLE_ZSTD=OFF
-    -DLLVM_ENABLE_LIBXML2=OFF
-    -DCLANG_ENABLE_ARCMT=OFF
-    -DCLANG_ENABLE_STATIC_ANALYZER=OFF
-    -DCLANG_INCLUDE_TESTS=OFF
-    ${native_tools}
-    ${windows_launcher})
+    ${NT31_LLVM_PROGRAM_ARGS}
+    ${NT31_NATIVE_TOOLS_ARGS}
+    ${NT31_LAUNCHER_ARGS})
+if(NT31_NATIVE_TOOLS_TARGET)
+  ExternalProject_Add_StepDependencies(llvm-windows configure ${NT31_NATIVE_TOOLS_TARGET})
+endif()
 
 # The Python of the import: the CPython port for i686 with only the modules
 # for sockets and TLS. Windows on x86-64 runs it as a 32-bit program.
@@ -91,21 +63,10 @@ ExternalProject_Add(python-windows
   INSTALL_COMMAND ""
   EXCLUDE_FROM_ALL ON)
 
-# One section of the installer for each optional library.
-set(windows_library_sections "")
-foreach(library ${NT31_PACKAGE_LIBS})
-  string(APPEND windows_library_sections "  Section \"${library}\"\n")
-  foreach(target ${NT31_TARGETS})
-    set(triple ${NT31_TRIPLE_${target}})
-    string(APPEND windows_library_sections
-      "    SetOutPath \"$INSTDIR\\ports\\${triple}\\${library}\"\n"
-      "    File /r \"${windows_stage}/ports/${triple}/${library}/*.*\"\n")
-  endforeach()
-  string(APPEND windows_library_sections "  SectionEnd\n")
-endforeach()
 string(TOLOWER "${PROJECT_VERSION}" version)
 set(windows_installer ${CMAKE_BINARY_DIR}/nt31-sdk-${version}-windows-x86_64-setup.exe)
-configure_file(${CMAKE_CURRENT_LIST_DIR}/installer-windows.nsi.in ${CMAKE_BINARY_DIR}/installer-windows.nsi @ONLY)
+nt31_host_installer_script(${CMAKE_BINARY_DIR}/installer-windows.nsi STAGE ${windows_stage}
+  OUTPUT ${windows_installer} HOST_NAME "Windows x86-64" COMPRESSOR "/SOLID lzma")
 add_custom_target(package-windows
   # The files of the package of this host, then the Windows programs in the
   # place of the programs of this host.
