@@ -61,5 +61,5 @@ foreach(level ${optimization_levels})
 endforeach()
 
 add_test(NAME winapi_coverage
-  COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/check_coverage.py ${winapi}/api
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_coverage.py ${winapi}/api
           ${CMAKE_CURRENT_SOURCE_DIR}/fallbacks.c)

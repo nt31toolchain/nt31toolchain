@@ -24,6 +24,6 @@ nt31_test(resource_languages resource_languages.c resource_languages.rc LIBRARIE
 # OpenLibm files that runtime/CMakeLists.txt compiles.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME runtime_notices
-  COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/../notices.py --check
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../notices.py --check
           ${CMAKE_CURRENT_SOURCE_DIR}/../CMakeLists.txt ${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/openlibm
           ${CMAKE_CURRENT_SOURCE_DIR}/../THIRD-PARTY-NOTICES.txt)
