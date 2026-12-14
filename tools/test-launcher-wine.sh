@@ -4,8 +4,9 @@
 # "passed" code of the tests.
 # Usage: test-launcher-wine.sh <program> [arguments]
 #
-# No crash dialog and no debugger for a test that ends with a fault.
-WINEDEBUG=${WINEDEBUG:--all} WINEDLLOVERRIDES=${WINEDLLOVERRIDES:-winedbg.exe=d} \
+# No crash dialog and no debugger for a test that ends with a fault, and no
+# dialog for the installation of Mono and Gecko in a new Wine prefix.
+WINEDEBUG=${WINEDEBUG:--all} WINEDLLOVERRIDES=${WINEDLLOVERRIDES:-winedbg.exe=d;mscoree=d;mshtml=d} \
   timeout "${NT31_TEST_TIMEOUT:-120}" wine "$@"
 code=$?
 [ $code = 42 ] && exit 0
