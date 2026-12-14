@@ -48,6 +48,8 @@ project follows [Semantic Versioning](https://semver.org/).
 
 - The VNC server in the Startup group also starts when the network is
   not ready yet at the logon: it tries to open its port for 2 minutes.
+- Python starts subprocesses and measures time also on systems without a
+  performance counter (for example Windows NT 3.51 on the MIPS Magnum).
 - A build of the ports builds again the ports whose files changed in this
   repository, not only the ports whose submodule changed.
 - sshd on Windows NT 3.x keeps taking connections after a session that

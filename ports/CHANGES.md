@@ -236,6 +236,10 @@ The C changes are under `MS_WINDOWS_NT3`.
 9. **IDLE waits longer for its execution server**
    (`Lib/idlelib/pyshell.py`): 120 seconds in place of 10. The server
    needs more than 30 seconds to start on an emulated R4000.
+10. **Clocks without a performance counter** (`Python/pytime.c`): if
+    `QueryPerformanceFrequency` fails (a HAL without a performance
+    counter, for example of the MIPS Magnum), `time.monotonic` and
+    `time.perf_counter` count the milliseconds of `GetTickCount`.
 
 ## apps/python/launcher (simple_launcher, the launchers of distlib)
 
