@@ -13,7 +13,10 @@ cmake --build <ports build directory> --target openttd
 ```
 
 The build first makes the tools of OpenTTD for the build host (strgen,
-settingsgen), then the program for the target.
+settingsgen), then the program for the target. The tools need a C++20
+compiler with `<source_location>` (GCC 11, or clang with libc++).
+`NT31_OPENTTD_HOST_ARGS` gives CMake arguments for them, for example
+`-DCMAKE_CXX_COMPILER=clang++-16;-DCMAKE_CXX_FLAGS=-stdlib=libc++;-DCMAKE_EXE_LINKER_FLAGS=-lc++abi`.
 
 ## Game data
 

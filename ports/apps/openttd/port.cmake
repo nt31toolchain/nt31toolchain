@@ -7,10 +7,12 @@ nt31_port_source(openttd_source apps/openttd)
 nt31_require_port(zlib xz libpng curl)
 set(openttd_version 15.3)
 set(openttd_host ${CMAKE_BINARY_DIR}/openttd-host)
+set(NT31_OPENTTD_HOST_ARGS "" CACHE STRING
+  "CMake arguments for the host tools of OpenTTD, for example a C++20 compiler and its flags")
 ExternalProject_Add(openttd-host-tools
   SOURCE_DIR ${openttd_source}
   BINARY_DIR ${openttd_host}
-  CMAKE_ARGS -DOPTION_TOOLS_ONLY=ON -DCMAKE_BUILD_TYPE=Release
+  CMAKE_ARGS -DOPTION_TOOLS_ONLY=ON -DCMAKE_BUILD_TYPE=Release ${NT31_OPENTTD_HOST_ARGS}
   BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target tools
   INSTALL_COMMAND ""
   BUILD_ALWAYS ON)
