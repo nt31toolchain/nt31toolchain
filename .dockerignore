@@ -1,7 +1,0 @@
-# The container build copies the directories that it names (docker/Dockerfile).
-# Never in the build context: the Microsoft SDK and build results.
-mstools
-MSTOOLS
-build*
-**/.git
-**/__pycache__

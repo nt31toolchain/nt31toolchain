@@ -27,6 +27,12 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The build has three parts that can be released separately: the
+  toolchain for Linux, the toolchain for each Windows host (`hosts/`,
+  built from an installed Linux package) and the applications (`ports/`).
+  Each part has CMake presets; `docker/Dockerfile` is one build
+  environment for all of them.
+- The applications use the libraries of the installed toolchain.
 - The Python port no longer needs Python 3.13 on the build host: the
   build makes its own host interpreter from the CPython source.
 - Python has the CA certificates of Mozilla (`cacert.pem`, as curl) and

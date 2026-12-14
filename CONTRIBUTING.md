@@ -99,9 +99,9 @@ tells how to run them; the known failures are in
 - New shell scripts must run with `/bin/sh` (POSIX).
 - `sdk-import/` runs with the minimal Python port of the Windows package,
   so it uses only the standard library.
-- Do not change the base image of the package build (`almalinux:8` in
-  `docker/Dockerfile`) without a discussion: it sets the oldest Linux
-  system that can run the packages.
+- Do not change the base image of the build environment
+  (`debian/eol:buster` in `docker/Dockerfile`) without a discussion: its
+  glibc 2.28 sets the oldest Linux system that can run the packages.
 
 ## Documentation
 
@@ -139,9 +139,9 @@ tells how to run them; the known failures are in
 The version is in `CMakeLists.txt` and follows
 [Semantic Versioning](https://semver.org/). A release is:
 
-1. The build of `docker/Dockerfile` with a new LLVM cache
-   (`--build-arg NT31_LLVM_CACHE=release-<version>`) and the Windows host
-   package (see [docs/building.md](docs/building.md)).
+1. In the build environment of `docker/Dockerfile`, with new build
+   directories: the preset `release`, then the presets of `hosts/` for
+   each Windows host (see [docs/building.md](docs/building.md)).
 2. The tests of the installed package on all four targets.
 3. The section `## [Unreleased]` of the changelog becomes
    `## [<version>] - <date>`.

@@ -2,9 +2,9 @@
 # Microsoft SDK (msdk), which a package must not contain. A user of the
 # installation makes that part with nt31-sdk-import.
 #
-# Package formats: a self-extracting shell archive on Linux (it asks for
-# the directory of the Microsoft SDK and imports it); see
-# cmake/NT31WindowsHost.cmake for the installer of the Windows build.
+# The package is a self-extracting shell archive for Linux: it asks for
+# the directory of the Microsoft SDK and imports it. hosts/ makes the
+# installers for Windows hosts from an installation of it.
 install(DIRECTORY ${NT31_STAGE}/ DESTINATION . USE_SOURCE_PERMISSIONS
   PATTERN "msdk" EXCLUDE
   PATTERN "msdk-sources" EXCLUDE

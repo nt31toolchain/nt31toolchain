@@ -7,9 +7,9 @@
 #
 # The sources are submodules (ports/<kind>/<name>/src) with the changes for
 # Windows NT 3.x; "git submodule update --init ports/<kind>/<name>/src" gets
-# one. Each library of ports/libs is installed into its own directory,
-# <build>/prefix/<name>, and the applications of ports/apps use them from
-# there.
+# one. The applications of ports/apps use the libraries of the installed
+# toolchain (<prefix>/ports/<triple>); a library that it does not have is
+# built from ports/libs into its own directory, <build>/prefix/<name>.
 # The results of the applications are in <build>/dist/<name>.
 #
 # All ports use the DLL C runtime of the system (crtdll.dll): the libraries
@@ -29,7 +29,7 @@ list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 set(NT31_SDK "" CACHE PATH "The installed NT 3.1 SDK toolchain (with the imported Microsoft SDK)")
 set(NT31_TARGET "i686" CACHE STRING "The target processor: i686, mipsel, powerpcle or alpha")
 set(NT31_ALL_PORTS zlib bzip2 xz zstd libpng libjpeg tcl tk openssl sqlite libffi libvncserver sdl3 iniparser curl python openssh vnc nsis 7zip winfile vim isle palemoon classicube putty pcre2 nginx mupdf simutrans freetype openttd)
-set(NT31_PORTS "zlib;bzip2;xz;zstd;libpng;libjpeg;tcl;tk;openssl;sqlite;libffi;libvncserver;sdl3;iniparser;pcre2;freetype;curl;python;openssh;vnc;7zip;winfile;vim;isle;classicube;putty;nginx;mupdf;simutrans;openttd" CACHE STRING
+set(NT31_PORTS "curl;python;openssh;vnc;7zip;winfile;vim;isle;classicube;putty;nginx;mupdf;simutrans;openttd" CACHE STRING
   "The ports to build (all: ${NT31_ALL_PORTS}); what a port needs is added")
 
 include(NT31Port)

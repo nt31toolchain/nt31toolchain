@@ -1,0 +1,36 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../build/host-${presetName}",
+      "cacheVariables": { "NT31_SDK": "$env{NT31_SDK}" }
+    },
+    { "name": "windows-x86_64", "inherits": "base", "displayName": "Toolchain for the host windows-x86_64",
+      "cacheVariables": { "NT31_HOST": "windows-x86_64" } },
+    { "name": "i686", "inherits": "base", "displayName": "Toolchain for the host i686",
+      "cacheVariables": { "NT31_HOST": "i686" } },
+    { "name": "mipsel", "inherits": "base", "displayName": "Toolchain for the host mipsel",
+      "cacheVariables": { "NT31_HOST": "mipsel" } },
+    { "name": "powerpcle", "inherits": "base", "displayName": "Toolchain for the host powerpcle",
+      "cacheVariables": { "NT31_HOST": "powerpcle" } },
+    { "name": "alpha", "inherits": "base", "displayName": "Toolchain for the host alpha",
+      "cacheVariables": { "NT31_HOST": "alpha" } }
+  ],
+  "buildPresets": [
+    { "name": "windows-x86_64", "configurePreset": "windows-x86_64" },
+    { "name": "i686", "configurePreset": "i686" },
+    { "name": "mipsel", "configurePreset": "mipsel" },
+    { "name": "powerpcle", "configurePreset": "powerpcle" },
+    { "name": "alpha", "configurePreset": "alpha" }
+  ],
+  "workflowPresets": [
+    { "name": "windows-x86_64", "steps": [ { "type": "configure", "name": "windows-x86_64" }, { "type": "build", "name": "windows-x86_64" } ] },
+    { "name": "i686", "steps": [ { "type": "configure", "name": "i686" }, { "type": "build", "name": "i686" } ] },
+    { "name": "mipsel", "steps": [ { "type": "configure", "name": "mipsel" }, { "type": "build", "name": "mipsel" } ] },
+    { "name": "powerpcle", "steps": [ { "type": "configure", "name": "powerpcle" }, { "type": "build", "name": "powerpcle" } ] },
+    { "name": "alpha", "steps": [ { "type": "configure", "name": "alpha" }, { "type": "build", "name": "alpha" } ] }
+  ]
+}

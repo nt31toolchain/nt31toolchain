@@ -6,7 +6,9 @@
 #   NT31_PORT_CRT              that C runtime (dll)
 #   NT31_PREFIX_<port>         where a library port is installed (include,
 #                              lib, bin); each has its own directory, so
-#                              that a package can have it as a component
+#                              that a package can have it as a component.
+#                              A library of the installed toolchain that
+#                              NT31_PORTS does not name is used from there.
 #   NT31_DIST                  where the applications put their results
 #   NT31_CMAKE_ARGS            arguments for a port with a CMake build
 #                              (without CMAKE_INSTALL_PREFIX); a port that
@@ -55,8 +57,18 @@ set(NT31_LIBRARY_PORTS zlib bzip2 xz zstd libpng libjpeg tcl tk openssl sqlite l
 set(NT31_PREFIX_ROOT ${CMAKE_BINARY_DIR}/prefix)
 set(find_roots)
 foreach(port ${NT31_LIBRARY_PORTS})
-  set(NT31_PREFIX_${port} ${NT31_PREFIX_ROOT}/${port})
-  list(APPEND find_roots ${NT31_PREFIX_${port}})
+  set(installed ${NT31_SDK}/ports/${NT31_TRIPLE}/${port})
+  # Tk is installed with Tcl.
+  if(port STREQUAL "tk")
+    set(installed ${NT31_SDK}/ports/${NT31_TRIPLE}/tcl)
+  endif()
+  if(EXISTS ${installed}/lib AND NOT port IN_LIST NT31_PORTS)
+    set(NT31_PREFIX_${port} ${installed})
+    set(NT31_INSTALLED_${port} ON)
+  else()
+    set(NT31_PREFIX_${port} ${NT31_PREFIX_ROOT}/${port})
+    list(APPEND find_roots ${NT31_PREFIX_${port}})
+  endif()
 endforeach()
 # A list as one argument of ExternalProject_Add.
 string(REPLACE ";" "$<SEMICOLON>" find_roots "${find_roots}")
@@ -104,6 +116,11 @@ function(nt31_add_port port)
     message(FATAL_ERROR "Unknown port \"${port}\" (${NT31_ALL_PORTS})")
   endif()
   set_property(GLOBAL APPEND PROPERTY NT31_ADDED_PORTS ${port})
+  if(NT31_INSTALLED_${port})
+    # For DEPENDS of the ports that need it.
+    add_custom_target(${port})
+    return()
+  endif()
   include(${CMAKE_SOURCE_DIR}/${NT31_PORT_DIR_${port}}/port.cmake)
 endfunction()
 

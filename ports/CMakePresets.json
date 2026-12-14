@@ -1,0 +1,32 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../build/ports-${presetName}",
+      "cacheVariables": { "NT31_SDK": "$env{NT31_SDK}" }
+    },
+    { "name": "i686", "inherits": "base", "displayName": "Applications for the target i686",
+      "cacheVariables": { "NT31_TARGET": "i686" } },
+    { "name": "mipsel", "inherits": "base", "displayName": "Applications for the target mipsel",
+      "cacheVariables": { "NT31_TARGET": "mipsel" } },
+    { "name": "powerpcle", "inherits": "base", "displayName": "Applications for the target powerpcle",
+      "cacheVariables": { "NT31_TARGET": "powerpcle" } },
+    { "name": "alpha", "inherits": "base", "displayName": "Applications for the target alpha",
+      "cacheVariables": { "NT31_TARGET": "alpha" } }
+  ],
+  "buildPresets": [
+    { "name": "i686", "configurePreset": "i686" },
+    { "name": "mipsel", "configurePreset": "mipsel" },
+    { "name": "powerpcle", "configurePreset": "powerpcle" },
+    { "name": "alpha", "configurePreset": "alpha" }
+  ],
+  "workflowPresets": [
+    { "name": "i686", "steps": [ { "type": "configure", "name": "i686" }, { "type": "build", "name": "i686" } ] },
+    { "name": "mipsel", "steps": [ { "type": "configure", "name": "mipsel" }, { "type": "build", "name": "mipsel" } ] },
+    { "name": "powerpcle", "steps": [ { "type": "configure", "name": "powerpcle" }, { "type": "build", "name": "powerpcle" } ] },
+    { "name": "alpha", "steps": [ { "type": "configure", "name": "alpha" }, { "type": "build", "name": "alpha" } ] }
+  ]
+}

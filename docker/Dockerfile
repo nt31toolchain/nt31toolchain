@@ -1,131 +1,36 @@
-# syntax=docker/dockerfile:1
+# The build environment of the toolchain and of the ports: Debian 10, so
+# that the Linux programs of the package run on systems with glibc 2.28 and
+# later. It contains no source and builds nothing; see docs/building.md.
 #
-# Release build of the NT 3.1 SDK toolchain in a container. It is not
-# necessary for a normal build (see docs/building.md); it gives packages
-# whose programs run on old and new Linux distributions.
+#   docker build -t nt31-build docker
+#   docker run --rm --init --ulimit nofile=65536 -u "$(id -u):$(id -g)" -e HOME=/src/build/home \
+#     -v "$PWD:/src" -w /src nt31-build cmake --workflow --preset release
 #
-#   docker build -f docker/Dockerfile --build-context mstools=<MSTOOLS> \
-#     --build-context sdk351=<sdk351> --build-context sdkalpha=<sdkalpha> \
-#     --target packages -o out .
-#
-# <MSTOOLS> is the directory MSTOOLS of the Microsoft Windows NT 3.1 SDK. It
-# is mounted for the build steps only: no layer and no result has files of
-# the SDK. For PowerPC, add the directory MSTOOLS of the Win32 SDK for
-# Windows NT 3.51 with --build-context sdk351=<MSTOOLS of the NT 3.51 SDK>,
-# and for the static C runtime of Alpha the directory MSTOOLS of the CD-ROM
-# of Windows NT 3.1 for Alpha AXP with --build-context sdkalpha=<MSTOOLS>
-# (without them, the empty stages below take their places).
-#
-# Targets:
-#   packages   (default) the installer nt31-sdk-<version>-linux-x86_64.sh
-#   ports      the installers of the applications for each target of the
-#              package (<target>/installers/*-setup.exe), built with the installed
-#              package on a current distribution; also a test of the
-#              installer and of the toolchain:
-#              docker build -f docker/Dockerfile --build-context mstools=<MSTOOLS> \
-#                --target ports -o out-ports .
+# The home directory (Wine, ccache) must belong to the user of the build.
+# The linker of Debian 10 keeps all archives of a link open: 1024 files are
+# not sufficient for the LLVM tools.
+FROM debian/eol:buster
 
-# The optional SDK directories; --build-context sdk351=<directory> and
-# sdkalpha=<directory> replace them.
-FROM scratch AS sdk351
-FROM scratch AS sdkalpha
-
-# --- The toolchain, on a distribution with an old C library (glibc 2.28).
-# The C++ library of the compiler is linked statically into the programs.
-FROM almalinux:8 AS build
-
-RUN dnf install -y dnf-plugins-core epel-release && dnf config-manager --set-enabled powertools \
-    && dnf install -y gcc-toolset-13-gcc-c++ cmake ninja-build python3.11 git make perl tcl \
-         zlib-devel patch findutils which diffutils \
-    && dnf clean all
-ENV PATH=/opt/rh/gcc-toolset-13/root/usr/bin:$PATH
-
-WORKDIR /src
-COPY CMakeLists.txt LICENSE THIRD-PARTY-NOTICES.md README.md CHANGELOG.md ./
-COPY cmake cmake
-COPY docs docs
-COPY sdk sdk
-COPY sdk-import sdk-import
-COPY runtime runtime
-COPY winapi winapi
-COPY examples examples
-COPY tests tests
-COPY tools tools
-COPY third_party third_party
-COPY llvm-project/cmake llvm-project/cmake
-COPY llvm-project/third-party llvm-project/third-party
-COPY llvm-project/llvm llvm-project/llvm
-COPY llvm-project/clang llvm-project/clang
-COPY llvm-project/lld llvm-project/lld
-# lld builds all its linker flavors together; the Mach-O one needs these
-# headers.
-COPY llvm-project/libunwind/include llvm-project/libunwind/include
-COPY llvm-project/runtimes llvm-project/runtimes
-COPY llvm-project/libcxx llvm-project/libcxx
-COPY llvm-project/libc llvm-project/libc
-COPY llvm-project/compiler-rt llvm-project/compiler-rt
-COPY llvm-project/LICENSE.TXT llvm-project/LICENSE.TXT
-# The optional libraries of the package.
-COPY ports/CMakeLists.txt ports/CMakeLists.txt
-COPY ports/cmake ports/cmake
-COPY ports/libs ports/libs
-
-ARG NT31_PACKAGE_LIBS="zlib;bzip2;xz;zstd;libpng;libjpeg;tcl;openssl;sqlite;libffi;sdl3"
-# The build of LLVM is kept in a cache between builds. ninja compares file
-# times, and the copied sources have the times of the build context: an
-# object file of an earlier build can be newer than a changed source. A
-# release build takes a cache of its own (--build-arg NT31_LLVM_CACHE=<name>).
-ARG NT31_LLVM_CACHE=llvm
-RUN --mount=type=bind,from=mstools,target=/mstools \
-    --mount=type=bind,from=sdk351,target=/sdk351 \
-    --mount=type=bind,from=sdkalpha,target=/sdkalpha \
-    --mount=type=cache,id=nt31-${NT31_LLVM_CACHE},target=/build/llvm \
-    sdks=/mstools; if [ -n "$(ls -A /sdk351)" ]; then sdks="$sdks;/sdk351"; fi \
-    && if [ -n "$(ls -A /sdkalpha)" ]; then sdks="$sdks;/sdkalpha"; fi \
-    && cmake -G Ninja -S /src -B /build "-DNT31_SDK_DIRS=$sdks" \
-      "-DNT31_PACKAGE_LIBS=${NT31_PACKAGE_LIBS}" \
-      "-DNT31_LLVM_EXTRA_ARGS=-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc" \
-    && cmake --build /build \
-    && cmake --build /build --target package \
-    && mkdir /out && cp /build/nt31-sdk-*.sh /out/
-
-FROM scratch AS packages
-COPY --from=build /out/ /
-
-# --- The ports, built with the installed package on a current distribution.
-FROM debian:13 AS ports-build
-
-RUN apt-get update && apt-get install --no-install-recommends -y \
-      cmake ninja-build make perl patch python3 git ca-certificates gcc g++ \
-      tcl scons zlib1g-dev yasm zip unzip rsync m4 autoconf \
+# Ninja 1.10 (backports): LLVM 23 has build steps with several outputs.
+# The headers and the C runtime of MinGW-w64 from Debian 12, for GCC 8.3 of
+# Debian 10: LLVM uses declarations that version 6 of Debian 10 does not have.
+RUN echo 'deb http://archive.debian.org/debian buster-backports main' > /etc/apt/sources.list.d/backports.list \
+    && echo 'deb http://deb.debian.org/debian bookworm main' > /etc/apt/sources.list.d/bookworm.list \
+    && printf 'Package: *\nPin: release n=bookworm\nPin-Priority: 1\n\nPackage: mingw-w64-common mingw-w64-x86-64-dev\nPin: release n=bookworm\nPin-Priority: 990\n' \
+         > /etc/apt/preferences.d/mingw-w64 \
+    && apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+         g++ g++-mingw-w64-x86-64 make ninja-build/buster-backports python3 git ca-certificates perl \
+         patch tcl zlib1g-dev scons autoconf2.13 autoconf m4 yasm zip unzip rsync \
+         libwine xvfb xauth xz-utils ccache \
     && rm -rf /var/lib/apt/lists/*
-# autoconf 2.13 for the build system of UXP (Pale Moon); Debian no longer has
-# it.
-ADD --checksum=sha256:f0611136bee505811e9ca11ca7ac188ef5323a8e2ef19cffd3edb3cf08fd791e \
-    https://ftp.gnu.org/gnu/autoconf/autoconf-2.13.tar.gz /tmp/autoconf-2.13.tar.gz
-RUN cd /tmp && tar xzf autoconf-2.13.tar.gz && cd autoconf-2.13 \
-    && ./configure --prefix=/opt/autoconf213 --program-suffix=2.13 > /dev/null \
-    && make > /dev/null && make install > /dev/null \
-    && cd / && rm -rf /tmp/autoconf-2.13 /tmp/autoconf-2.13.tar.gz
-COPY --from=build /out/ /tmp/package/
-RUN --mount=type=bind,from=mstools,target=/mstools \
-    --mount=type=bind,from=sdk351,target=/sdk351 \
-    --mount=type=bind,from=sdkalpha,target=/sdkalpha \
-    sdks=--sdk=/mstools; if [ -n "$(ls -A /sdk351)" ]; then sdks="$sdks --sdk=/sdk351"; fi \
-    && if [ -n "$(ls -A /sdkalpha)" ]; then sdks="$sdks --sdk=/sdkalpha"; fi \
-    && sh /tmp/package/nt31-sdk-*.sh --prefix=/opt/nt31-sdk $sdks --skip-license --libs=none \
-    && rm -rf /tmp/package
-COPY ports /src/ports
-ARG NT31_PORTS="curl;python;openssh;vnc;nsis;7zip;winfile;vim;isle;classicube;putty;nginx;mupdf;simutrans;openttd;palemoon"
-RUN for target in i686 mipsel powerpcle alpha; do \
-      [ -f /opt/nt31-sdk/share/nt31/cmake/nt31-$target.cmake ] || continue; \
-      cmake -G Ninja -S /src/ports -B /build/ports-$target -DNT31_SDK=/opt/nt31-sdk \
-        -DNT31_TARGET=$target "-DNT31_PORTS=${NT31_PORTS}" \
-      && cmake --build /build/ports-$target \
-      && mkdir -p /out/$target && cp -r /build/ports-$target/dist/installers /out/$target/ || exit 1; \
-    done
-
-FROM scratch AS ports
-COPY --from=ports-build /out/ /
-
-FROM packages
+# Debian 10 has CMake 3.13; LLVM 23 and the presets need 3.25.
+ADD --checksum=sha256:5a1133ff103c71eb5120e2cc3de922733e7d8a26a98ae716397e8676adb367bf \
+    https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz /tmp/cmake.tar.gz
+RUN tar -xzf /tmp/cmake.tar.gz -C /usr/local --strip-components=1 && rm /tmp/cmake.tar.gz
+# Wine for the tests of i686 programs: a build of Kron4ek/Wine-Builds, as
+# tests fail under Wine 4.0 of Debian 10. libwine gives its libraries.
+ADD --checksum=sha256:9f5cda8a0f5f8ca0e08337fd133952ae49f0eddf9f63a6879ccec47cdfcc294d \
+    https://github.com/Kron4ek/Wine-Builds/releases/download/11.23/wine-11.23-amd64-wow64.tar.xz /tmp/wine.tar.xz
+RUN mkdir /opt/wine && tar -xJf /tmp/wine.tar.xz -C /opt/wine --strip-components=1 && rm /tmp/wine.tar.xz
+ENV PATH=/opt/wine/bin:$PATH LANG=C.UTF-8

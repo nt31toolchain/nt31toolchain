@@ -1,22 +1,23 @@
 ; Installer of the NT 3.1 SDK toolchain for a Windows host, made by
-; cmake/NT31HostInstaller.cmake from installer-host.nsi.in; do not edit.
+; hosts/CMakeLists.txt from installer.nsi.in; do not edit.
 ; It copies the toolchain and the selected optional libraries, and imports
 ; the SDKs from archive.org or from SDK directories with nt31-sdk-import and
 ; the Python of the package. It has no part of a Microsoft SDK.
 @installer_target_line@
 Unicode true
-SetCompressor @installer_compressor@
+; The stubs of the NSIS port have no solid compression.
+SetCompressor lzma
 !include MUI2.nsh
 !include nsDialogs.nsh
 !include LogicLib.nsh
 
 !define NAME "NT 3.1 SDK toolchain"
-!define VERSION "@PROJECT_VERSION@"
-!define STAGE "@installer_stage@"
+!define VERSION "@version@"
+!define STAGE "@stage@"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\NT31SDK"
 
-Name "${NAME} ${VERSION} (@installer_host_name@)"
-OutFile "@installer_output@"
+Name "${NAME} ${VERSION} (@host_name@)"
+OutFile "@installer@"
 ; No InstallDir: .onInit gives the default, if neither the option /D nor an
 ; older installation gave a directory.
 InstallDir ""
@@ -32,9 +33,9 @@ Var SdkField3
 Var SdkDownload
 Var SdkDownloadBox
 
-!define MUI_ICON "@CMAKE_SOURCE_DIR@/cmake/nt31-toolchain.ico"
-!define MUI_UNICON "@CMAKE_SOURCE_DIR@/cmake/nt31-toolchain.ico"
-!insertmacro MUI_PAGE_LICENSE "@CMAKE_SOURCE_DIR@/LICENSE"
+!define MUI_ICON "@source@/cmake/nt31-toolchain.ico"
+!define MUI_UNICON "@source@/cmake/nt31-toolchain.ico"
+!insertmacro MUI_PAGE_LICENSE "@source@/LICENSE"
 !insertmacro MUI_PAGE_COMPONENTS
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE DirectoryLeave
 !insertmacro MUI_PAGE_DIRECTORY

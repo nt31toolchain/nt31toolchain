@@ -1,5 +1,29 @@
 # Build the toolchain
 
+## How the build works
+
+The build has three parts. Each part is a CMake project with presets
+(`CMakePresets.json`).
+
+```mermaid
+flowchart LR
+  base["1. Toolchain for Linux<br/>(top directory)"] -- "installed package" --> hosts["2. Toolchain for Windows hosts<br/>(hosts/)"]
+  base -- "installed package" --> apps["3. Applications<br/>(ports/)"]
+```
+
+1. **The toolchain for Linux** (the top directory): clang, lld, the
+   libraries for the targets, the import of the Microsoft SDKs, the tests,
+   and the package `nt31-sdk-<version>-linux-x86_64.sh` with the libraries
+   of `ports/libs`.
+2. **The toolchain for Windows hosts** (`hosts/`): clang, lld and the LLVM
+   tools for one Windows host, and its installer. The files for the
+   targets come from an installation of the package of part 1.
+3. **The applications** (`ports/`): the applications for one target, each
+   with its installer, built with an installation of the package of part 1.
+
+Parts 2 and 3 need only the installed package. Their builds can run at the
+same time, and each part has its own release.
+
 ## Requirements
 
 - The directory `MSTOOLS` of the Microsoft Windows NT 3.1 SDK (see
@@ -10,8 +34,10 @@
   PowerPC. For Alpha: the directory `MSTOOLS` of the Windows NT 3.1 SDK
   for Alpha AXP (on the CD-ROM of Windows NT 3.1 for Alpha AXP).
   `nt31-sdk-import --help` tells what each source gives.
-- A Linux system with CMake 3.20 or later, Ninja, Python 3 and a C++17
-  compiler for the host (the requirements of LLVM 23).
+- The build environment of `docker/Dockerfile` (see below), or a Linux
+  system with CMake 3.25 or later, Ninja, Python 3 and a C++17 compiler
+  for the host (GCC 7.4 or later). The toolchain for Windows x86-64 also
+  needs the MinGW-w64 compilers for x86-64 with POSIX threads.
 - About 10 GB of disk space for a build of LLVM.
 - For the tests: Wine and Windows NT 3.1 (i386), Windows NT 3.51 (MIPS,
   PowerPC) and Windows NT 3.1 (Alpha); see `tests/README.md`.
@@ -20,6 +46,14 @@
 
 ```
 git submodule update --init --depth 1 llvm-project third_party/openlibm third_party/ryu
+cmake --workflow --preset release
+```
+
+The preset `release` takes the SDKs from archive.org, builds the tests, and
+makes the package in `build/release`. With your own SDK directories, build
+without the preset:
+
+```
 cmake -G Ninja -S . -B build "-DNT31_SDK_DIRS=<MSTOOLS>[;<more SDK directories>]"
 cmake --build build
 ```
@@ -50,9 +84,7 @@ The steps of the build, each a target:
 | `api-coverage` | `docs/api-coverage.md` (with `NT31_WIN32JSON_DIR`) |
 | `conformance` | The conformance tests (`tests/conformance`, with the C torture tests of GCC) for each target in `conformance-<target>/stage`, ready for `runtests.exe` on a target system; not part of the default build, needs `third_party/llvm-test-suite` |
 | `examples`, `check` | with `NT31_BUILD_EXAMPLES` and `NT31_BUILD_TESTS` |
-| `package` | the installer for this host |
-| `package-windows` | the installer for a Windows host (with `NT31_HOST_WINDOWS`) |
-| `package-nt3-<processor>` | the installer for a Windows NT 3.x host with that processor (with `NT31_HOSTS_NT3`) |
+| `package` | the package for Linux |
 
 ## Options
 
@@ -67,8 +99,6 @@ The steps of the build, each a target:
 | `NT31_BUILD_EXAMPLES` | `OFF` | Build `examples/` with the finished toolchain. |
 | `NT31_BUILD_TESTS` | `OFF` | Build the tests (`tests/`, `runtime/tests`, `winapi/tests`); the target `check` runs them. |
 | `NT31_PACKAGE_LIBS` | `zlib;bzip2;xz;zstd;libpng;libjpeg;tcl;openssl;sqlite;libffi;sdl3` (`tcl` includes Tk) | Library ports that a package offers as optional parts. Empty: none. |
-| `NT31_HOST_WINDOWS` | `OFF` | Build the programs for a Windows host too. |
-| `NT31_HOSTS_NT3` | empty | The processors of Windows NT 3.x hosts (`i686`, `mipsel`, `powerpcle`, `alpha`): build the programs for them too. |
 | `NT31_WIN32JSON_DIR` | empty | A copy of <https://github.com/marlersoft/win32json>, for the target `api-coverage`. |
 | `NT31_TEST_SUITE_DIR` | `third_party/llvm-test-suite` | The LLVM test-suite, for the target `conformance`. |
 | `CMAKE_C_COMPILER_LAUNCHER` | empty | The usual CMake variable for ccache; the build of LLVM and of the libraries uses it. |
@@ -92,63 +122,74 @@ the CMake toolchain files of the SDK find them. The applications of
 `ports/` are not a part of a package; each has its own installer for the
 target system.
 
-### Windows host
+### Windows hosts
 
 ```
-cmake -G Ninja -S . -B build -DNT31_SDK_DIRS=<MSTOOLS> -DNT31_HOST_WINDOWS=ON
-cmake --build build --target package-windows
+sh nt31-sdk-<version>-linux-x86_64.sh --prefix=/opt/nt31-sdk --download-sdk --libs=all --skip-license
+cd hosts
+NT31_SDK=/opt/nt31-sdk cmake --workflow --preset <host>
 ```
 
-makes `nt31-sdk-<version>-windows-x86_64-setup.exe` for Windows 10 and
-later on x86-64. The build host needs the MinGW-w64 compilers for x86-64
-with POSIX threads and `makensis`. clang, lld and the LLVM tools are
-built again as Windows programs; the libraries for the targets are those
-of this build. The installer copies the files, lets the user select the
-optional libraries, takes the SDKs from archive.org (the default) or
-asks for the directory `MSTOOLS` of the Windows NT 3.1 SDK and for up to
-two more SDK or compiler directories, and imports them. The package has
-the Python port for the import (`python\`: CPython for i686 with only
-the modules for sockets and TLS, built with `NT31_PYTHON_MINIMAL`), so
-the Windows host needs no Python of its own.
+makes `build/host-<host>/nt31-sdk-<version>-<name>-setup.exe` from the
+installed package (with its libraries and the imported Microsoft SDK):
+
+| Host | Name | Runs on | Programs built with |
+| --- | --- | --- | --- |
+| `windows-x86_64` | `windows-x86_64` | Windows 10 and later, x86-64 | MinGW-w64 |
+| `i686` | `nt3-i386` | Windows NT 3.1 and later, Intel 386 | this toolchain |
+| `mipsel` | `nt3-mips` | Windows NT 3.1 and later, MIPS | this toolchain |
+| `powerpcle` | `nt3-ppc` | Windows NT 3.51 and later, PowerPC | this toolchain |
+| `alpha` | `nt3-alpha` | Windows NT 3.1 and later, Alpha | this toolchain |
+
+clang, lld and the LLVM tools are built again as programs for the host;
+the files for the targets are those of the installed package. The programs
+for Windows NT 3.x use the static C runtime and `winapi/`, so PowerPC and
+Alpha need the static C runtime of their processor in the SDK import. The
+installer copies the files, lets the user select the optional libraries,
+takes the SDKs from archive.org (the default) or asks for the directory
+`MSTOOLS` of the Windows NT 3.1 SDK and for up to two more SDK or compiler
+directories, and imports them. The package has the Python port for the
+import (`python\`: CPython with only the modules for sockets and TLS; for
+i686 on Windows x86-64), so the host needs no Python of its own. On
+Windows NT 3.x the installation needs an NTFS drive (the headers of libc++
+have long names) and about 650 MB with the SDKs from archive.org.
 
 On Windows, select the target with `clang --target=<triple>` or with a
 CMake toolchain file; there are no programs with the triple in their
-names. The ports are built on Linux only.
+names. Without `--target`, clang makes programs for i386, on Windows NT 3.x
+for the processor of the host. The ports are built on Linux only.
 
-### Windows NT 3.x hosts
+## Applications
 
-```
-cmake -G Ninja -S . -B build -DNT31_SDK_DIRS=<MSTOOLS> "-DNT31_HOSTS_NT3=i686;mipsel"
-cmake --build build --target package-nt3-i686
-```
-
-makes `nt31-sdk-<version>-nt3-<i386|mips|ppc|alpha>-setup.exe`: the same
-package as for the Windows host, with clang, lld and the LLVM tools for
-Windows NT 3.1 and later on that processor (PowerPC: 3.51), the Python
-port for that processor, and an installer of the NSIS port. This
-toolchain builds the programs, with the static C runtime and `winapi/`.
-The installation needs an NTFS drive (the headers of libc++ have long
-names) and about 650 MB with the SDKs from archive.org.
-
-## Release builds in a container
-
-`docker/Dockerfile` builds the packages on an old distribution, so that the
-programs run on all current ones:
+`ports/` builds the applications for one target with an installed package;
+see [ports/README.md](../ports/README.md):
 
 ```
-docker build -f docker/Dockerfile --build-context mstools=<MSTOOLS> \
-  [--build-context sdk351=<MSTOOLS of the Win32 SDK for Windows NT 3.51>] \
-  [--build-context sdkalpha=<MSTOOLS of the SDK for Alpha AXP>] -o out .
+cd ports
+NT31_SDK=/opt/nt31-sdk cmake --workflow --preset mipsel
 ```
 
-The optional SDKs give the static C runtime: `sdk351` that of PowerPC,
-`sdkalpha` that of Alpha. The build of LLVM is kept in a BuildKit cache
-between builds; for a release, give a new cache with
-`--build-arg NT31_LLVM_CACHE=<name>` (a cached object file can be newer
-than a changed source, and ninja then does not compile it again). With
-`--target ports` (and `-o out-ports`) the result is the installers of all
-applications for each target of the package, built with the installed
-package. See the head of that file.
+## Build environment
+
+`docker/Dockerfile` is the build environment of all three parts: Debian 10,
+so that the Linux programs of the package run on systems with glibc 2.28
+and later. It contains no source and builds nothing:
+
+```
+docker build -t nt31-build docker
+docker run --rm --init --ulimit nofile=65536 -u "$(id -u):$(id -g)" -e HOME=/src/build/home \
+  -v "$PWD:/src" -w /src nt31-build cmake --workflow --preset release
+```
+
+The build directories are in `build/` of the source tree. The home
+directory must belong to the user of the build (Wine refuses other
+directories); in `build/home` it also keeps the Wine configuration and the
+cache of ccache (`-e CMAKE_C_COMPILER_LAUNCHER=ccache`) between builds.
+The tests of i686 run under Wine and need a display: run them with
+`xvfb-run -a cmake --build --preset check`. `--init` is necessary for
+this: as the first process of a container, `xvfb-run` waits without end.
+The linker of Debian 10 keeps all archives of a link open, so the limit of
+open files must be higher than the usual 1024 (`--ulimit`).
 
 ## Work on the toolchain
 

@@ -1,12 +1,20 @@
-# Makes the directory of the toolchain for a Windows host (STAGE): the
-# installed files of this build (BUILD), with the Windows programs of the
-# cross build of LLVM (LLVM) in the place of the programs of this host.
-# Script for "cmake -P".
+# Makes the directory of the toolchain for a Windows host (STAGE): the files
+# of the installed Linux package (SDK) without the imported Microsoft SDK,
+# with the Windows programs of the build of LLVM (LLVM) in the place of the
+# Linux programs. Script for "cmake -P".
 file(REMOVE_RECURSE ${STAGE})
-execute_process(COMMAND ${CMAKE_COMMAND} --install ${BUILD} --prefix ${STAGE} RESULT_VARIABLE result OUTPUT_QUIET)
-if(NOT result EQUAL 0)
-  message(FATAL_ERROR "The files of the toolchain were not installed to ${STAGE}")
-endif()
+file(COPY ${SDK}/ DESTINATION ${STAGE} USE_SOURCE_PERMISSIONS
+  PATTERN "msdk" EXCLUDE
+  PATTERN "msdk-sources" EXCLUDE
+  PATTERN "__pycache__" EXCLUDE
+  # The shared libraries of LLVM for Linux, with their headers, scripts and
+  # CMake files.
+  PATTERN "*.so*" EXCLUDE
+  REGEX "/lib/cmake$" EXCLUDE
+  PATTERN "clang-c" EXCLUDE
+  PATTERN "llvm-c" EXCLUDE
+  PATTERN "opt-viewer" EXCLUDE
+  REGEX "/share/clang$" EXCLUDE)
 
 # bin: the configuration files stay; the programs and links of this host go.
 file(GLOB entries ${STAGE}/bin/*)

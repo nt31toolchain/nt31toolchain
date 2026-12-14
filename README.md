@@ -73,8 +73,8 @@ cmake --build build                    # the toolchain in build/sdk
 cmake --build build --target package   # the installer
 ```
 
-[docs/building.md](docs/building.md) has the requirements, the options and
-the build in a container.
+[docs/building.md](docs/building.md) tells how the build works: the
+requirements, the options, the Windows hosts and the build environment.
 
 ## Status and limits
 

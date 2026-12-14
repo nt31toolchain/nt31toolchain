@@ -1,0 +1,31 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "release",
+      "displayName": "Release",
+      "description": "The toolchain and its Linux package, with the SDKs from archive.org and the tests",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/release",
+      "cacheVariables": {
+        "NT31_SDK_DIRS": "",
+        "NT31_SDK_DOWNLOAD": "recommended",
+        "NT31_BUILD_TESTS": "ON",
+        "NT31_LLVM_EXTRA_ARGS": "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "release", "configurePreset": "release", "targets": ["all", "package"] },
+    { "name": "check", "configurePreset": "release", "targets": ["check"] }
+  ],
+  "workflowPresets": [
+    {
+      "name": "release",
+      "steps": [
+        { "type": "configure", "name": "release" },
+        { "type": "build", "name": "release" }
+      ]
+    }
+  ]
+}
