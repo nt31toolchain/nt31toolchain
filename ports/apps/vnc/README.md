@@ -52,6 +52,8 @@ user who is logged on.
   TightPNG.
 - Limits: the pointer shape of the system is not sent; Ctrl+Alt+Del
   cannot be sent; one server for each system (default port 5900).
+- If the port cannot be opened (at the logon, TCP/IP can start after the
+  Startup group), the server tries again every 5 seconds for 2 minutes.
 - Security: a password is necessary, but VNC authentication protects
   only the password (8 characters, DES), not the session. Use the
   server on a trusted network only.

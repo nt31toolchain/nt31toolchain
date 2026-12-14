@@ -11,6 +11,7 @@
 #include <windows.h>
 
 enum { BYTES_PER_PIXEL = 4, BAND_ROWS = 16, BLOCK_PIXELS = 64 };
+enum { LISTEN_TRIES = 24, LISTEN_RETRY_MS = 5000 };
 
 static const char stop_event_name[] = "nt31vnc_stop";
 
@@ -337,6 +338,7 @@ int main(int argc, char **argv)
     DWORD last_capture = 0;
     rfbScreenInfoPtr screen;
     HANDLE stop;
+    int tries;
 
     if (argc == 2 && strcmp(argv[1], "-stop") == 0) {
         stop = OpenEvent(EVENT_MODIFY_STATE, FALSE, stop_event_name);
@@ -375,6 +377,13 @@ int main(int argc, char **argv)
         return 1;
 
     rfbInitServer(screen);
+    /* The Startup group can run before TCP/IP is ready. */
+    for (tries = 0; screen->listenSock == RFB_INVALID_SOCKET
+                    && tries < LISTEN_TRIES; tries++) {
+        Sleep(LISTEN_RETRY_MS);
+        screen->socketState = RFB_SOCKET_INIT;
+        rfbInitSockets(screen);
+    }
     if (screen->listenSock == RFB_INVALID_SOCKET) {
         fprintf(stderr, "nt31vnc: cannot listen on port %d\n", screen->port);
         return 1;
