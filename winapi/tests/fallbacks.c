@@ -1133,14 +1133,93 @@ TEST(job_objects)
     CloseHandle(job);
 }
 
-/* Completion ports of the layer: queues of packets in their order, a wait
-   with a time limit, and no file handles. */
-TEST(completion_ports)
+static HANDLE iocp_pipe(HANDLE port, ULONG_PTR key, unsigned number, OVERLAPPED *io, HANDLE *client)
 {
-    OVERLAPPED first, second, *overlapped;
+    WCHAR name[64];
+    HANDLE server;
+
+    wsprintfW(name, L"\\\\.\\pipe\\nt31-iocp-%lu-%u", GetCurrentProcessId(), number);
+    server = CreateNamedPipeW(name, PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED, PIPE_TYPE_BYTE | PIPE_WAIT, 1, 64, 64,
+                              0, NULL);
+    munit_assert_true(server != INVALID_HANDLE_VALUE);
+    munit_assert_ptr_equal(nt31_CreateIoCompletionPort(server, port, key, 1), port);
+    memset(io, 0, sizeof(*io));
+    munit_assert_false(ConnectNamedPipe(server, io));
+    munit_assert_ulong(GetLastError(), ==, ERROR_IO_PENDING);
+    *client = CreateFileW(name, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
+    munit_assert_true(*client != INVALID_HANDLE_VALUE);
+    return server;
+}
+
+/* The overlapped operations of a pipe as in Ninja: the connection, a read,
+   and the end of the pipe. Windows NT 3.x needs the count of ReadFile also
+   for an overlapped operation. */
+static void iocp_pipe_operations(HANDLE port)
+{
+    OVERLAPPED io, *overlapped;
     ULONG_PTR key;
     DWORD bytes;
-    HANDLE port;
+    HANDLE server, client, event;
+    char buffer[8];
+
+    server = iocp_pipe(port, 7, 0, &io, &client);
+    munit_assert_true(nt31_GetQueuedCompletionStatus(port, &bytes, &key, &overlapped, 5000));
+    munit_assert_ulong(key, ==, 7);
+    munit_assert_ptr_equal(overlapped, &io);
+    munit_assert_null(io.hEvent);
+    /* As in Ninja: the result of the ended operation, with a wait. */
+    munit_assert_true(GetOverlappedResult(server, &io, &bytes, TRUE));
+
+    munit_assert_false(ReadFile(server, buffer, sizeof(buffer), &bytes, &io));
+    munit_assert_ulong(GetLastError(), ==, ERROR_IO_PENDING);
+    munit_assert_true(WriteFile(client, "abc", 3, &bytes, NULL));
+    munit_assert_true(nt31_GetQueuedCompletionStatus(port, &bytes, &key, &overlapped, 5000));
+    munit_assert_ulong(bytes, ==, 3);
+    munit_assert_memory_equal(3, buffer, "abc");
+
+    /* The low bit of the event: no packet, the event only. */
+    event = CreateEventW(NULL, TRUE, FALSE, NULL);
+    io.hEvent = (HANDLE)((ULONG_PTR)event | 1);
+    munit_assert_false(ReadFile(server, buffer, sizeof(buffer), &bytes, &io));
+    munit_assert_ulong(GetLastError(), ==, ERROR_IO_PENDING);
+    munit_assert_true(WriteFile(client, "d", 1, &bytes, NULL));
+    munit_assert_ulong(WaitForSingleObject(event, 5000), ==, WAIT_OBJECT_0);
+    munit_assert_false(nt31_GetQueuedCompletionStatus(port, &bytes, &key, &overlapped, 100));
+    munit_assert_ulong(GetLastError(), ==, WAIT_TIMEOUT);
+    io.hEvent = NULL;
+    CloseHandle(event);
+
+    /* The event of the program: the packet and the event. */
+    event = CreateEventW(NULL, TRUE, FALSE, NULL);
+    io.hEvent = event;
+    munit_assert_false(ReadFile(server, buffer, sizeof(buffer), &bytes, &io));
+    munit_assert_ulong(GetLastError(), ==, ERROR_IO_PENDING);
+    munit_assert_true(WriteFile(client, "f", 1, &bytes, NULL));
+    munit_assert_true(nt31_GetQueuedCompletionStatus(port, &bytes, &key, &overlapped, 5000));
+    munit_assert_ulong(bytes, ==, 1);
+    munit_assert_ptr_equal(io.hEvent, event);
+    munit_assert_ulong(WaitForSingleObject(event, 0), ==, WAIT_OBJECT_0);
+    io.hEvent = NULL;
+    CloseHandle(event);
+
+    munit_assert_false(ReadFile(server, buffer, sizeof(buffer), &bytes, &io));
+    munit_assert_ulong(GetLastError(), ==, ERROR_IO_PENDING);
+    CloseHandle(client);
+    munit_assert_false(nt31_GetQueuedCompletionStatus(port, &bytes, &key, &overlapped, 5000));
+    munit_assert_ptr_equal(overlapped, &io);
+    munit_assert_ulong(GetLastError(), ==, ERROR_BROKEN_PIPE);
+    CloseHandle(server);
+}
+
+/* Completion ports of the layer: queues of packets in their order, a wait
+   with a time limit, and the operations of a pipe. */
+TEST(completion_ports)
+{
+    OVERLAPPED first, second, io, *overlapped;
+    ULONG_PTR key;
+    DWORD bytes;
+    HANDLE port, server, client;
+    char buffer[8];
 
     FALLBACKS_ONLY();
     port = nt31_CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
@@ -1157,10 +1236,74 @@ TEST(completion_ports)
     munit_assert_false(nt31_GetQueuedCompletionStatus(port, &bytes, &key, &overlapped, 10));
     munit_assert_ulong(GetLastError(), ==, WAIT_TIMEOUT);
     munit_assert_null(overlapped);
-    munit_assert_null(nt31_CreateIoCompletionPort(GetStdHandle(STD_OUTPUT_HANDLE), port, 1, 1));
-    munit_assert_ulong(GetLastError(), ==, ERROR_CALL_NOT_IMPLEMENTED);
     munit_assert_false(nt31_GetQueuedCompletionStatus(NULL, &bytes, &key, &overlapped, 0));
     munit_assert_ulong(GetLastError(), ==, ERROR_INVALID_HANDLE);
+    iocp_pipe_operations(port);
+
+    /* The layer's ReadFile takes NULL for the count, as later systems. */
+    server = iocp_pipe(port, 8, 99, &io, &client);
+    munit_assert_true(nt31_GetQueuedCompletionStatus(port, &bytes, &key, &overlapped, 5000));
+    munit_assert_false(ReadFile(server, buffer, sizeof(buffer), NULL, &io));
+    munit_assert_ulong(GetLastError(), ==, ERROR_IO_PENDING);
+    munit_assert_true(WriteFile(client, "e", 1, &bytes, NULL));
+    munit_assert_true(nt31_GetQueuedCompletionStatus(port, &bytes, &key, &overlapped, 5000));
+    munit_assert_ulong(key, ==, 8);
+    munit_assert_ulong(bytes, ==, 1);
+    CloseHandle(client);
+    CloseHandle(server);
+    CloseHandle(port);
+    nt31_winapi_set_lookup(NULL);
+}
+
+/* More operations than one wait takes: the data of the last pipe arrives. */
+TEST(completion_ports_with_many_pipes)
+{
+    enum { PIPES = 70 };
+    static OVERLAPPED io[PIPES];
+    static HANDLE servers[PIPES], clients[PIPES];
+    OVERLAPPED *overlapped;
+    ULONG_PTR key;
+    DWORD bytes;
+    HANDLE port;
+    char buffers[PIPES][4];
+    unsigned i;
+
+    FALLBACKS_ONLY();
+    port = nt31_CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
+    munit_assert_not_null(port);
+    for (i = 0; i < PIPES; ++i)
+        servers[i] = iocp_pipe(port, i, i + 1, &io[i], &clients[i]);
+    for (i = 0; i < PIPES; ++i)
+        munit_assert_true(nt31_GetQueuedCompletionStatus(port, &bytes, &key, &overlapped, 5000));
+    for (i = 0; i < PIPES; ++i) {
+        munit_assert_false(ReadFile(servers[i], buffers[i], sizeof(buffers[i]), &bytes, &io[i]));
+        munit_assert_ulong(GetLastError(), ==, ERROR_IO_PENDING);
+    }
+    munit_assert_true(WriteFile(clients[PIPES - 1], "z", 1, &bytes, NULL));
+    munit_assert_true(nt31_GetQueuedCompletionStatus(port, &bytes, &key, &overlapped, 5000));
+    munit_assert_ulong(key, ==, PIPES - 1);
+    munit_assert_ulong(bytes, ==, 1);
+    munit_assert_ptr_equal(overlapped, &io[PIPES - 1]);
+    for (i = 0; i < PIPES; ++i) {
+        CloseHandle(clients[i]);
+        CloseHandle(servers[i]);
+    }
+    CloseHandle(port);
+    nt31_winapi_set_lookup(NULL);
+}
+
+/* With a system that has completion ports (Windows NT 3.5 and later), the
+   port is the one of the system: a port of the layer is a semaphore. */
+TEST(completion_ports_of_the_system)
+{
+    HANDLE port;
+
+    if (!GetProcAddress(GetModuleHandleA("kernel32.dll"), "CreateIoCompletionPort"))
+        return;
+    port = nt31_CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
+    munit_assert_not_null(port);
+    munit_assert_false(ReleaseSemaphore(port, 1, NULL));
+    iocp_pipe_operations(port);
     CloseHandle(port);
 }
 
@@ -1561,6 +1704,8 @@ static MunitTest tests[] = {
     NT31_TEST_ENTRY(folders_and_interfaces),
     NT31_TEST_ENTRY(locale_names),
     NT31_TEST_ENTRY(completion_ports),
+    NT31_TEST_ENTRY(completion_ports_with_many_pipes),
+    NT31_TEST_ENTRY(completion_ports_of_the_system),
     NT31_TEST_ENTRY(window_classes),
     NT31_TEST_ENTRY(cryptographic_provider),
     NT31_TEST_ENTRY(key_translation),

@@ -734,11 +734,19 @@ BOOL WINAPI nt31_query_information_job_object(HANDLE job, JOBOBJECTINFOCLASS typ
 BOOL WINAPI nt31_assign_process_to_job_object(HANDLE job, HANDLE process);
 BOOL WINAPI nt31_terminate_job_object(HANDLE job, UINT code);
 /* I/O completion ports before Windows NT 3.5 (nt31_winapi_iocp.c): queues
-   of PostQueuedCompletionStatus, without file handles. */
+   of PostQueuedCompletionStatus, and the ends of the overlapped operations
+   of the handles of a port. When a handle is given to a port, the import
+   table of the program gets the functions below in the place of those of
+   the system. */
 HANDLE WINAPI nt31_create_io_completion_port(HANDLE file, HANDLE existing, ULONG_PTR key, DWORD threads);
 BOOL WINAPI nt31_post_queued_completion_status(HANDLE port, DWORD bytes, ULONG_PTR key, LPOVERLAPPED overlapped);
 BOOL WINAPI nt31_get_queued_completion_status(HANDLE port, LPDWORD bytes, PULONG_PTR key, LPOVERLAPPED *overlapped,
                                               DWORD milliseconds);
+BOOL WINAPI nt31_ReadFile(HANDLE file, LPVOID buffer, DWORD size, LPDWORD done, LPOVERLAPPED overlapped);
+BOOL WINAPI nt31_WriteFile(HANDLE file, LPCVOID buffer, DWORD size, LPDWORD done, LPOVERLAPPED overlapped);
+BOOL WINAPI nt31_ConnectNamedPipe(HANDLE pipe, LPOVERLAPPED overlapped);
+BOOL WINAPI nt31_CloseHandle(HANDLE handle);
+BOOL WINAPI nt31_GetOverlappedResult(HANDLE file, LPOVERLAPPED overlapped, LPDWORD bytes, BOOL wait);
 #ifdef __cplusplus
 }
 #endif

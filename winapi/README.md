@@ -73,7 +73,7 @@ There are three kinds:
 | Kind | Example | On Windows NT 3.x |
 | --- | --- | --- |
 | Looked up, with a result | `IsDebuggerPresent` → `FALSE` | The fixed result is a correct answer. |
-| Looked up, not available | `CreateIoCompletionPort` | Fails with `ERROR_CALL_NOT_IMPLEMENTED` (or `E_NOTIMPL`). The program must have another way. |
+| Looked up, not available | `ReadDirectoryChangesW` | Fails with `ERROR_CALL_NOT_IMPLEMENTED` (or `E_NOTIMPL`). The program must have another way. |
 | Own code | `SHGetFolderPathW`, `PathCombineW` | Does its work with the functions that the system has. |
 
 A function that is looked up calls the function of the system if the
@@ -144,9 +144,14 @@ behaviour of later systems:
   `ERROR_NOT_SUPPORTED`.
 - **I/O completion ports.** Before Windows NT 3.5, an I/O completion
   port is a queue of the layer (`nt31_winapi_iocp.c`) for
-  `PostQueuedCompletionStatus` and `GetQueuedCompletionStatus`;
-  `CreateIoCompletionPort` fails for a file handle, because the system
-  cannot send the end of an operation to the port.
+  `PostQueuedCompletionStatus` and `GetQueuedCompletionStatus`. When a
+  handle goes to a port, the import table of the program (not that of its
+  DLLs) gets the layer's `ReadFile`, `WriteFile`, `ConnectNamedPipe`,
+  `GetOverlappedResult` and `CloseHandle`. They start each overlapped
+  operation of a handle of a port with an event of the layer, and
+  `GetQueuedCompletionStatus` gives its end as a packet. A wait takes 62
+  operations at a time; with more, the waits take turns. Windows NT 3.5
+  and later have their own ports: there the layer changes nothing.
 
 Windows NT 3.1 has no `LogonUser` and no `CreateProcessAsUser`
 (`nt31_winapi_logon.c`). `LogonUser` there is a client of the local

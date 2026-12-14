@@ -21,6 +21,10 @@ project follows [Semantic Versioning](https://semver.org/).
   the processor groups of Windows 7, `RtlCaptureContext`, and the
   headers `winhttp.h` and `afunix.h` (WinHTTP and local sockets fail on
   Windows NT 3.x).
+- I/O completion ports of the Windows API layer take pipes on Windows
+  NT 3.1 too: the overlapped `ReadFile`, `WriteFile` and
+  `ConnectNamedPipe` of a pipe of a port give their packets, as on
+  Windows NT 3.5 and later.
 - More functions of later C runtimes and of Windows Vista: `_heapwalk`,
   `_CrtSetReportHook`, `FP_ILOGB0`, `FP_ILOGBNAN` and the rename with
   `SetFileInformationByHandle`.
