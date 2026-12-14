@@ -100,8 +100,8 @@ tells how to run them; the known failures are in
 - `sdk-import/` runs with the minimal Python port of the Windows package,
   so it uses only the standard library.
 - Do not change the base image of the build environment
-  (`debian/eol:buster` in `docker/Dockerfile`) without a discussion: its
-  glibc 2.28 sets the oldest Linux system that can run the packages.
+  (`debian/eol:bullseye` in `docker/Dockerfile`) without a discussion: its
+  glibc 2.31 sets the oldest Linux system that can run the packages.
 
 ## Documentation
 

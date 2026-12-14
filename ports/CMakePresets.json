@@ -6,7 +6,10 @@
       "hidden": true,
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/../build/ports-${presetName}",
-      "cacheVariables": { "NT31_SDK": "$env{NT31_SDK}" }
+      "cacheVariables": {
+        "NT31_SDK": "$env{NT31_SDK}",
+        "NT31_OPENTTD_HOST_ARGS": "$env{NT31_OPENTTD_HOST_ARGS}"
+      }
     },
     { "name": "i686", "inherits": "base", "displayName": "Applications for the target i686",
       "cacheVariables": { "NT31_TARGET": "i686" } },

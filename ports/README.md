@@ -86,8 +86,8 @@ make (OpenSSL, 7-Zip), Tcl (SQLite), Python 3 (icons of the installers),
 a host C compiler and make (CPython), SCons and the zlib development files
 (NSIS), and for `palemoon` autoconf 2.13, yasm, zip and a host C++
 compiler. The build environment of `docker/Dockerfile` has all of them;
-`CMakePresets.json` has a preset for each target (`NT31_SDK` from the
-environment).
+`CMakePresets.json` has a preset for each target (`NT31_SDK` and
+`NT31_OPENTTD_HOST_ARGS` from the environment).
 
 ## Conventions
 

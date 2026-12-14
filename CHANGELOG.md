@@ -37,6 +37,8 @@ project follows [Semantic Versioning](https://semver.org/).
   Each part has CMake presets; `docker/Dockerfile` is one build
   environment for all of them.
 - The applications use the libraries of the installed toolchain.
+- The Linux package runs on systems with glibc 2.31 or later (for
+  example Debian 11 and Ubuntu 20.04): the build environment is Debian 11.
 - The Python port no longer needs Python 3.13 on the build host: the
   build makes its own host interpreter from the CPython source.
 - Python has the CA certificates of Mozilla (`cacert.pem`, as curl) and

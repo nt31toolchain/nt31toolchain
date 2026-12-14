@@ -171,8 +171,8 @@ NT31_SDK=/opt/nt31-sdk cmake --workflow --preset mipsel
 
 ## Build environment
 
-`docker/Dockerfile` is the build environment of all three parts: Debian 10,
-so that the Linux programs of the package run on systems with glibc 2.28
+`docker/Dockerfile` is the build environment of all three parts: Debian 11,
+so that the Linux programs of the package run on systems with glibc 2.31
 and later. It contains no source and builds nothing:
 
 ```
@@ -188,7 +188,7 @@ cache of ccache (`-e CMAKE_C_COMPILER_LAUNCHER=ccache`) between builds.
 The tests of i686 run under Wine and need a display: run them with
 `xvfb-run -a cmake --build --preset check`. `--init` is necessary for
 this: as the first process of a container, `xvfb-run` waits without end.
-The linker of Debian 10 keeps all archives of a link open, so the limit of
+The MinGW-w64 linker keeps all archives of a link open, so the limit of
 open files must be higher than the usual 1024 (`--ulimit`).
 
 ## Work on the toolchain
