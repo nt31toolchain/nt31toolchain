@@ -12,7 +12,8 @@ ExternalProject_Add(openttd-host-tools
   BINARY_DIR ${openttd_host}
   CMAKE_ARGS -DOPTION_TOOLS_ONLY=ON -DCMAKE_BUILD_TYPE=Release
   BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target tools
-  INSTALL_COMMAND "")
+  INSTALL_COMMAND ""
+  BUILD_ALWAYS ON)
 set(openttd_stage ${NT31_DIST}/openttd)
 # -mcmodel=large on PowerPC: openttd.exe has more global symbols than the
 # 64 KB TOC of a PowerPC image can address.

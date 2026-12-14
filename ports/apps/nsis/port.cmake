@@ -6,7 +6,8 @@ nt31_port_source(nsis_source apps/nsis)
 set(nsis_root ${NT31_DIST}/nsis)
 
 # The build of makensis writes into its source directory: a copy. It also
-# makes the configuration header of the stubs (nsis-sconf.h).
+# makes the configuration header of the stubs (nsis-sconf.h), on each run:
+# so no BUILD_ALWAYS, the copy step follows the changes of the submodule.
 nt31_copy_source_command(nsis_copy ${nsis_source} nsis-makensis)
 ExternalProject_Add(nsis-makensis
   SOURCE_DIR ${CMAKE_BINARY_DIR}/src/nsis
@@ -40,7 +41,8 @@ foreach(target i686 mipsel powerpcle alpha)
       -DCMAKE_TOOLCHAIN_FILE=${NT31_SDK}/share/nt31/cmake/nt31-${target}.cmake
       -DNT31_CRT=dll -DCMAKE_BUILD_TYPE= -DCMAKE_INSTALL_PREFIX=${nsis_root}
       -DNSIS_SOURCE=${nsis_work} -DNSIS_CONFIG=${nsis_work}/build/urelease/config
-      -DNSIS_UIS=${nsis_uis})
+      -DNSIS_UIS=${nsis_uis}
+    BUILD_ALWAYS ON)
   list(APPEND nsis_parts nsis-${target})
   set(nsis_uis OFF)
 endforeach()

@@ -9,4 +9,5 @@ ExternalProject_Add(tk
   DEPENDS tcl
   SOURCE_DIR ${CMAKE_CURRENT_LIST_DIR}
   CMAKE_ARGS ${NT31_CMAKE_ARGS} -DCMAKE_INSTALL_PREFIX=${NT31_PREFIX_tcl}
-             -DTK_SOURCE=${tk_source} -DTCL_SOURCE=${tk_tcl_source} -DTCL_PREFIX=${NT31_PREFIX_tcl})
+             -DTK_SOURCE=${tk_source} -DTCL_SOURCE=${tk_tcl_source} -DTCL_PREFIX=${NT31_PREFIX_tcl}
+  BUILD_ALWAYS ON)

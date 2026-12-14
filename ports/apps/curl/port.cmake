@@ -30,7 +30,8 @@ ExternalProject_Add(curl
   INSTALL_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target install
   COMMAND ${CMAKE_COMMAND} -E make_directory ${NT31_DIST}/curl
   COMMAND ${CMAKE_COMMAND} -E copy ${NT31_PREFIX_curl}/bin/curl.exe ${NT31_DIST}/curl/
-  COMMAND ${CMAKE_COMMAND} -E copy ${curl_ca_bundle} ${NT31_DIST}/curl/curl-ca-bundle.crt)
+  COMMAND ${CMAKE_COMMAND} -E copy ${curl_ca_bundle} ${NT31_DIST}/curl/curl-ca-bundle.crt
+  BUILD_ALWAYS ON)
 nt31_require_port(nsis)
 nt31_port_installer(curl NAME "curl" VERSION 8.14.1 STAGE ${NT31_DIST}/curl
   MARKER curl.exe NT3_DIRECTORY CURL LICENSE ${curl_source}/COPYING)

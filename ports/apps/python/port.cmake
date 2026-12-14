@@ -15,14 +15,16 @@ ExternalProject_Add(python-host
   BINARY_DIR ${python_host}
   CONFIGURE_COMMAND <SOURCE_DIR>/configure --without-ensurepip --disable-test-modules
   BUILD_COMMAND make -j${NT31_JOBS} _bootstrap_python
-  INSTALL_COMMAND "")
+  INSTALL_COMMAND ""
+  BUILD_ALWAYS ON)
 ExternalProject_Add(python
   DEPENDS python-host ${python_ports}
   SOURCE_DIR ${CMAKE_CURRENT_LIST_DIR}
   CMAKE_ARGS ${NT31_CMAKE_ARGS} -DPYTHON_SOURCE=${python_source}
              -DNT31_HOST_PYTHON=${python_host}/_bootstrap_python
              -DNT31_PYTHON_MINIMAL=${NT31_PYTHON_MINIMAL} -DNT31_CA_BUNDLE=${python_ca_bundle}
-             -DCMAKE_INSTALL_PREFIX=${NT31_DIST}/python -DCMAKE_BUILD_TYPE=)
+             -DCMAKE_INSTALL_PREFIX=${NT31_DIST}/python -DCMAKE_BUILD_TYPE=
+  BUILD_ALWAYS ON)
 if(NOT NT31_PYTHON_MINIMAL)
   nt31_require_port(nsis)
   nt31_port_installer(python NAME "Python" VERSION 3.13.7 STAGE ${NT31_DIST}/python

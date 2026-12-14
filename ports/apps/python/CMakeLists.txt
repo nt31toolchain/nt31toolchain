@@ -65,7 +65,9 @@ string(APPEND text [=[
 #define PY3_DLLNAME L"python3"
 #define MS_DLL_ID Py_STRINGIFY(PY_MAJOR_VERSION) "." Py_STRINGIFY(PY_MINOR_VERSION)
 ]=])
-file(WRITE ${CMAKE_BINARY_DIR}/pyconfig.h "${text}")
+# Written only when it changes: a new time would rebuild all objects.
+file(WRITE ${CMAKE_BINARY_DIR}/pyconfig.h.new "${text}")
+configure_file(${CMAKE_BINARY_DIR}/pyconfig.h.new ${CMAKE_BINARY_DIR}/pyconfig.h COPYONLY)
 
 # Frozen modules; the list is in the makefile template of CPython.
 file(STRINGS ${SRC}/Makefile.pre.in freeze_lines REGEX "^[ \t]+\\$\\(FREEZE_MODULE(_BOOTSTRAP)?\\) ")

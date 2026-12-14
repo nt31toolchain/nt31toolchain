@@ -5,4 +5,5 @@ nt31_port_source(bzip2_source libs/bzip2)
 ExternalProject_Add(bzip2
   SOURCE_DIR ${CMAKE_CURRENT_LIST_DIR}
   CMAKE_ARGS ${NT31_CMAKE_ARGS} -DCMAKE_INSTALL_PREFIX=${NT31_PREFIX_bzip2}
-             -DBZIP2_SOURCE=${bzip2_source})
+             -DBZIP2_SOURCE=${bzip2_source}
+  BUILD_ALWAYS ON)

@@ -119,7 +119,9 @@ environment).
 2. Write `ports/<kind>/<name>/port.cmake`; use `nt31_port_source`,
    `nt31_require_port` for the libraries that it needs, `NT31_CMAKE_ARGS`
    or `NT31_CC`, and install a library into `NT31_PREFIX_<name>` (add the
-   name to `NT31_LIBRARY_PORTS` in `cmake/NT31Port.cmake`).
+   name to `NT31_LIBRARY_PORTS` in `cmake/NT31Port.cmake`). Give each
+   `ExternalProject_Add` `BUILD_ALWAYS ON`: its build system then finds
+   the changed files; a build step must not rewrite unchanged files.
 3. Add the name and the directory to `CMakeLists.txt`.
 4. Make the changes in the submodule, under a guard macro, and describe
    them in a `README.md`.

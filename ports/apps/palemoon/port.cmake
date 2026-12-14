@@ -80,7 +80,8 @@ ExternalProject_Add(palemoon
   COMMAND ${palemoon_env} make -C palemoon/installer stage-package MAKENSISU= PKG_SKIP_STRIP=1
   COMMAND ${CMAKE_COMMAND} -E rm -rf ${palemoon_stage}
   COMMAND ${CMAKE_COMMAND} -E copy_directory <BINARY_DIR>/dist/palemoon ${palemoon_stage}
-  USES_TERMINAL_BUILD ON)
+  USES_TERMINAL_BUILD ON
+  BUILD_ALWAYS ON)
 
 # The installer; see installer/oldmoon.nsi.
 file(STRINGS ${palemoon_source}/palemoon/config/version.txt palemoon_version LIMIT_COUNT 1)

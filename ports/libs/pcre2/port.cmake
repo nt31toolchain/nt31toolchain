@@ -13,4 +13,5 @@ ExternalProject_Add(pcre2
              -DNT31_WINAPI=ON
   INSTALL_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target install
   COMMAND ${CMAKE_COMMAND} -E copy <BINARY_DIR>/pcre2test.exe <BINARY_DIR>/pcre2grep.exe
-          ${NT31_PREFIX_pcre2}/bin/)
+          ${NT31_PREFIX_pcre2}/bin/
+  BUILD_ALWAYS ON)

@@ -10,4 +10,5 @@ ExternalProject_Add(zlib
   # The CMake build of zlib names the static archive zlibstatic.lib; -lz of a
   # consumer (AC_CHECK_LIB(z, ...)) looks for z.lib.
   INSTALL_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target install
-    COMMAND ${CMAKE_COMMAND} -E copy ${NT31_PREFIX_zlib}/lib/zlibstatic.lib ${NT31_PREFIX_zlib}/lib/z.lib)
+    COMMAND ${CMAKE_COMMAND} -E copy ${NT31_PREFIX_zlib}/lib/zlibstatic.lib ${NT31_PREFIX_zlib}/lib/z.lib
+  BUILD_ALWAYS ON)

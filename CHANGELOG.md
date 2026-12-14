@@ -46,6 +46,8 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A build of the ports builds again the ports whose files changed in this
+  repository, not only the ports whose submodule changed.
 - sshd on Windows NT 3.x keeps taking connections after a session that
   started a program with `start`.
 - Intel 386 programs do not stop when a `try` block in a `catch` block

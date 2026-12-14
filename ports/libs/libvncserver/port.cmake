@@ -22,4 +22,5 @@ ExternalProject_Add(libvncserver
              -DWITH_JPEG=ON -DJPEG_INCLUDE_DIR=${NT31_PREFIX_libjpeg}/include
              -DJPEG_LIBRARY=${NT31_PREFIX_libjpeg}/lib/jpeg-static.lib
              -DWITH_PNG=ON -DPNG_PNG_INCLUDE_DIR=${NT31_PREFIX_libpng}/include
-             -DPNG_LIBRARY=${NT31_PREFIX_libpng}/lib/libpng16_static.lib)
+             -DPNG_LIBRARY=${NT31_PREFIX_libpng}/lib/libpng16_static.lib
+  BUILD_ALWAYS ON)

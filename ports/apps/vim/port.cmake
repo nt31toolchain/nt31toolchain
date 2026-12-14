@@ -50,7 +50,8 @@ ExternalProject_Add(vim
   COMMAND ${CMAKE_COMMAND} -E copy_directory <SOURCE_DIR>/runtime ${vim_stage}/${vim_directory}
   COMMAND ${CMAKE_COMMAND} -E copy <SOURCE_DIR>/src/vim.exe <SOURCE_DIR>/src/gvim.exe
           <SOURCE_DIR>/src/xxd/xxd.exe <SOURCE_DIR>/LICENSE <SOURCE_DIR>/README.txt
-          ${vim_stage}/${vim_directory}/)
+          ${vim_stage}/${vim_directory}/
+  BUILD_ALWAYS ON)
 nt31_require_port(nsis)
 nt31_port_installer(vim NAME "Vim" VERSION ${vim_version} STAGE ${vim_stage}
   MARKER ${vim_directory}/gvim.exe NT3_DIRECTORY VIM LICENSE ${vim_source}/LICENSE

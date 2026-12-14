@@ -20,7 +20,8 @@ ExternalProject_Add(openssl
           providers/common/include/prov/der_digests.h providers/common/include/prov/der_ml_dsa.h
           providers/common/include/prov/der_slh_dsa.h
   COMMAND ${openssl_make} build_libs build_programs
-  INSTALL_COMMAND ${NT31_ENV} make install_sw)
+  INSTALL_COMMAND ${NT31_ENV} make install_sw
+  BUILD_ALWAYS ON)
 
 # The self-test of the port: hashes, a cipher, random numbers, a signature
 # and a TLS 1.3 connection in memory.

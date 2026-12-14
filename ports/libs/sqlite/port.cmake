@@ -6,7 +6,8 @@ ExternalProject_Add(sqlite-amalgamation
   SOURCE_DIR ${sqlite_source}
   CONFIGURE_COMMAND <SOURCE_DIR>/configure
   BUILD_COMMAND make sqlite3.c shell.c
-  INSTALL_COMMAND "")
+  INSTALL_COMMAND ""
+  BUILD_ALWAYS ON)
 ExternalProject_Get_Property(sqlite-amalgamation BINARY_DIR)
 ExternalProject_Add(sqlite
   DEPENDS sqlite-amalgamation
@@ -14,4 +15,5 @@ ExternalProject_Add(sqlite
   CMAKE_ARGS ${NT31_CMAKE_ARGS} -DCMAKE_INSTALL_PREFIX=${NT31_PREFIX_sqlite}
              -DSQLITE_AMALGAMATION=${BINARY_DIR}
              -DNT31_WINAPI=ON
-             -DNT31_DIST_DIR=${NT31_DIST}/sqlite)
+             -DNT31_DIST_DIR=${NT31_DIST}/sqlite
+  BUILD_ALWAYS ON)
