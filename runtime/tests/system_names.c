@@ -6,6 +6,7 @@
 #include <aclapi.h>
 #include <nt31_utf8.h>
 #include <sddl.h>
+#include <direct.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -176,6 +177,36 @@ TEST(shared_locks_and_critical_section_waits)
     munit_assert_int(GetLastError(), ==, ERROR_TIMEOUT);
     LeaveCriticalSection(&waiting_section);
     DeleteCriticalSection(&waiting_section);
+}
+
+void __nt31_plain_paths_always(void);
+
+/* Paths with \\?\ (Windows NT 3.1 takes them only through the runtime);
+   then the same with the redirection of the runtime on each system. */
+static void check_prefixed_paths(void)
+{
+    WCHAR wide[MAX_PATH + 16] = L"\\\\?\\";
+    CHAR narrow[MAX_PATH + 16] = "\\\\?\\";
+
+    munit_assert_true(GetWindowsDirectoryW(wide + 4, MAX_PATH) != 0);
+    munit_assert_true(GetWindowsDirectoryA(narrow + 4, MAX_PATH) != 0);
+    munit_assert_true((GetFileAttributesW(wide) & FILE_ATTRIBUTE_DIRECTORY) != 0);
+    munit_assert_true((GetFileAttributesA(narrow) & FILE_ATTRIBUTE_DIRECTORY) != 0);
+    munit_assert_ulong(GetFileAttributesW(L"\\\\?\\Q:\\nt31\\no such directory"), ==, 0xFFFFFFFF);
+    munit_assert_true(GetCurrentDirectoryW(MAX_PATH, wide + 4) != 0);
+    lstrcatW(wide, L"\\nt31pfx.tmp");
+    munit_assert_true(CreateDirectoryW(wide, NULL));
+    munit_assert_true(RemoveDirectoryW(wide));
+    /* The C runtime gives the path to the narrow functions of crtdll.dll. */
+    munit_assert_int(_wmkdir(wide), ==, 0);
+    munit_assert_int(_wrmdir(wide), ==, 0);
+}
+
+TEST(prefixed_paths)
+{
+    check_prefixed_paths();
+    __nt31_plain_paths_always();
+    check_prefixed_paths();
 }
 
 static int initializations;
@@ -404,6 +435,7 @@ static MunitTest tests[] = {
     NT31_TEST_ENTRY(interlocked_through_pointer),
     NT31_TEST_ENTRY(locks_and_condition_variables),
     NT31_TEST_ENTRY(shared_locks_and_critical_section_waits),
+    NT31_TEST_ENTRY(prefixed_paths),
     NT31_TEST_ENTRY(once_and_fiber_local_storage),
     NT31_TEST_ENTRY(files),
     NT31_TEST_ENTRY(utf8),

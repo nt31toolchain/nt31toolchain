@@ -27,7 +27,9 @@
 static int to_ansi(const wchar_t *wide, char *narrow, int size)
 {
     BOOL lost = FALSE;
+    wchar_t buffer[MAX_PATH];
 
+    wide = __nt31_plain_path(wide, buffer);
     if (WideCharToMultiByte(CP_ACP, 0, wide, -1, narrow, size, NULL, &lost) == 0
         || lost) {
         errno = ENOENT;
@@ -36,8 +38,6 @@ static int to_ansi(const wchar_t *wide, char *narrow, int size)
     return 1;
 }
 
-NT31_CRT_WEAK int _wsopen_s(int *fd, const wchar_t *path, int flags, int share, int mode)
-{
 NT31_CRT_WEAK int _sopen_s(int *fd, const char *path, int flags, int share, int mode)
 {
     if (fd == NULL)
@@ -49,6 +49,8 @@ NT31_CRT_WEAK int _sopen_s(int *fd, const char *path, int flags, int share, int 
     return *fd == -1 ? errno : 0;
 }
 
+NT31_CRT_WEAK int _wsopen_s(int *fd, const wchar_t *path, int flags, int share, int mode)
+{
     char narrow[MAX_PATH * 2];
 
     if (fd == NULL)
@@ -62,8 +64,6 @@ NT31_CRT_WEAK int _sopen_s(int *fd, const char *path, int flags, int share, int 
     return *fd == -1 ? errno : 0;
 }
 
-NT31_CRT_WEAK int _get_wpgmptr(wchar_t **program)
-{
 /* The default mode of new files, as the functions of later runtimes; with
    the DLL runtime _fmode is the variable of crtdll.dll. */
 NT31_CRT_WEAK int _set_fmode(int mode)
@@ -83,6 +83,8 @@ NT31_CRT_WEAK int _get_fmode(int *mode)
     return 0;
 }
 
+NT31_CRT_WEAK int _get_wpgmptr(wchar_t **program)
+{
     static wchar_t path[MAX_PATH];
 
     if (program == NULL)

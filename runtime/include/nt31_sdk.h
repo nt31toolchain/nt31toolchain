@@ -66,6 +66,13 @@ extern unsigned short *__mb_cur_max_dll;
 #else
 #pragma comment(linker, "/include:__nt31_resource_languages")
 #endif
+/* Paths with \\?\ on Windows NT 3.1, in each program and DLL
+   (nt31_plain_paths.c). */
+#if defined(_M_IX86)
+#pragma comment(linker, "/include:___nt31_plain_paths")
+#else
+#pragma comment(linker, "/include:__nt31_plain_paths")
+#endif
 /* Alpha: IEEE results of masked exceptions on Windows NT 3.1 for code built
    with -mieee (nt31_ieee_alpha.c). */
 #if defined(_M_ALPHA)

@@ -230,6 +230,8 @@ static __inline int __ascii_iswalpha(int c) { return (c >= 'A' && c <= 'Z') || (
 int _wopen(const wchar_t *name, int flags, ...);
 errno_t _sopen_s(int *fd, const char *name, int flags, int share, int mode);
 errno_t _wsopen_s(int *fd, const wchar_t *name, int flags, int share, int mode);
+/* A path without the prefix \\?\ (nt31_plain_paths.c). */
+const wchar_t *__nt31_plain_path(const wchar_t *path, wchar_t *buffer);
 errno_t _set_fmode(int mode);
 errno_t _get_fmode(int *mode);
 /* The path of the program, as the variable _wpgmptr of later runtimes. */

@@ -343,7 +343,8 @@ NT31_CRT_WEAK VOID WINAPI SetFileApisToANSI(VOID) {
 }
 
 static int to_ansi(const wchar_t *wide, char *narrow, int size) {
-    return WideCharToMultiByte(CP_ACP, 0, wide, -1, narrow, size, NULL, NULL) > 0;
+    wchar_t buffer[MAX_PATH];
+    return WideCharToMultiByte(CP_ACP, 0, __nt31_plain_path(wide, buffer), -1, narrow, size, NULL, NULL) > 0;
 }
 
 /* The fopen of the C runtime; nt31_runtime.h gives the name fopen to the
@@ -418,7 +419,6 @@ NT31_CRT_WEAK FILE *_wfopen(const wchar_t *name, const wchar_t *mode) {
     return fopen(narrowName, narrowMode);
 }
 
-NT31_CRT_WEAK int _wopen(const wchar_t *name, int flags, ...) {
 NT31_CRT_WEAK FILE *_wfsopen(const wchar_t *name, const wchar_t *mode, int share) {
     char narrowName[MAX_PATH];
     char narrowMode[16];
@@ -427,6 +427,7 @@ NT31_CRT_WEAK FILE *_wfsopen(const wchar_t *name, const wchar_t *mode, int share
     return _fsopen(narrowName, narrowMode, share);
 }
 
+NT31_CRT_WEAK int _wopen(const wchar_t *name, int flags, ...) {
     char narrowName[MAX_PATH];
     int mode = 0;
     if (flags & _O_CREAT) {
@@ -588,10 +589,10 @@ NT31_CRT_WEAK BOOL WINAPI GetVersionExA(LPOSVERSIONINFOA info) {
     info->dwBuildNumber = wide.dwBuildNumber;
     info->dwPlatformId = wide.dwPlatformId;
     info->szCSDVersion[0] = 0;
-    return TRUE;
     /* The fields of the larger form: no service pack, suite or product type. */
     if (info->dwOSVersionInfoSize >= sizeof(OSVERSIONINFOEXA))
         memset((char *)info + sizeof(OSVERSIONINFOA), 0, sizeof(OSVERSIONINFOEXA) - sizeof(OSVERSIONINFOA));
+    return TRUE;
 }
 
 /* Windows 7 counts the processors of all groups; Windows NT 3.x has one
