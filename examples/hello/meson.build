@@ -1,4 +1,4 @@
-# Hello world in C and C++ and with a window, for the NT 3.1 SDK toolchain:
+# Hello world in C and C++ and with a window, for the NT 3.1 Toolchain:
 #   meson setup --cross-file <prefix>/share/nt31/meson/nt31-mips.ini build
 #   ninja -C build
 project('hello', 'c', 'cpp')

@@ -10,7 +10,7 @@ host): the file of the repository must match the list of the build."""
 import re
 import sys
 
-HEAD = """Third-party notices of the run-time library of the NT 3.1 SDK toolchain
+HEAD = """Third-party notices of the run-time library of the NT 3.1 Toolchain
 
 A program that the toolchain links can contain math functions of OpenLibm
 (https://github.com/JuliaMath/openlibm), which the run-time library adds

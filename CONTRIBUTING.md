@@ -1,6 +1,6 @@
 # Contribute
 
-Thank you for your interest in the project. The NT 3.1 SDK toolchain lets
+Thank you for your interest in the project. The NT 3.1 Toolchain lets
 you write programs for Windows NT 3.1 and later with a current compiler:
 clang and lld build them for the Intel 386, MIPS, PowerPC and Alpha AXP
 versions of the system. The ports in `ports/` show what is possible today,

@@ -1,6 +1,6 @@
 # Ports
 
-Current software for Windows NT 3.x, built with the NT 3.1 SDK toolchain.
+Current software for Windows NT 3.x, built with the NT 3.1 Toolchain.
 The ports show what the toolchain can do, and the libraries are for use in
 other programs.
 

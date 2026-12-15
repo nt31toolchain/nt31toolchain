@@ -21,7 +21,7 @@
 #                              (it is in NT31_CC and NT31_CMAKE_ARGS already)
 if(NOT EXISTS "${NT31_SDK}/bin/clang" OR NOT EXISTS "${NT31_SDK}/msdk/include/sdk/windows.h")
   message(FATAL_ERROR
-    "NT31_SDK must be the directory of an NT 3.1 SDK toolchain with the imported Microsoft SDK "
+    "NT31_SDK must be the directory of an installation of the NT 3.1 Toolchain with the imported Microsoft SDK "
     "(bin/clang and msdk/); \"${NT31_SDK}\" is not one.")
 endif()
 if(NT31_TARGET STREQUAL "i686")

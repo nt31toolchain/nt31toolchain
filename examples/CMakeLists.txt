@@ -1,4 +1,4 @@
-# The examples of the NT 3.1 SDK toolchain. Each directory is a project of
+# The examples of the NT 3.1 Toolchain. Each directory is a project of
 # its own; this file builds them all:
 #
 #   cmake -G Ninja -S examples -B build-examples \

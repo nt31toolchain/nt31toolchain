@@ -1,4 +1,4 @@
-# The run-time libraries of the NT 3.1 SDK toolchain for one target and one
+# The run-time libraries of the NT 3.1 Toolchain for one target and one
 # C runtime:
 #   nt31_crt[_dll].lib      the C level: start-up and exception support, the
 #                           functions that the C runtime of 1993 does not

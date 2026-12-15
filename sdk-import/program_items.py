@@ -9,7 +9,7 @@ import os
 from ctypes import wintypes
 
 # The name of the group: ${NAME} of hosts/installer.nsi.in.
-GROUP = "NT 3.1 SDK toolchain"
+GROUP = "NT 3.1 Toolchain"
 PROMPTS = (
     ("i686", "i386", "Intel 386 command prompt"),
     ("mipsel", "mips", "MIPS command prompt"),

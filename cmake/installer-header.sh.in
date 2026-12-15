@@ -1,5 +1,5 @@
 #!/bin/sh
-# Self-extracting installer of the NT 3.1 SDK toolchain (made by CPack from
+# Self-extracting installer of the NT 3.1 Toolchain (made by CPack from
 # cmake/installer-header.sh.in). After this text follows a tar.gz archive.
 
 usage()

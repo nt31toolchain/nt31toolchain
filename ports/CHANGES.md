@@ -220,7 +220,7 @@ Changes of the build (`CMakeLists.txt`, `miniwin/CMakeLists.txt`):
 
 ## libs/openssl (OpenSSL 3.5.9)
 
-1. **Build targets for the NT 3.1 SDK toolchain.** New file
+1. **Build targets for the NT 3.1 Toolchain.** New file
    `Configurations/50-nt31.conf` (`nt31-i386`, `nt31-mips`, `nt31-ppc`,
    `nt31-alpha`);
    `apps/lib/build.info`: the Windows source file of the `openssl` program

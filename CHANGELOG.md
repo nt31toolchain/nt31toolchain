@@ -52,6 +52,8 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The installers, the documents and the program group use the name of
+  the project, "NT 3.1 Toolchain", in place of "NT 3.1 SDK toolchain".
 - The build has three parts that can be released separately: the
   toolchain for Linux, the toolchain for each Windows host (`hosts/`,
   built from an installed Linux package) and the applications (`ports/`).

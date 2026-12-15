@@ -1,4 +1,4 @@
-/* OpenSSL self-test for the NT 3.1 SDK toolchain: hashes, a cipher, random
+/* OpenSSL self-test for the NT 3.1 Toolchain: hashes, a cipher, random
    numbers, an EC key pair with a signature, and a complete TLS 1.3
    connection between a client and a server in this process. The two sides
    exchange their records through memory BIOs; a program that has a

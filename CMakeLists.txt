@@ -1,4 +1,4 @@
-# The NT 3.1 SDK toolchain: clang and lld for Windows NT 3.x on i686,
+# The NT 3.1 Toolchain: clang and lld for Windows NT 3.x on i686,
 # mipsel, powerpcle and alpha, with the import of the Microsoft SDKs, the
 # run-time libraries, and an installation that programs can be built with.
 #

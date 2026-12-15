@@ -1,5 +1,5 @@
 /* Settings for the OpenLibm sources (third_party/openlibm) as a part of the
-   runtime of the NT 3.1 SDK toolchain; the build puts this file in front
+   runtime of the NT 3.1 Toolchain; the build puts this file in front
    of each of them (runtime/CMakeLists.txt). */
 #ifndef NT31_OPENLIBM_CONFIG_H
 #define NT31_OPENLIBM_CONFIG_H

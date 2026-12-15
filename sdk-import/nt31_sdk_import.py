@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Imports Microsoft SDKs into an installation of the NT 3.1 SDK toolchain.
+"""Imports Microsoft SDKs into an installation of the NT 3.1 Toolchain.
 
 Usage: nt31-sdk-import [options] <source> [<source> ...]
        nt31-sdk-import [options] --download [<image>,...] [<source> ...]

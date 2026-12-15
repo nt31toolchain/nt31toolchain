@@ -1,6 +1,6 @@
 # "Generic", the sample application of the Microsoft Windows NT 3.1 SDK
 # (window class, menu, accelerators, an About dialog that reads its own
-# version resource), built with the NT 3.1 SDK toolchain.
+# version resource), built with the NT 3.1 Toolchain.
 #
 # The sources are not in this repository: they are a part of the Microsoft
 # SDK. The build takes them from NT31_MSTOOLS_DIR/samples/generic and writes

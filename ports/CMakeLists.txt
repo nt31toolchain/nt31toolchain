@@ -1,5 +1,5 @@
 # The ports: current software for Windows NT 3.x, built with an installed
-# NT 3.1 SDK toolchain for one target.
+# NT 3.1 Toolchain for one target.
 #
 #   cmake -G Ninja -S ports -B build-ports -DNT31_SDK=<prefix> -DNT31_TARGET=mipsel
 #   cmake --build build-ports                  # all ports of NT31_PORTS
@@ -26,7 +26,7 @@ include(ProcessorCount)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 
-set(NT31_SDK "" CACHE PATH "The installed NT 3.1 SDK toolchain (with the imported Microsoft SDK)")
+set(NT31_SDK "" CACHE PATH "The installed NT 3.1 Toolchain (with the imported Microsoft SDK)")
 set(NT31_TARGET "i686" CACHE STRING "The target processor: i686, mipsel, powerpcle or alpha")
 set(NT31_ALL_PORTS zlib bzip2 xz zstd libuv libarchive expat jsoncpp rhash libpng libjpeg tcl tk openssl sqlite libffi libvncserver sdl3 iniparser curl python openssh vnc nsis 7zip winfile vim isle palemoon classicube putty pcre2 nginx mupdf simutrans freetype openttd ninja cmake)
 set(NT31_PORTS "curl;python;openssh;vnc;7zip;winfile;vim;isle;palemoon;classicube;putty;nginx;mupdf;simutrans;openttd;ninja;cmake" CACHE STRING

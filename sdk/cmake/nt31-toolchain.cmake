@@ -1,4 +1,4 @@
-# CMake toolchain file of the NT 3.1 SDK toolchain.
+# CMake toolchain file of the NT 3.1 Toolchain.
 #
 #   cmake -DCMAKE_TOOLCHAIN_FILE=<prefix>/share/nt31/cmake/nt31-mipsel.cmake ...
 #
@@ -78,7 +78,7 @@ if(NT31_WINAPI)
   endif()
 endif()
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES NT31_TARGET NT31_CRT NT31_FIND_ROOT_PATH NT31_WINAPI)
-set(NT31_PREFIX ${NT31_PREFIX} CACHE INTERNAL "The directory of the NT 3.1 SDK toolchain")
+set(NT31_PREFIX ${NT31_PREFIX} CACHE INTERNAL "The directory of the NT 3.1 Toolchain")
 set(NT31_TRIPLE ${NT31_TRIPLE} CACHE INTERNAL "The target triple")
 
 # include(NT31WinAPI) and other modules of the SDK.

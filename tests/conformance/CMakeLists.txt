@@ -1,6 +1,6 @@
 # The single-file programs of the LLVM test-suite (third_party/llvm-test-suite,
 # directory SingleSource: unit tests, regression tests with the C torture
-# tests of GCC, small benchmarks) for a target of the NT 3.1 SDK toolchain.
+# tests of GCC, small benchmarks) for a target of the NT 3.1 Toolchain.
 #
 #   cmake -G Ninja -S tests/conformance -B build-conformance \
 #     -DCMAKE_TOOLCHAIN_FILE=<prefix>/share/nt31/cmake/nt31-mipsel.cmake \

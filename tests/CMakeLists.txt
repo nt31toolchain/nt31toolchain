@@ -1,4 +1,4 @@
-# The tests of the NT 3.1 SDK toolchain: programs for the target system that
+# The tests of the NT 3.1 Toolchain: programs for the target system that
 # examine the compiler, the linker and the C++ library. The tests of the
 # run-time library and of the Windows API layer are in runtime/tests and
 # winapi/tests; this project builds them too. It is a project for the

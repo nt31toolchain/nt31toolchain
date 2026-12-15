@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/nt31-toolchain-banner.svg" alt="NT 3.1 Toolchain" width="800"></p>
 
-# NT 3.1 SDK toolchain
+# NT 3.1 Toolchain
 
 A current C and C++ compiler for Windows NT 3.1. The toolchain combines
 clang and lld (LLVM 23) with the Microsoft Windows NT 3.1 SDK of 1993, a

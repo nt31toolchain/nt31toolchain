@@ -1,4 +1,4 @@
-; Installer of the NT 3.1 SDK toolchain for a Windows host, made by
+; Installer of the NT 3.1 Toolchain for a Windows host, made by
 ; hosts/CMakeLists.txt from installer.nsi.in; do not edit.
 ; It copies the toolchain and the selected optional libraries, makes the
 ; group of the toolchain (Program Manager, or Start menu), and imports the
@@ -17,7 +17,7 @@ SetCompressor lzma
 !include WordFunc.nsh
 !include ProgMan.nsh
 
-!define NAME "NT 3.1 SDK toolchain"
+!define NAME "NT 3.1 Toolchain"
 !define VERSION "@version@"
 !define STAGE "@stage@"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\NT31SDK"

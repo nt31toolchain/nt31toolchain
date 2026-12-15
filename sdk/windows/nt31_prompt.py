@@ -1,4 +1,4 @@
-"""Opens a command prompt for one target processor of the NT 3.1 SDK toolchain:
+"""Opens a command prompt for one target processor of the NT 3.1 Toolchain:
 the programs of the installation, and Ninja, CMake and NMake if they are
 there, in PATH, and the variables for CMake and for makefiles. The items of
 the toolchain group start it (program_items.py of the SDK import).
@@ -110,11 +110,11 @@ def main():
             version = f.readline().strip()
     except OSError:
         version = ""
-    ctypes.windll.kernel32.SetConsoleTitleW("NT 3.1 SDK toolchain: %s" % processor)
+    ctypes.windll.kernel32.SetConsoleTitleW("NT 3.1 Toolchain: %s" % processor)
     tools = ["clang", "lld"] + [name for name, found in (("CMake", cmake), ("Ninja", ninja), ("NMake", nmake))
                                 if found]
     lines = [
-        ("NT 3.1 SDK toolchain %s" % version).strip(),
+        ("NT 3.1 Toolchain %s" % version).strip(),
         "Target arch  %s (%s)" % (processor, triple),
         "Target OS    %s and later" % system,
         "C runtime    %s" % c_runtime(arch, static_sources),

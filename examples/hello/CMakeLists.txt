@@ -1,4 +1,4 @@
-# Hello world in C and C++ and with a window, for the NT 3.1 SDK toolchain.
+# Hello world in C and C++ and with a window, for the NT 3.1 Toolchain.
 #
 #   cmake -G Ninja -S . -B build \
 #     -DCMAKE_TOOLCHAIN_FILE=<prefix>/share/nt31/cmake/nt31-mipsel.cmake

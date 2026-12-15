@@ -1,5 +1,5 @@
 # The library with the functions of Windows 95 and later systems (winapi/)
-# as a CMake target. With a toolchain file of the NT 3.1 SDK toolchain:
+# as a CMake target. With a toolchain file of the NT 3.1 Toolchain:
 #
 #   include(NT31WinAPI)
 #   target_link_libraries(app PRIVATE nt31::winapi)

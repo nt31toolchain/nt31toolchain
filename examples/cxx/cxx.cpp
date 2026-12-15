@@ -1,5 +1,5 @@
 // C++23 console example with libc++ and C++ exceptions for the NT 3.1
-// SDK toolchain. Each CHECK is one library or language feature that needs
+// Toolchain. Each CHECK is one library or language feature that needs
 // the exception support of runtime/. Exit code 0 means that all checks
 // passed.
 #include <algorithm>
