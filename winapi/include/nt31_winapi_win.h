@@ -125,6 +125,26 @@ typedef ULONG_PTR KAFFINITY;
 #ifndef ERROR_GRACEFUL_DISCONNECT
 #define ERROR_GRACEFUL_DISCONNECT 1226L
 #endif
+#ifndef ERROR_DEVICE_REQUIRES_CLEANING
+#define ERROR_DEVICE_REQUIRES_CLEANING 1165L
+#define ERROR_DEVICE_DOOR_OPEN 1166L
+#endif
+#ifndef ERROR_ADDRESS_ALREADY_ASSOCIATED
+#define ERROR_ADDRESS_ALREADY_ASSOCIATED 1227L
+#define ERROR_ADDRESS_NOT_ASSOCIATED 1228L
+#endif
+#ifndef ERROR_CANT_RESOLVE_FILENAME
+#define ERROR_CANT_RESOLVE_FILENAME 1921L
+#endif
+#ifndef ERROR_REPARSE_TAG_MISMATCH
+#define ERROR_REPARSE_TAG_MISMATCH 4394L
+#endif
+/* A token class of Windows 8: GetTokenInformation of earlier systems
+   fails for it. */
+#define TokenIsAppContainer ((TOKEN_INFORMATION_CLASS)29)
+#ifndef STATUS_INVALID_HANDLE
+#define STATUS_INVALID_HANDLE ((DWORD)0xC0000008L)
+#endif
 #ifndef _QUOTA_LIMITS_DEFINED
 #define _QUOTA_LIMITS_DEFINED
 typedef struct _QUOTA_LIMITS {
@@ -188,15 +208,32 @@ typedef enum _COMPUTER_NAME_FORMAT {
 } COMPUTER_NAME_FORMAT;
 typedef VOID(CALLBACK *WAITORTIMERCALLBACK)(PVOID parameter, BOOLEAN timerOrWaitFired);
 #define WT_EXECUTEDEFAULT 0x00000000
+#define WT_EXECUTEINWAITTHREAD 0x00000004
 #define WT_EXECUTEINTIMERTHREAD 0x00000020
 #define WT_EXECUTEONLYONCE 0x00000008
 #define WT_EXECUTELONGFUNCTION 0x00000010
+/* GetCPInfoExW of Windows 2000. */
+typedef struct _cpinfoexW {
+    UINT MaxCharSize;
+    BYTE DefaultChar[MAX_DEFAULTCHAR];
+    BYTE LeadByte[MAX_LEADBYTES];
+    WCHAR UnicodeDefaultChar;
+    UINT CodePage;
+    WCHAR CodePageName[MAX_PATH];
+} CPINFOEXW, *LPCPINFOEXW;
 #ifdef __cplusplus
 extern "C" {
 #endif
 BOOL WINAPI nt31_create_timer(PHANDLE timer, HANDLE queue, WAITORTIMERCALLBACK callback, PVOID parameter, DWORD due,
                               DWORD period, ULONG flags);
 BOOL WINAPI nt31_delete_timer(HANDLE queue, HANDLE timer, HANDLE completion);
+BOOL WINAPI nt31_register_wait(PHANDLE result, HANDLE object, WAITORTIMERCALLBACK callback, PVOID parameter,
+                               DWORD milliseconds, ULONG flags);
+BOOL WINAPI nt31_unregister_wait(HANDLE wait, HANDLE completion);
+BOOL WINAPI nt31_queue_work_item(LPTHREAD_START_ROUTINE function, PVOID context, ULONG flags);
+DWORD WINAPI nt31_get_module_base_name_w(HANDLE process, HMODULE module, LPWSTR name, DWORD size);
+BOOL WINAPI nt31_get_cp_info_ex_w(UINT codePage, DWORD flags, LPCPINFOEXW info);
+BOOL WINAPI nt31_wait_on_address(volatile VOID *address, PVOID compare, SIZE_T size, DWORD milliseconds);
 BOOL WINAPI nt31_get_computer_name_ex_w(int format, LPWSTR buffer, LPDWORD size);
 int WINAPI nt31_get_locale_info_w(LCID locale, DWORD type, LPWSTR data, int size);
 int WINAPI nt31_get_locale_info_a(LCID locale, DWORD type, LPSTR data, int size);
@@ -224,6 +261,13 @@ BOOL WINAPI nt31_get_computer_name_ex_a(int format, LPSTR buffer, LPDWORD size);
 #define FSCTL_GET_COMPRESSION 0x0009003C
 #define FSCTL_SET_COMPRESSION 0x0009C040
 #define FSCTL_SET_REPARSE_POINT 0x000900A4
+/* The ranges of a sparse file (Windows 2000); Windows NT 3.x does not know
+   the request. */
+#define FSCTL_QUERY_ALLOCATED_RANGES 0x000940CF
+typedef struct _FILE_ALLOCATED_RANGE_BUFFER {
+    LARGE_INTEGER FileOffset;
+    LARGE_INTEGER Length;
+} FILE_ALLOCATED_RANGE_BUFFER, *PFILE_ALLOCATED_RANGE_BUFFER;
 #define FSCTL_GET_REPARSE_POINT 0x000900A8
 #define FSCTL_DELETE_REPARSE_POINT 0x000900AC
 #define COMPRESSION_FORMAT_NONE 0x0000
@@ -237,6 +281,9 @@ BOOL WINAPI nt31_get_computer_name_ex_a(int format, LPSTR buffer, LPDWORD size);
 #define FS_FILE_ENCRYPTION 0x00020000
 #ifndef ERROR_SYMLINK_CLASS_DISABLED
 #define ERROR_SYMLINK_CLASS_DISABLED 1463L
+#endif
+#ifndef ERROR_SYMLINK_NOT_SUPPORTED
+#define ERROR_SYMLINK_NOT_SUPPORTED 1464L
 #endif
 #ifndef ERROR_CANT_ACCESS_FILE
 #define ERROR_CANT_ACCESS_FILE 1920L
@@ -554,13 +601,31 @@ typedef struct _NT_TIB {
 } NT_TIB, *PNT_TIB;
 
 typedef OSVERSIONINFOEXW OSVERSIONINFOEX, *LPOSVERSIONINFOEX;
+/* Machine types of later processors, for programs that read images. */
+#ifndef IMAGE_FILE_MACHINE_AMD64
+#define IMAGE_FILE_MACHINE_ARM 0x01c0
+#define IMAGE_FILE_MACHINE_ARMNT 0x01c4
+#define IMAGE_FILE_MACHINE_IA64 0x0200
+#define IMAGE_FILE_MACHINE_ALPHA64 0x0284
+#define IMAGE_FILE_MACHINE_AMD64 0x8664
+#define IMAGE_FILE_MACHINE_ARM64 0xAA64
+#endif
 /* The status type of the native functions (ntdef.h). */
 #ifndef _NTDEF_
 typedef LONG NTSTATUS;
 #endif
 typedef OSVERSIONINFOW RTL_OSVERSIONINFOW, *PRTL_OSVERSIONINFOW;
 typedef OSVERSIONINFOEXW RTL_OSVERSIONINFOEXW, *PRTL_OSVERSIONINFOEXW;
+#define VER_NT_WORKSTATION 1
 #define VER_NT_DOMAIN_CONTROLLER 2
+#define VER_SUITE_SMALLBUSINESS 0x0001
+#define VER_SUITE_ENTERPRISE 0x0002
+#define VER_SUITE_BACKOFFICE 0x0004
+#define VER_SUITE_TERMINAL 0x0010
+#define VER_SUITE_DATACENTER 0x0080
+#define VER_SUITE_SINGLEUSERTS 0x0100
+#define VER_SUITE_PERSONAL 0x0200
+#define VER_SUITE_BLADE 0x0400
 #define VER_NT_SERVER 3
 #define VER_MINORVERSION 0x0000001
 #define VER_MAJORVERSION 0x0000002
@@ -716,13 +781,25 @@ typedef enum _JOBOBJECTINFOCLASS {
     JobObjectEndOfJobTimeInformation,
     JobObjectAssociateCompletionPortInformation,
     JobObjectBasicAndIoAccountingInformation,
-    JobObjectExtendedLimitInformation
+    JobObjectExtendedLimitInformation,
+    JobObjectCpuRateControlInformation = 15
 } JOBOBJECTINFOCLASS;
+typedef struct _JOBOBJECT_CPU_RATE_CONTROL_INFORMATION {
+    DWORD ControlFlags;
+    union {
+        DWORD CpuRate;
+        DWORD Weight;
+    };
+} JOBOBJECT_CPU_RATE_CONTROL_INFORMATION, *PJOBOBJECT_CPU_RATE_CONTROL_INFORMATION;
+#define JOB_OBJECT_CPU_RATE_CONTROL_ENABLE 0x1
+#define JOB_OBJECT_CPU_RATE_CONTROL_WEIGHT_BASED 0x2
+#define JOB_OBJECT_CPU_RATE_CONTROL_HARD_CAP 0x4
 #define JOB_OBJECT_LIMIT_PROCESS_MEMORY 0x00000100
 #define JOB_OBJECT_LIMIT_JOB_MEMORY 0x00000200
 #define JOB_OBJECT_LIMIT_BREAKAWAY_OK 0x00000800
 #define JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK 0x00001000
 #define JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE 0x00002000
+#define JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION 0x00000400
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -742,6 +819,14 @@ HANDLE WINAPI nt31_create_io_completion_port(HANDLE file, HANDLE existing, ULONG
 BOOL WINAPI nt31_post_queued_completion_status(HANDLE port, DWORD bytes, ULONG_PTR key, LPOVERLAPPED overlapped);
 BOOL WINAPI nt31_get_queued_completion_status(HANDLE port, LPDWORD bytes, PULONG_PTR key, LPOVERLAPPED *overlapped,
                                               DWORD milliseconds);
+typedef struct _OVERLAPPED_ENTRY {
+    ULONG_PTR lpCompletionKey;
+    LPOVERLAPPED lpOverlapped;
+    ULONG_PTR Internal;
+    DWORD dwNumberOfBytesTransferred;
+} OVERLAPPED_ENTRY, *LPOVERLAPPED_ENTRY;
+BOOL WINAPI nt31_get_queued_completion_status_ex(HANDLE port, LPOVERLAPPED_ENTRY entries, ULONG count,
+                                                 PULONG removed, DWORD milliseconds, BOOL alertable);
 BOOL WINAPI nt31_ReadFile(HANDLE file, LPVOID buffer, DWORD size, LPDWORD done, LPOVERLAPPED overlapped);
 BOOL WINAPI nt31_WriteFile(HANDLE file, LPCVOID buffer, DWORD size, LPDWORD done, LPOVERLAPPED overlapped);
 BOOL WINAPI nt31_ConnectNamedPipe(HANDLE pipe, LPOVERLAPPED overlapped);
@@ -1364,12 +1449,8 @@ BOOL WINAPI nt31_get_module_handle_ex_w(DWORD flags, LPCWSTR name, HMODULE *modu
 /* The system information has no separate form for a 32-bit process on a
    64-bit system. */
 #define GetNativeSystemInfo GetSystemInfo
-/* No name of a mapped file, no wait registration: these calls fail. */
+/* No name of a mapped file: this call fails. */
 #define GetMappedFileNameW(process, address, name, size) (SetLastError(ERROR_CALL_NOT_IMPLEMENTED), 0UL)
-#define RegisterWaitForSingleObject(result, object, callback, context, milliseconds, flags) \
-    ((void)(callback), SetLastError(ERROR_CALL_NOT_IMPLEMENTED), FALSE)
-#define UnregisterWaitEx(wait, event) (SetLastError(ERROR_CALL_NOT_IMPLEMENTED), FALSE)
-#define UnregisterWait(wait) (SetLastError(ERROR_CALL_NOT_IMPLEMENTED), FALSE)
 #define QueryWorkingSet(process, buffer, size) (SetLastError(ERROR_CALL_NOT_IMPLEMENTED), FALSE)
 #define HeapSetInformation(heap, kind, data, size) (SetLastError(ERROR_CALL_NOT_IMPLEMENTED), FALSE)
 #define InitializeProcThreadAttributeList nt31_InitializeProcThreadAttributeList

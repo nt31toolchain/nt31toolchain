@@ -9,3 +9,6 @@ iphlpapi | NETIO_STATUS | ConvertInterfaceLuidToNameW | const NET_LUID *luid, PW
 iphlpapi | VOID | FreeMibTable | PVOID memory |
 iphlpapi | NET_IFINDEX | if_nametoindex | PCSTR name | 0
 iphlpapi | PCHAR | if_indextoname | NET_IFINDEX index, PCHAR name | NULL
+iphlpapi | ULONG | GetAdaptersAddresses | ULONG family, ULONG flags, PVOID reserved, PIP_ADAPTER_ADDRESSES addresses, PULONG size | ERROR_NOT_SUPPORTED
+iphlpapi | NETIO_STATUS | ConvertInterfaceIndexToLuid | NET_IFINDEX index, PNET_LUID luid | ERROR_NOT_SUPPORTED
+iphlpapi | NETIO_STATUS | ConvertInterfaceLuidToNameA | const NET_LUID *luid, PSTR name, SIZE_T length | ERROR_NOT_SUPPORTED

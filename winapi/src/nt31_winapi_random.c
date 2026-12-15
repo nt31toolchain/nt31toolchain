@@ -311,6 +311,23 @@ LONG WINAPI nt31_BCryptGenRandom(PVOID algorithm, PUCHAR buffer, ULONG size, ULO
     return nt31_RtlGenRandom(buffer, size) ? 0 : (LONG)0xC0000001L; /* STATUS_UNSUCCESSFUL */
 }
 
+/* The provider of BCRYPT_RNG_ALGORITHM: a handle that only BCryptGenRandom
+   takes. Other algorithms are not supported (STATUS_NOT_SUPPORTED). */
+static const WCHAR rng_algorithm[] = L"RNG";
+
+LONG WINAPI nt31_BCryptOpenAlgorithmProvider(PVOID *algorithm, LPCWSTR name, LPCWSTR implementation, ULONG flags) {
+    (void)implementation;
+    if (flags != 0 || name == NULL || lstrcmpW(name, rng_algorithm) != 0)
+        return (LONG)0xC00000BBL;
+    *algorithm = (PVOID)rng_algorithm;
+    return 0;
+}
+
+LONG WINAPI nt31_BCryptCloseAlgorithmProvider(PVOID algorithm, ULONG flags) {
+    (void)flags;
+    return algorithm == rng_algorithm ? 0 : (LONG)0xC0000008L; /* STATUS_INVALID_HANDLE */
+}
+
 /* The export name of RtlGenRandom; sources declare it themselves. */
 #undef SystemFunction036
 BOOLEAN WINAPI SystemFunction036(PVOID buffer, ULONG size) { return nt31_RtlGenRandom(buffer, size); }

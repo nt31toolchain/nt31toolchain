@@ -54,9 +54,9 @@ clang -isystem <prefix>/include/nt31/winapi app.c -o app.exe \
   need it.
 - A build definition that names `shlwapi.lib` (or `userenv`, `imm32`,
   `bcrypt`, `crypt32`, `setupapi`, `cfgmgr32`, `iphlpapi`, `secur32`,
-  `usp10`, `psapi`, `winhttp`, `ntdll`) finds an import library without
-  imports in `<prefix>/lib/nt31/<triple>/winapi`: the functions are in
-  the library of the layer.
+  `usp10`, `psapi`, `winhttp`, `ntdll`, `dbghelp`, `powrprof`) finds an
+  import library without imports in `<prefix>/lib/nt31/<triple>/winapi`:
+  the functions are in the library of the layer.
 
 ## How a function works
 
@@ -139,9 +139,11 @@ behaviour of later systems:
   of the process that made a job with
   `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, end the processes of the job and
   the processes that they started. Windows NT 3.1 does not record the
-  parent of a process: there only the processes of the job end. The
-  system does not enforce a job, and other limits fail with
-  `ERROR_NOT_SUPPORTED`.
+  parent of a process: there only the processes of the job end.
+  `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION` sets
+  `SEM_NOGPFAULTERRORBOX` in the error mode of the process that puts
+  itself into the job, which its child processes inherit. The system does
+  not enforce a job, and other limits fail with `ERROR_NOT_SUPPORTED`.
 - **I/O completion ports.** Before Windows NT 3.5, an I/O completion
   port is a queue of the layer (`nt31_winapi_iocp.c`) for
   `PostQueuedCompletionStatus` and `GetQueuedCompletionStatus`. When a

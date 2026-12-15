@@ -12,7 +12,8 @@
 #include "nt31_winapi_lookup.h"
 
 #define JOB_LIMITS_OF_THE_LAYER                                                                                    \
-    (JOB_OBJECT_LIMIT_BREAKAWAY_OK | JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE)
+    (JOB_OBJECT_LIMIT_BREAKAWAY_OK | JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE |   \
+     JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION)
 #define MAX_TREE 256
 
 /* Offsets in an entry of SystemProcessInformation of Windows NT 3.x. */
@@ -278,6 +279,10 @@ BOOL WINAPI nt31_assign_process_to_job_object(HANDLE handle, HANDLE process) {
             SetLastError(ERROR_NOT_ENOUGH_MEMORY);
         }
     }
+    /* No error box for an unhandled exception: the error mode of this
+       process, which its child processes inherit. */
+    if (done && (job->limits & JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION) && identity.id == GetCurrentProcessId())
+        SetErrorMode(SetErrorMode(0) | SEM_NOGPFAULTERRORBOX);
     unlock_jobs();
     return done;
 }

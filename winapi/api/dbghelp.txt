@@ -1,0 +1,9 @@
+# The debug help library (dbghelp.dll, Windows 2000 and later) for ported
+# sources; see gen_shims.py for the format and include/dbghelp.h. Windows
+# NT 3.x has no such library: no symbol options and no crash dumps.
+#
+# dll | return type | name | parameters | fallback
+
+dbghelp | DWORD | SymGetOptions | | 0
+dbghelp | DWORD | SymSetOptions | DWORD options | options
+dbghelp | BOOL | MiniDumpWriteDump | HANDLE process, DWORD processId, HANDLE file, MINIDUMP_TYPE type, PMINIDUMP_EXCEPTION_INFORMATION exception, PMINIDUMP_USER_STREAM_INFORMATION user, PMINIDUMP_CALLBACK_INFORMATION callback | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE

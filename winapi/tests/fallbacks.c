@@ -13,6 +13,7 @@
 #include <uxtheme.h>
 #include <wincrypt.h>
 #include <iphlpapi.h>
+#include <dbghelp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1109,6 +1110,18 @@ TEST(job_objects)
     munit_assert_ulong(limits.BasicLimitInformation.LimitFlags, ==,
                        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK);
     munit_assert_ulong(limits.BasicLimitInformation.ActiveProcessLimit, ==, 0);
+    {
+        /* This process in a job that ends its processes at an unhandled
+           exception: no error box. */
+        HANDLE own = nt31_CreateJobObjectW(NULL, NULL);
+        UINT mode = SetErrorMode(0);
+        SetErrorMode(mode & ~SEM_NOGPFAULTERRORBOX);
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION;
+        munit_assert_true(nt31_SetInformationJobObject(own, JobObjectExtendedLimitInformation, &limits, sizeof(limits)));
+        munit_assert_true(nt31_AssignProcessToJobObject(own, GetCurrentProcess()));
+        munit_assert_true((SetErrorMode(mode) & SEM_NOGPFAULTERRORBOX) != 0);
+        CloseHandle(own);
+    }
     munit_assert_true(nt31_AssignProcessToJobObject(job, child.hProcess));
     munit_assert_true(nt31_TerminateJobObject(job, 7));
     munit_assert_ulong(WaitForSingleObject(child.hProcess, 10000), ==, WAIT_OBJECT_0);
@@ -1216,7 +1229,9 @@ static void iocp_pipe_operations(HANDLE port)
 TEST(completion_ports)
 {
     OVERLAPPED first, second, io, *overlapped;
+    OVERLAPPED_ENTRY entries[2];
     ULONG_PTR key;
+    ULONG removed;
     DWORD bytes;
     HANDLE port, server, client;
     char buffer[8];
@@ -1238,6 +1253,22 @@ TEST(completion_ports)
     munit_assert_null(overlapped);
     munit_assert_false(nt31_GetQueuedCompletionStatus(NULL, &bytes, &key, &overlapped, 0));
     munit_assert_ulong(GetLastError(), ==, ERROR_INVALID_HANDLE);
+
+    /* The Ex form takes the packets that are there, up to its count. */
+    munit_assert_true(nt31_PostQueuedCompletionStatus(port, 1, 10, &first));
+    munit_assert_true(nt31_PostQueuedCompletionStatus(port, 2, 20, &second));
+    munit_assert_true(nt31_PostQueuedCompletionStatus(port, 3, 30, &io));
+    munit_assert_true(nt31_GetQueuedCompletionStatusEx(port, entries, 2, &removed, 1000, FALSE));
+    munit_assert_ulong(removed, ==, 2);
+    munit_assert_ulong(entries[0].lpCompletionKey, ==, 10);
+    munit_assert_ptr_equal(entries[1].lpOverlapped, &second);
+    munit_assert_ulong(entries[1].dwNumberOfBytesTransferred, ==, 2);
+    munit_assert_true(nt31_GetQueuedCompletionStatusEx(port, entries, 2, &removed, 1000, FALSE));
+    munit_assert_ulong(removed, ==, 1);
+    munit_assert_ulong(entries[0].lpCompletionKey, ==, 30);
+    munit_assert_false(nt31_GetQueuedCompletionStatusEx(port, entries, 2, &removed, 10, FALSE));
+    munit_assert_ulong(GetLastError(), ==, WAIT_TIMEOUT);
+    munit_assert_ulong(removed, ==, 0);
     iocp_pipe_operations(port);
 
     /* The layer's ReadFile takes NULL for the count, as later systems. */
@@ -1252,6 +1283,61 @@ TEST(completion_ports)
     CloseHandle(client);
     CloseHandle(server);
     CloseHandle(port);
+    nt31_winapi_set_lookup(NULL);
+}
+
+static VOID CALLBACK note_wait(PVOID done, BOOLEAN timedOut)
+{
+    SetEvent((HANDLE)done);
+    if (timedOut)
+        SetLastError(ERROR_TIMEOUT);
+}
+
+static DWORD WINAPI work_item(LPVOID done)
+{
+    SetEvent((HANDLE)done);
+    return 0;
+}
+
+TEST(waits_and_work_items)
+{
+    HANDLE object = CreateEventA(NULL, FALSE, FALSE, NULL), done = CreateEventA(NULL, FALSE, FALSE, NULL), wait;
+    LONG value = 1, same = 1, other = 0;
+    CPINFOEXW info;
+    WCHAR name[MAX_PATH];
+    DWORD length;
+
+    FALLBACKS_ONLY();
+    /* A registered wait calls its callback when the object is signalled,
+       and after the time-out. */
+    munit_assert_true(nt31_RegisterWaitForSingleObject(&wait, object, note_wait, done, INFINITE, WT_EXECUTEONLYONCE));
+    munit_assert_ulong(WaitForSingleObject(done, 200), ==, WAIT_TIMEOUT);
+    SetEvent(object);
+    munit_assert_ulong(WaitForSingleObject(done, 5000), ==, WAIT_OBJECT_0);
+    munit_assert_true(nt31_UnregisterWaitEx(wait, INVALID_HANDLE_VALUE));
+    munit_assert_true(nt31_RegisterWaitForSingleObject(&wait, object, note_wait, done, 50, 0));
+    munit_assert_ulong(WaitForSingleObject(done, 5000), ==, WAIT_OBJECT_0);
+    munit_assert_true(nt31_UnregisterWait(wait));
+
+    munit_assert_true(nt31_QueueUserWorkItem(work_item, done, 0));
+    munit_assert_ulong(WaitForSingleObject(done, 5000), ==, WAIT_OBJECT_0);
+
+    munit_assert_false(nt31_WaitOnAddress(&value, &same, sizeof(value), 30));
+    munit_assert_ulong(GetLastError(), ==, ERROR_TIMEOUT);
+    munit_assert_true(nt31_WaitOnAddress(&value, &other, sizeof(value), INFINITE));
+
+    munit_assert_true(nt31_GetCPInfoExW(CP_ACP, 0, &info));
+    munit_assert_uint(info.CodePage, ==, GetACP());
+    munit_assert_uint(info.MaxCharSize, >=, 1);
+    munit_assert_false(nt31_GetCPInfoExW(CP_ACP, 1, &info));
+
+    length = nt31_GetModuleBaseNameW(GetCurrentProcess(), NULL, name, MAX_PATH);
+    munit_assert_ulong(length, >, 4);
+    munit_assert_true(lstrcmpiW(name + length - 4, L".exe") == 0);
+    munit_assert_ulong(nt31_SymSetOptions(SYMOPT_UNDNAME), ==, SYMOPT_UNDNAME);
+
+    CloseHandle(object);
+    CloseHandle(done);
     nt31_winapi_set_lookup(NULL);
 }
 
@@ -1706,6 +1792,7 @@ static MunitTest tests[] = {
     NT31_TEST_ENTRY(completion_ports),
     NT31_TEST_ENTRY(completion_ports_with_many_pipes),
     NT31_TEST_ENTRY(completion_ports_of_the_system),
+    NT31_TEST_ENTRY(waits_and_work_items),
     NT31_TEST_ENTRY(window_classes),
     NT31_TEST_ENTRY(cryptographic_provider),
     NT31_TEST_ENTRY(key_translation),

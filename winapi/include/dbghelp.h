@@ -3,7 +3,7 @@
 /* Header of later SDK versions: the debug help library (dbghelp.dll), the
    types of imagehlp.h and their 64-bit forms, for programs that load its
    functions at run time to print a stack trace. Windows NT 3.x has no
-   dbghelp.dll. */
+   dbghelp.dll: the functions of api/dbghelp.txt fail there. */
 #include <imagehlp.h>
 
 #define SYMOPT_CASE_INSENSITIVE 0x00000001
@@ -90,7 +90,8 @@ typedef enum _MINIDUMP_TYPE {
     MiniDumpNormal = 0x00000000,
     MiniDumpWithDataSegs = 0x00000001,
     MiniDumpWithFullMemory = 0x00000002,
-    MiniDumpWithHandleData = 0x00000004
+    MiniDumpWithHandleData = 0x00000004,
+    MiniDumpIgnoreInaccessibleMemory = 0x00020000
 } MINIDUMP_TYPE;
 typedef struct _MINIDUMP_EXCEPTION_INFORMATION {
     DWORD ThreadId;
@@ -99,4 +100,6 @@ typedef struct _MINIDUMP_EXCEPTION_INFORMATION {
 } MINIDUMP_EXCEPTION_INFORMATION, *PMINIDUMP_EXCEPTION_INFORMATION;
 typedef struct _MINIDUMP_USER_STREAM_INFORMATION MINIDUMP_USER_STREAM_INFORMATION, *PMINIDUMP_USER_STREAM_INFORMATION;
 typedef struct _MINIDUMP_CALLBACK_INFORMATION MINIDUMP_CALLBACK_INFORMATION, *PMINIDUMP_CALLBACK_INFORMATION;
+
+#include <nt31_winapi_shims_dbghelp.h>
 #endif

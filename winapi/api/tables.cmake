@@ -18,5 +18,7 @@ set(NT31_WINAPI_TABLES
   "crypt:_crypt:wincrypt.h"
   "mpr:_mpr:winnetwk.h"
   "iphlpapi:_iphlpapi:iphlpapi.h"
+  "dbghelp:_dbghelp:dbghelp.h"
+  "powrprof:_powrprof:powrprof.h"
   "secur:_secur:security.h"
   "winhttp:_winhttp:winhttp.h")

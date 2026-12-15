@@ -18,6 +18,8 @@ kernel32 | BOOL | IsProcessorFeaturePresent | DWORD feature | FALSE
 kernel32 | BOOL | GetProcessAffinityMask | HANDLE process, LPDWORD processMask, LPDWORD systemMask | *processMask = *systemMask = 1; TRUE
 # The clock interval of the first systems: 10 ms, in units of 100 ns.
 kernel32 | BOOL | GetSystemTimeAdjustment | PDWORD adjustment, PDWORD increment, PBOOL disabled | *adjustment = *increment = 100000; *disabled = TRUE; TRUE
+# No processor times: Ninja then has no load average (-l).
+kernel32 | BOOL | GetSystemTimes | LPFILETIME idle, LPFILETIME kernel, LPFILETIME user | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
 kernel32 | DWORD | GetProcessHeaps | DWORD count, PHANDLE heaps | error(ERROR_CALL_NOT_IMPLEMENTED); 0
 kernel32 | HANDLE | CreateJobObjectW | LPSECURITY_ATTRIBUTES security, LPCWSTR name | nt31_create_job_object_w(security, name)
 kernel32 | HANDLE | CreateJobObjectA | LPSECURITY_ATTRIBUTES security, LPCSTR name | nt31_create_job_object_a(security, name)
@@ -27,6 +29,7 @@ kernel32 | BOOL | SetInformationJobObject | HANDLE job, JOBOBJECTINFOCLASS type,
 kernel32 | BOOL | TerminateJobObject | HANDLE job, UINT code | nt31_terminate_job_object(job, code)
 kernel32 | HANDLE | CreateIoCompletionPort | HANDLE file, HANDLE port, ULONG_PTR key, DWORD threads | nt31_create_io_completion_port(file, port, key, threads)
 kernel32 | BOOL | GetQueuedCompletionStatus | HANDLE port, LPDWORD bytes, PULONG_PTR key, LPOVERLAPPED *overlapped, DWORD milliseconds | nt31_get_queued_completion_status(port, bytes, key, overlapped, milliseconds)
+kernel32 | BOOL | GetQueuedCompletionStatusEx | HANDLE port, LPOVERLAPPED_ENTRY entries, ULONG count, PULONG removed, DWORD milliseconds, BOOL alertable | nt31_get_queued_completion_status_ex(port, entries, count, removed, milliseconds, alertable)
 kernel32 | BOOL | PostQueuedCompletionStatus | HANDLE port, DWORD bytes, ULONG_PTR key, LPOVERLAPPED overlapped | nt31_post_queued_completion_status(port, bytes, key, overlapped)
 kernel32 | BOOL | IsWow64Process | HANDLE process, PBOOL result | *result = FALSE; TRUE
 user32 | HKL | GetKeyboardLayout | DWORD thread | NULL
@@ -84,6 +87,20 @@ kernel32 | BOOL | DebugBreakProcess | HANDLE process | error(ERROR_CALL_NOT_IMPL
 kernel32 | BOOL | GetConsoleScreenBufferInfoEx | HANDLE console, PCONSOLE_SCREEN_BUFFER_INFOEX information | nt31_console_screen_buffer_info_ex(console, information)
 kernel32 | BOOL | AttachConsole | DWORD process | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
 kernel32 | BOOL | SetConsoleScreenBufferInfoEx | HANDLE console, PCONSOLE_SCREEN_BUFFER_INFOEX information | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | RegisterWaitForSingleObject | PHANDLE result, HANDLE object, WAITORTIMERCALLBACK callback, PVOID parameter, DWORD milliseconds, ULONG flags | nt31_register_wait(result, object, callback, parameter, milliseconds, flags)
+kernel32 | BOOL | UnregisterWaitEx | HANDLE wait, HANDLE completion | nt31_unregister_wait(wait, completion)
+kernel32 | BOOL | UnregisterWait | HANDLE wait | nt31_unregister_wait(wait, NULL)
+kernel32 | BOOL | QueueUserWorkItem | LPTHREAD_START_ROUTINE work, PVOID context, ULONG flags | nt31_queue_work_item(work, context, flags)
+kernel32 | BOOL | GetProcessIoCounters | HANDLE process, PIO_COUNTERS counters | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | GetCPInfoExW | UINT codePage, DWORD flags, LPCPINFOEXW info | nt31_get_cp_info_ex_w(codePage, flags, info)
+kernel32 | BOOL | SetFileCompletionNotificationModes | HANDLE file, UCHAR flags | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | GetNamedPipeClientProcessId | HANDLE pipe, PULONG process | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+kernel32 | BOOL | GetNamedPipeServerProcessId | HANDLE pipe, PULONG process | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+# One processor number: the threads of Windows NT 3.x have no fixed processor.
+kernel32 | DWORD | GetCurrentProcessorNumber | | 0
+kernelbase | BOOL | WaitOnAddress | volatile VOID *address, PVOID compare, SIZE_T size, DWORD milliseconds | nt31_wait_on_address(address, compare, size, milliseconds)
+kernelbase | VOID | WakeByAddressSingle | PVOID address |
+kernelbase | VOID | WakeByAddressAll | PVOID address |
 kernel32 | BOOL | CreateTimerQueueTimer | PHANDLE timer, HANDLE queue, WAITORTIMERCALLBACK callback, PVOID parameter, DWORD due, DWORD period, ULONG flags | nt31_create_timer(timer, queue, callback, parameter, due, period, flags)
 kernel32 | BOOL | DeleteTimerQueueTimer | HANDLE queue, HANDLE timer, HANDLE completion | nt31_delete_timer(queue, timer, completion)
 # Windows NT 3.5: without it, the system calls the entry function of the
@@ -122,6 +139,7 @@ kernel32 | void | RtlCaptureContext | PCONTEXT context | ZeroMemory(context, siz
 # Windows XP: without it, the status 0 (STATUS_SUCCESS).
 ntdll | LONG | RtlGetLastNtStatus | void | 0
 psapi | BOOL | EnumProcessModules | HANDLE process, HMODULE *modules, DWORD size, LPDWORD needed | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+psapi | DWORD | GetModuleBaseNameW | HANDLE process, HMODULE module, LPWSTR name, DWORD size | nt31_get_module_base_name_w(process, module, name, size)
 kernel32 | int | LCMapStringEx | LPCWSTR locale, DWORD flags, LPCWSTR from, int fromSize, LPWSTR to, int toSize, LPNLSVERSIONINFO version, LPVOID reserved, LPARAM sortHandle | nt31_lcmap_string_ex(locale, flags, from, fromSize, to, toSize)
 # Every locale name is the locale of the user; Windows NT 3.x has no kana and
 # width differences (NORM_IGNOREKANATYPE, NORM_IGNOREWIDTH: 0x30000) and fails
@@ -133,6 +151,7 @@ kernel32 | BOOL | RemoveDllDirectory | DLL_DIRECTORY_COOKIE cookie | error(ERROR
 # Windows NT 3.x has the one search order of DLLs; it cannot be changed.
 kernel32 | BOOL | SetDefaultDllDirectories | DWORD flags | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
 kernel32 | BOOL | NeedCurrentDirectoryForExePathW | LPCWSTR name | TRUE
+kernel32 | HANDLE | ReOpenFile | HANDLE file, DWORD access, DWORD share, DWORD flags | error(ERROR_CALL_NOT_IMPLEMENTED); INVALID_HANDLE_VALUE
 kernel32 | HANDLE | FindFirstVolumeW | LPWSTR name, DWORD size | error(ERROR_CALL_NOT_IMPLEMENTED); INVALID_HANDLE_VALUE
 kernel32 | BOOL | FindNextVolumeW | HANDLE search, LPWSTR name, DWORD size | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
 kernel32 | BOOL | FindVolumeClose | HANDLE search | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE

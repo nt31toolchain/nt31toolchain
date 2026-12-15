@@ -10,6 +10,7 @@ typedef ULONG_PTR HCRYPTPROV;
 #define PROV_RSA_FULL 1
 #define CRYPT_VERIFYCONTEXT 0xF0000000
 #define CRYPT_SILENT 0x00000040
+#define CRYPT_EXPORTABLE 0x00000001
 
 /* CryptProtectMemory (dpapi.h of later SDK versions). */
 #define CRYPTPROTECTMEMORY_BLOCK_SIZE 16

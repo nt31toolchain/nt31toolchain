@@ -1,0 +1,7 @@
+# The power information of powrprof.dll (Windows 2000 and later) for ported
+# sources; see gen_shims.py for the format and include/powrprof.h. Windows
+# NT 3.x has no such library.
+#
+# dll | return type | name | parameters | fallback
+
+powrprof | LONG | CallNtPowerInformation | POWER_INFORMATION_LEVEL level, PVOID input, ULONG inputSize, PVOID output, ULONG outputSize | (LONG)0xC0000002L

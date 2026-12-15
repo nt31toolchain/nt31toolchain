@@ -5,6 +5,7 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <aclapi.h>
+#include <bcrypt.h>
 #include <ole2.h>
 #include <shlobj.h>
 #include <commctrl.h>
@@ -270,6 +271,7 @@ TEST(random_numbers)
     static unsigned char large[65536];
     unsigned char first[32], second[32];
     unsigned long ones = 0, seen[256];
+    BCRYPT_ALG_HANDLE algorithm;
     GUID guid;
     DWORD i;
 
@@ -294,6 +296,10 @@ TEST(random_numbers)
     for (i = 0; i < 256; ++i)
         munit_assert_true(seen[i] != 0);
     munit_assert_true(RtlGenRandom(first, sizeof(first)));
+    munit_assert_true(BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_RNG_ALGORITHM, NULL, 0) == 0);
+    munit_assert_true(BCryptGenRandom(algorithm, first, sizeof(first), 0) == 0);
+    munit_assert_true(BCryptCloseAlgorithmProvider(algorithm, 0) == 0);
+    munit_assert_true(BCryptOpenAlgorithmProvider(&algorithm, L"SHA256", NULL, 0) != 0);
 
     /* Without the function of the system: an identifier of version 4. */
     nt31_winapi_set_lookup(no_system_function);

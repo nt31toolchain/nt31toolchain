@@ -469,3 +469,30 @@ BOOL WINAPI nt31_get_queued_completion_status(HANDLE handle, LPDWORD bytes, PULO
     free(packet);
     return TRUE;
 }
+
+/* GetQueuedCompletionStatusEx of Windows Vista: one wait for the first
+   packet, then the packets that are there already. A failed operation is a
+   packet too; its status is in its OVERLAPPED. No alertable wait. */
+BOOL WINAPI nt31_get_queued_completion_status_ex(HANDLE port, LPOVERLAPPED_ENTRY entries, ULONG count,
+                                                 PULONG removed, DWORD milliseconds, BOOL alertable) {
+    ULONG taken = 0;
+    (void)alertable;
+    while (taken < count) {
+        DWORD bytes = 0;
+        ULONG_PTR key = 0;
+        LPOVERLAPPED overlapped = NULL;
+        BOOL done = nt31_GetQueuedCompletionStatus(port, &bytes, &key, &overlapped, taken == 0 ? milliseconds : 0);
+        if (!done && overlapped == NULL)
+            break;
+        entries[taken].lpCompletionKey = key;
+        entries[taken].lpOverlapped = overlapped;
+        entries[taken].Internal = overlapped != NULL ? overlapped->Internal : 0;
+        entries[taken].dwNumberOfBytesTransferred = bytes;
+        ++taken;
+    }
+    *removed = taken;
+    if (taken == 0)
+        return FALSE;
+    SetLastError(ERROR_SUCCESS);
+    return TRUE;
+}

@@ -4,25 +4,9 @@
    interface table and the names came with Windows Vista). Windows NT 3.x
    has no such library: the functions fail (api/iphlpapi.txt). */
 #include <windows.h>
+#include <iptypes.h>
 
 #define ANY_SIZE 1
-#define IF_MAX_STRING_SIZE 256
-#define IF_MAX_PHYS_ADDRESS_LENGTH 32
-#define NDIS_IF_MAX_STRING_SIZE IF_MAX_STRING_SIZE
-#define IF_NAMESIZE NDIS_IF_MAX_STRING_SIZE
-
-typedef ULONG NETIO_STATUS;
-typedef ULONG NET_IFINDEX, *PNET_IFINDEX;
-typedef ULONG IFTYPE;
-typedef GUID NET_IF_NETWORK_GUID;
-typedef union _NET_LUID {
-    ULONG64 Value;
-    struct {
-        ULONG64 Reserved : 24;
-        ULONG64 NetLuidIndex : 24;
-        ULONG64 IfType : 16;
-    } Info;
-} NET_LUID, *PNET_LUID;
 
 typedef enum _MIB_IF_TABLE_LEVEL { MibIfTableNormal, MibIfTableRaw } MIB_IF_TABLE_LEVEL;
 

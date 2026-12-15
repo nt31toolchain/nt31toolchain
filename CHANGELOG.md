@@ -8,6 +8,14 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The Windows API layer has `GetSystemTimes` (it fails: Windows NT 3.x
+  has no processor times of the system) and the types of the processor
+  rate of job objects.
+- The Windows API layer has the functions of later systems that libuv
+  uses: wait registrations, work items, `GetQueuedCompletionStatusEx`,
+  `WaitOnAddress`, `GetCPInfoExW`, `GetModuleBaseNameW`, the random
+  number provider of BCrypt, and declarations of `iptypes.h`,
+  `powerbase.h` and `sysinfoapi.h`.
 - The run-time library has shared slim reader/writer locks,
   `SleepConditionVariableCS`, `_wfsopen`, `_sopen_s`, `_set_fmode`,
   `_get_fmode`, the multicast socket options, and the documented layout of

@@ -30,3 +30,6 @@ crypt32 | BOOL | CryptStringToBinaryA | LPCSTR text, DWORD text_size, DWORD flag
 # it: the call fails, and the data stays as it is.
 crypt32 | BOOL | CryptProtectMemory | LPVOID data, DWORD size, DWORD flags | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
 crypt32 | BOOL | CryptUnprotectMemory | LPVOID data, DWORD size, DWORD flags | error(ERROR_CALL_NOT_IMPLEMENTED); FALSE
+# No PKCS #12 files without crypt32.dll.
+crypt32 | BOOL | PFXIsPFXBlob | CRYPT_DATA_BLOB *blob | FALSE
+crypt32 | HCERTSTORE | PFXImportCertStore | CRYPT_DATA_BLOB *blob, LPCWSTR password, DWORD flags | error(ERROR_CALL_NOT_IMPLEMENTED); NULL

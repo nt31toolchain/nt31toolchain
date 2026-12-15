@@ -84,7 +84,7 @@ else()
 endif()
 get_filename_component(tool_dir ${CMAKE_C_COMPILER} DIRECTORY)
 set(empty_libraries)
-foreach(name shlwapi userenv imm32 bcrypt crypt32 setupapi cfgmgr32 iphlpapi secur32 usp10 psapi winhttp ntdll)
+foreach(name shlwapi userenv imm32 bcrypt crypt32 setupapi cfgmgr32 iphlpapi secur32 usp10 psapi winhttp ntdll dbghelp powrprof)
   file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/${name}.def "LIBRARY ${name}.dll\nEXPORTS\n")
   add_custom_command(OUTPUT ${name}.lib
     COMMAND ${tool_dir}/llvm-dlltool -m ${machine} -d ${CMAKE_CURRENT_BINARY_DIR}/${name}.def

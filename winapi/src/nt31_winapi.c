@@ -752,6 +752,154 @@ BOOL WINAPI nt31_delete_timer(HANDLE queue, HANDLE handle, HANDLE completion) {
     return TRUE;
 }
 
+/* RegisterWaitForSingleObject of Windows 2000: a thread for each
+   registration waits for the object and calls the callback. */
+typedef struct wait_registration {
+    HANDLE object;
+    WAITORTIMERCALLBACK callback;
+    PVOID parameter;
+    DWORD milliseconds;
+    ULONG flags;
+    HANDLE stop;
+    HANDLE thread;
+    DWORD thread_id;
+} wait_registration;
+
+static DWORD WINAPI wait_registration_thread(LPVOID argument) {
+    wait_registration *wait = (wait_registration *)argument;
+    HANDLE handles[2];
+    handles[0] = wait->stop;
+    handles[1] = wait->object;
+    for (;;) {
+        DWORD result = WaitForMultipleObjects(2, handles, FALSE, wait->milliseconds);
+        if (result != WAIT_OBJECT_0 + 1 && result != WAIT_TIMEOUT)
+            break;
+        wait->callback(wait->parameter, result == WAIT_TIMEOUT);
+        if (wait->flags & WT_EXECUTEONLYONCE) {
+            WaitForSingleObject(wait->stop, INFINITE);
+            break;
+        }
+    }
+    return 0;
+}
+
+BOOL WINAPI nt31_register_wait(PHANDLE result, HANDLE object, WAITORTIMERCALLBACK callback, PVOID parameter,
+                               DWORD milliseconds, ULONG flags) {
+    wait_registration *wait = (wait_registration *)HeapAlloc(GetProcessHeap(), 0, sizeof(wait_registration));
+    if (wait == NULL)
+        return FALSE;
+    wait->object = object;
+    wait->callback = callback;
+    wait->parameter = parameter;
+    wait->milliseconds = milliseconds;
+    wait->flags = flags;
+    wait->stop = CreateEventA(NULL, TRUE, FALSE, NULL);
+    pin_module();
+    wait->thread =
+        wait->stop != NULL ? CreateThread(NULL, 0, wait_registration_thread, wait, 0, &wait->thread_id) : NULL;
+    if (wait->thread == NULL) {
+        if (wait->stop != NULL)
+            CloseHandle(wait->stop);
+        HeapFree(GetProcessHeap(), 0, wait);
+        return FALSE;
+    }
+    *result = (HANDLE)wait;
+    return TRUE;
+}
+
+/* The function waits for a callback that runs, but not in the callback
+   itself: there the thread ends after the callback. */
+BOOL WINAPI nt31_unregister_wait(HANDLE handle, HANDLE completion) {
+    wait_registration *wait = (wait_registration *)handle;
+    if (wait == NULL) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+    SetEvent(wait->stop);
+    if (wait->thread_id != GetCurrentThreadId())
+        WaitForSingleObject(wait->thread, INFINITE);
+    CloseHandle(wait->thread);
+    CloseHandle(wait->stop);
+    HeapFree(GetProcessHeap(), 0, wait);
+    if (completion != NULL && completion != INVALID_HANDLE_VALUE)
+        SetEvent(completion);
+    return TRUE;
+}
+
+/* GetModuleBaseNameW of psapi.dll: the modules of this process only. */
+DWORD WINAPI nt31_get_module_base_name_w(HANDLE process, HMODULE module, LPWSTR name, DWORD size) {
+    WCHAR path[MAX_PATH];
+    DWORD length, start;
+    if (process != GetCurrentProcess() && GetProcessId(process) != GetCurrentProcessId()) {
+        SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
+        return 0;
+    }
+    length = GetModuleFileNameW(module, path, MAX_PATH);
+    if (length == 0 || size == 0)
+        return 0;
+    for (start = length; start > 0 && path[start - 1] != L'\\' && path[start - 1] != L'/'; --start)
+        ;
+    length -= start;
+    if (length >= size)
+        length = size - 1;
+    memcpy(name, path + start, length * sizeof(WCHAR));
+    name[length] = 0;
+    return length;
+}
+
+/* GetCPInfoExW of Windows 2000: GetCPInfo, and the number of the code page
+   as its name. */
+BOOL WINAPI nt31_get_cp_info_ex_w(UINT codePage, DWORD flags, LPCPINFOEXW info) {
+    CPINFO base;
+    WCHAR defaultChar;
+    if (flags != 0 || info == NULL) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+    if (codePage == CP_ACP)
+        codePage = GetACP();
+    else if (codePage == CP_OEMCP)
+        codePage = GetOEMCP();
+    if (!GetCPInfo(codePage, &base))
+        return FALSE;
+    info->MaxCharSize = base.MaxCharSize;
+    memcpy(info->DefaultChar, base.DefaultChar, sizeof(info->DefaultChar));
+    memcpy(info->LeadByte, base.LeadByte, sizeof(info->LeadByte));
+    if (MultiByteToWideChar(codePage, 0, (LPCSTR)base.DefaultChar, -1, &defaultChar, 1) != 1)
+        defaultChar = L'?';
+    info->UnicodeDefaultChar = defaultChar;
+    info->CodePage = codePage;
+    wsprintfW(info->CodePageName, L"%u", codePage);
+    return TRUE;
+}
+
+/* QueueUserWorkItem of Windows 2000: a thread for each work item. */
+BOOL WINAPI nt31_queue_work_item(LPTHREAD_START_ROUTINE function, PVOID context, ULONG flags) {
+    HANDLE thread;
+    DWORD id;
+    (void)flags;
+    pin_module();
+    thread = CreateThread(NULL, 0, function, context, 0, &id);
+    if (thread == NULL)
+        return FALSE;
+    CloseHandle(thread);
+    return TRUE;
+}
+
+/* WaitOnAddress of Windows 8: the wait looks at the value each
+   millisecond, so the wake functions have nothing to do. */
+BOOL WINAPI nt31_wait_on_address(volatile VOID *address, PVOID compare, SIZE_T size, DWORD milliseconds) {
+    DWORD start = GetTickCount();
+    while (memcmp((const void *)address, compare, size) == 0) {
+        if (milliseconds != INFINITE && GetTickCount() - start >= milliseconds) {
+            SetLastError(ERROR_TIMEOUT);
+            return FALSE;
+        }
+        Sleep(1);
+    }
+    return TRUE;
+}
+
 /* Ordinal comparison of later systems (code units, optionally with the
    upper case of the system). */
 int WINAPI nt31_compare_string_ordinal(LPCWCH first, int firstSize, LPCWCH second, int secondSize,

@@ -51,6 +51,7 @@ oleaut32 | HRESULT | VariantClear | VARIANTARG *variant | nt31_variant_clear(var
 oleaut32 | HRESULT | VariantCopy | VARIANTARG *to, const VARIANTARG *from | nt31_variant_copy(to, from)
 ole32 | HANDLE | OleDuplicateData | HANDLE source, CLIPFORMAT format, UINT flags | NULL
 ole32 | HRESULT | OleQueryLinkFromData | IDataObject *data | S_FALSE
+oleaut32 | HRESULT | SafeArrayDestroy | SAFEARRAY *array | E_NOTIMPL
 oleaut32 | HRESULT | VarDateFromStr | const OLECHAR *text, LCID locale, ULONG flags, DATE *date | E_NOTIMPL
 oleaut32 | INT | VariantTimeToSystemTime | DOUBLE time, LPSYSTEMTIME result | nt31_variant_time_to_system_time(time, result)
 # Monikers and error information: the system has them if it has OLE 2.
