@@ -92,6 +92,20 @@ are made with generative AI: these changes are not for ClassiCube.
    configure looks for installed PCRE2, OpenSSL and zlib also for
    Windows (`--crossbuild=win32`), as for other systems.
 
+## apps/cmake (CMake 4.5.1)
+
+1. **Wide file names of the stream buffer** (`Source/kwsys/FStream.hxx.in`):
+   `open` takes the name as `c_str()`; the form with a `std::wstring` is an
+   extension of the standard library of Visual C++.
+2. **No `comdef.h`** (`Source/cmCallVisualStudioMacro.cxx`,
+   `Source/Checks/cm_cxx17_check.cpp`): the toolchain has the compiler
+   of Visual C++ but not its COM support classes. Without this change the
+   check of C++17 fails, and CMake uses its own `optional`, which does not
+   compile with libc++.
+3. **Cycle counter only on x86, x64 and ARM64**
+   (`Source/kwsys/SystemInformation.cxx`): `__rdtsc` does not exist for
+   MIPS, PowerPC and Alpha.
+
 ## libs/libarchive (libarchive 3.8.11)
 
 1. **Seconds of 64 bits** (`libarchive/archive_match.c`): the times of a

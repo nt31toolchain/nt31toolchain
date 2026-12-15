@@ -13,6 +13,9 @@ project follows [Semantic Versioning](https://semver.org/).
 - The Windows API layer has `GetSystemTimes` (it fails: Windows NT 3.x
   has no processor times of the system) and the types of the processor
   rate of job objects.
+- A port of CMake 4.5.1 (`cmake.exe`, `ctest.exe`, `cpack.exe`) for
+  Windows NT 3.x, and the libraries that it uses as ports: libuv,
+  libarchive, Expat, JsonCpp and RHash.
 - The Windows API layer has the functions of later systems that libuv
   uses: wait registrations, work items, `GetQueuedCompletionStatusEx`,
   `WaitOnAddress`, `GetCPInfoExW`, `GetModuleBaseNameW`, the random

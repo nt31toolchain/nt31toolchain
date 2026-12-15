@@ -127,3 +127,6 @@
 [submodule "ports/libs/rhash/src"]
 	path = ports/libs/rhash/src
 	url = https://github.com/rhash/RHash.git
+[submodule "ports/apps/cmake/src"]
+	path = ports/apps/cmake/src
+	url = ../CMake.git
