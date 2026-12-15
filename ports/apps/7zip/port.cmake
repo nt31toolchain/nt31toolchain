@@ -45,4 +45,5 @@ ExternalProject_Add(7zip
 nt31_require_port(nsis)
 nt31_port_installer(7zip NAME "7-Zip" VERSION ${sevenzip_version} STAGE ${NT31_DIST}/7zip
   MARKER 7zz.exe NT3_DIRECTORY 7ZIP LICENSE ${sevenzip_source}/DOC/License.txt
+  UNINSTALL_ICON ${sevenzip_source}/C/Util/7zipUninstall/7zipUninstall.ico
   ITEMS "7-Zip File Manager|7zFM.exe")

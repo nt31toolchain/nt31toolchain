@@ -161,8 +161,8 @@ endfunction()
 
 # nt31_port_installer(<port> NAME <name> VERSION <version> STAGE <directory>
 #                     MARKER <file> NT3_DIRECTORY <name>
-#                     [LICENSE <file>] [ICON <file>] [ITEMS <item>...]
-#                     [INCLUDE <file>] [PATH <directory>])
+#                     [LICENSE <file>] [ICON <file>] [UNINSTALL_ICON <file>]
+#                     [ITEMS <item>...] [INCLUDE <file>] [PATH <directory>])
 # Makes an NSIS installer of an application port, as the last step of its
 # build: <build>/dist/installers/<port>-<version>-nt3-<target>-setup.exe.
 #   NAME           the name for the user
@@ -171,8 +171,11 @@ endfunction()
 #                  directory that has it
 #   NT3_DIRECTORY  the default directory name on the system drive of Windows
 #                  NT 3.x (8 characters); later systems: Program Files\<name>
-#   ICON           the icon of the installer and of the removal program; it
-#                  gets the 16-colour images of Windows NT 3.x (nt3_icon.py)
+#   ICON           the icon of the installer
+#   UNINSTALL_ICON the icon of the removal program, if the project has one;
+#                  else the removal program has the uninstall icon of NSIS.
+#                  Both icons get the 16-colour images of Windows NT 3.x
+#                  (nt3_icon.py).
 #   ITEMS          programs for a group of the Program Manager, each
 #                  "<title>|<file in STAGE>[|<arguments>[|<icon index>]]"
 #   INCLUDE        a file of NSIS macros with the additions of the port; see
@@ -181,7 +184,7 @@ endfunction()
 #                  directory of STAGE (. or bin) to the PATH of the user
 # The installer is for the same target as the port. It needs the port nsis.
 function(nt31_port_installer port)
-  cmake_parse_arguments(arg "" "NAME;VERSION;STAGE;MARKER;NT3_DIRECTORY;LICENSE;ICON;INCLUDE;PATH" "ITEMS" ${ARGN})
+  cmake_parse_arguments(arg "" "NAME;VERSION;STAGE;MARKER;NT3_DIRECTORY;LICENSE;ICON;UNINSTALL_ICON;INCLUDE;PATH" "ITEMS" ${ARGN})
   set(INSTALLER_NAME ${arg_NAME})
   set(INSTALLER_VERSION ${arg_VERSION})
   set(INSTALLER_STAGE ${arg_STAGE})
@@ -205,8 +208,14 @@ function(nt31_port_installer port)
   set(icon_command "")
   if(arg_ICON)
     set(icon ${CMAKE_BINARY_DIR}/installers/${port}.ico)
-    set(INSTALLER_ICON_LINES "!define MUI_ICON \"${icon}\"\n!define MUI_UNICON \"${icon}\"")
-    set(icon_command COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/nt3_icon.py ${arg_ICON} ${icon})
+    string(APPEND INSTALLER_ICON_LINES "!define MUI_ICON \"${icon}\"\n")
+    list(APPEND icon_command COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/nt3_icon.py ${arg_ICON} ${icon})
+  endif()
+  if(arg_UNINSTALL_ICON)
+    set(icon ${CMAKE_BINARY_DIR}/installers/${port}-uninstall.ico)
+    string(APPEND INSTALLER_ICON_LINES "!define MUI_UNICON \"${icon}\"\n")
+    list(APPEND icon_command COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/nt3_icon.py ${arg_UNINSTALL_ICON}
+         ${icon})
   endif()
   set(INSTALLER_LICENSE_LINES "")
   if(arg_LICENSE)
@@ -261,7 +270,7 @@ function(nt31_port_installer port)
     ${icon_command}
     COMMAND ${CMAKE_COMMAND} -E env NSISDIR=${NT31_DIST}/nsis ${NT31_DIST}/nsis/makensis -V2 ${script}
     DEPENDEES install
-    DEPENDS ${script} ${arg_INCLUDE} ${arg_ICON}
+    DEPENDS ${script} ${arg_INCLUDE} ${arg_ICON} ${arg_UNINSTALL_ICON}
     COMMENT "Making the installer of ${port}")
   ExternalProject_Add_StepDependencies(${port} installer nsis)
 endfunction()

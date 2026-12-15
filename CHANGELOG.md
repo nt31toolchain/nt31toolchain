@@ -54,6 +54,9 @@ project follows [Semantic Versioning](https://semver.org/).
 
 - The installers, the documents and the program group use the name of
   the project, "NT 3.1 Toolchain", in place of "NT 3.1 SDK toolchain".
+- The removal programs of the applications ("Remove ..." in their groups)
+  have an uninstall icon: the one of the project (7-Zip) or the one of
+  NSIS, in place of the icon of the application.
 - The build has three parts that can be released separately: the
   toolchain for Linux, the toolchain for each Windows host (`hosts/`,
   built from an installed Linux package) and the applications (`ports/`).

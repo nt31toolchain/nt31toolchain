@@ -21,7 +21,6 @@ SetCompressor zlib
 Name "${NAME} ${VERSION} (${ARCHNAME})"
 OutFile "${OUTFILE}"
 !define MUI_ICON "${ICON}"
-!define MUI_UNICON "${ICON}"
 ; No InstallDir: .onInit gives the default, if neither the option /D nor an
 ; older installation gave a directory.
 InstallDir ""
