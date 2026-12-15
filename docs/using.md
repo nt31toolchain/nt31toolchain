@@ -74,7 +74,7 @@ archive.org) and `/SDK=<directory or image>[,...]`.
 <prefix>/bin/clang hello.c -o hello.exe                              # i386
 <prefix>/bin/clang --target=mipsel-windows-msvc hello.c -o hello.exe
 <prefix>/bin/mipsel-windows-msvc-clang++ -std=c++23 hello.cpp -o hello.exe
-<prefix>/bin/powerpcle-windows-msvc-clang hello.c -o hello.exe      # NT 3.51 for PowerPC
+<prefix>/bin/powerpcle-windows-msvc-clang hello.c -o hello.exe      # NT 3.5 for PowerPC
 <prefix>/bin/alpha-windows-msvc-clang hello.c -o hello.exe          # Alpha
 ```
 

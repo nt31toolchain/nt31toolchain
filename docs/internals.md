@@ -240,8 +240,8 @@ For all targets:
   section on MIPS, and `__config` does not declare the exception
   functions of the runtime as imports with `_LIBCPP_NO_VCRUNTIME`.
 
-For `powerpcle-windows-msvc` (Windows NT 3.51 and later for PowerPC,
-little-endian):
+For `powerpcle-windows-msvc` (Windows NT 3.5 and later for PowerPC,
+little-endian; tested on Windows NT 3.51):
 
 - The PowerPC backend uses the code paths of the AIX ABI, which has the
   same parts: function descriptors, a table of contents (TOC) in `r2`,

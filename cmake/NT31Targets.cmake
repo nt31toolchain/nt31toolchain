@@ -18,7 +18,7 @@ foreach(target ${NT31_TARGETS})
     set(NT31_MARCH_mipsel "")
     set(NT31_CXX_EXCEPTIONS_mipsel ON)
   elseif(target STREQUAL "powerpcle")
-    # Windows NT 3.51 and later for PowerPC; see the SDK import for the
+    # Windows NT 3.5 and later for PowerPC; see the SDK import for the
     # sources of its libraries.
     set(NT31_TRIPLE_powerpcle powerpcle-windows-msvc)
     set(NT31_SDK_ARCH_powerpcle ppc)

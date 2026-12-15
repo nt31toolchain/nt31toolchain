@@ -138,7 +138,7 @@ installed package (with its libraries and the imported Microsoft SDK):
 | `windows-x86_64` | `windows-x86_64` | Windows 10 and later, x86-64 | MinGW-w64 |
 | `i686` | `nt3-i386` | Windows NT 3.1 and later, Intel 386 | this toolchain |
 | `mipsel` | `nt3-mips` | Windows NT 3.1 and later, MIPS | this toolchain |
-| `powerpcle` | `nt3-ppc` | Windows NT 3.51 and later, PowerPC | this toolchain |
+| `powerpcle` | `nt3-ppc` | Windows NT 3.5 and later (tested on 3.51), PowerPC | this toolchain |
 | `alpha` | `nt3-alpha` | Windows NT 3.1 and later, Alpha | this toolchain |
 
 clang, lld and the LLVM tools are built again as programs for the host;

@@ -504,7 +504,7 @@ def report(sources, api, targets):
     for source in sources:
         out.append("  %-12s %s: %s" % (source.short, source.label(), source.root))
     out.append("Headers and API: %s. Programs for i686, mipsel and alpha run on Windows NT 3.1 and "
-               "later, programs for powerpcle on Windows NT 3.51 and later." % api.short)
+               "later, programs for powerpcle on Windows NT 3.5 and later." % api.short)
     for target in targets:
         out.append("")
         out.append("%s:" % target.triple)
