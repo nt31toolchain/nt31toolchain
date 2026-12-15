@@ -109,3 +109,6 @@
 [submodule "ports/libs/freetype/src"]
 	path = ports/libs/freetype/src
 	url = https://gitlab.freedesktop.org/freetype/freetype.git
+[submodule "ports/apps/ninja/src"]
+	path = ports/apps/ninja/src
+	url = ../ninja.git

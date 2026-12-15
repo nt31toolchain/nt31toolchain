@@ -28,8 +28,8 @@ list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 
 set(NT31_SDK "" CACHE PATH "The installed NT 3.1 SDK toolchain (with the imported Microsoft SDK)")
 set(NT31_TARGET "i686" CACHE STRING "The target processor: i686, mipsel, powerpcle or alpha")
-set(NT31_ALL_PORTS zlib bzip2 xz zstd libpng libjpeg tcl tk openssl sqlite libffi libvncserver sdl3 iniparser curl python openssh vnc nsis 7zip winfile vim isle palemoon classicube putty pcre2 nginx mupdf simutrans freetype openttd)
-set(NT31_PORTS "curl;python;openssh;vnc;7zip;winfile;vim;isle;palemoon;classicube;putty;nginx;mupdf;simutrans;openttd" CACHE STRING
+set(NT31_ALL_PORTS zlib bzip2 xz zstd libpng libjpeg tcl tk openssl sqlite libffi libvncserver sdl3 iniparser curl python openssh vnc nsis 7zip winfile vim isle palemoon classicube putty pcre2 nginx mupdf simutrans freetype openttd ninja)
+set(NT31_PORTS "curl;python;openssh;vnc;7zip;winfile;vim;isle;palemoon;classicube;putty;nginx;mupdf;simutrans;openttd;ninja" CACHE STRING
   "The ports to build (all: ${NT31_ALL_PORTS}); what a port needs is added")
 
 include(NT31Port)
@@ -66,6 +66,7 @@ set(NT31_PORT_DIR_nginx apps/nginx)
 set(NT31_PORT_DIR_mupdf apps/mupdf)
 set(NT31_PORT_DIR_simutrans apps/simutrans)
 set(NT31_PORT_DIR_openttd apps/openttd)
+set(NT31_PORT_DIR_ninja apps/ninja)
 
 # A port file can ask for another port with nt31_require_port().
 foreach(port ${NT31_PORTS})

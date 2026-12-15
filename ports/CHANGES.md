@@ -91,6 +91,15 @@ are made with generative AI: these changes are not for ClassiCube.
    configure looks for installed PCRE2, OpenSSL and zlib also for
    Windows (`--crossbuild=win32`), as for other systems.
 
+## apps/ninja (Ninja 1.13.2)
+
+1. **`<exception>` for `std::set_terminate`** (`src/ninja.cc`): the
+   standard library of Visual C++ includes it through other headers,
+   libc++ does not.
+2. **No manifest for the toolchain** (`CMakeLists.txt`): with
+   `NT31_TARGET` the program has no manifest. The linker of the toolchain
+   has no libxml2 and cannot merge it with its own manifest.
+
 ## apps/openttd (OpenTTD 15.3)
 
 Local changes of this port. OpenTTD does not take contributions that are

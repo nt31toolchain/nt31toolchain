@@ -8,6 +8,8 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A port of Ninja 1.13.2, the build system, for Windows NT 3.x. Its
+  installer can add the directory to the `PATH` of the user.
 - The Windows API layer has `GetSystemTimes` (it fails: Windows NT 3.x
   has no processor times of the system) and the types of the processor
   rate of job objects.
