@@ -145,15 +145,18 @@ foreach(library ${libraries})
 endforeach()
 set(nsis ${CMAKE_BINARY_DIR}/nsis/dist/nsis)
 set(uninstall_icon ${CMAKE_BINARY_DIR}/uninstall.ico)
+# Windows NT 3.51 for PowerPC stops (bug check 0xC000021A) at the end of an
+# installer whose icon has only 32-bit images.
+set(installer_icon ${stage}/share/nt31/nt31.ico)
 configure_file(installer.nsi.in installer.nsi @ONLY)
 
 add_custom_target(installer ALL
   COMMAND ${CMAKE_COMMAND} -DSDK=${NT31_SDK} -DSTAGE=${stage} -DLLVM=${llvm}/install -DSOURCE=${source}
           -DPYTHON=${CMAKE_BINARY_DIR}/python/dist/python -P ${CMAKE_CURRENT_SOURCE_DIR}/StageHost.cmake
-  # The icon of the command prompt items, with the 16-colour images of
-  # Windows NT 3.x.
+  # The icon of the installer and of the command prompt items, with the
+  # 16-colour images of Windows NT 3.x.
   COMMAND ${Python3_EXECUTABLE} ${source}/ports/cmake/nt3_icon.py ${source}/cmake/nt31-toolchain.ico
-          ${stage}/share/nt31/nt31.ico
+          ${installer_icon}
   COMMAND ${Python3_EXECUTABLE} ${source}/ports/cmake/nt3_icon.py
           ${nsis}/Contrib/Graphics/Icons/modern-uninstall.ico ${uninstall_icon}
   COMMAND ${CMAKE_COMMAND} -E env NSISDIR=${nsis} ${nsis}/makensis -V2 ${CMAKE_BINARY_DIR}/installer.nsi

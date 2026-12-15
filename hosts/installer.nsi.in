@@ -40,7 +40,7 @@ Var SdkField3
 Var SdkDownload
 Var SdkDownloadBox
 
-!define MUI_ICON "@source@/cmake/nt31-toolchain.ico"
+!define MUI_ICON "@installer_icon@"
 !define MUI_UNICON "@uninstall_icon@"
 !insertmacro MUI_PAGE_LICENSE "@source@/LICENSE"
 !insertmacro MUI_PAGE_COMPONENTS
