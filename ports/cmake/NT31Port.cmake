@@ -162,7 +162,7 @@ endfunction()
 # nt31_port_installer(<port> NAME <name> VERSION <version> STAGE <directory>
 #                     MARKER <file> NT3_DIRECTORY <name>
 #                     [LICENSE <file>] [ICON <file>] [ITEMS <item>...]
-#                     [INCLUDE <file>])
+#                     [INCLUDE <file>] [PATH <directory>])
 # Makes an NSIS installer of an application port, as the last step of its
 # build: <build>/dist/installers/<port>-<version>-nt3-<target>-setup.exe.
 #   NAME           the name for the user
@@ -177,9 +177,11 @@ endfunction()
 #                  "<title>|<file in STAGE>[|<arguments>[|<icon index>]]"
 #   INCLUDE        a file of NSIS macros with the additions of the port; see
 #                  installer.nsi.in
+#   PATH           an optional part, selected by default, that adds this
+#                  directory of STAGE (. or bin) to the PATH of the user
 # The installer is for the same target as the port. It needs the port nsis.
 function(nt31_port_installer port)
-  cmake_parse_arguments(arg "" "NAME;VERSION;STAGE;MARKER;NT3_DIRECTORY;LICENSE;ICON;INCLUDE" "ITEMS" ${ARGN})
+  cmake_parse_arguments(arg "" "NAME;VERSION;STAGE;MARKER;NT3_DIRECTORY;LICENSE;ICON;INCLUDE;PATH" "ITEMS" ${ARGN})
   set(INSTALLER_NAME ${arg_NAME})
   set(INSTALLER_VERSION ${arg_VERSION})
   set(INSTALLER_STAGE ${arg_STAGE})
@@ -213,6 +215,11 @@ function(nt31_port_installer port)
   set(INSTALLER_INCLUDE_LINES "")
   if(arg_INCLUDE)
     set(INSTALLER_INCLUDE_LINES "!include \"${arg_INCLUDE}\"")
+  endif()
+  if(arg_PATH STREQUAL ".")
+    string(APPEND INSTALLER_INCLUDE_LINES "\n!define PORT_PATH \"$INSTDIR\"")
+  elseif(arg_PATH)
+    string(APPEND INSTALLER_INCLUDE_LINES "\n!define PORT_PATH \"$INSTDIR\\${arg_PATH}\"")
   endif()
   set(INSTALLER_GROUP_LINES "")
   set(INSTALLER_UNGROUP_LINES "")

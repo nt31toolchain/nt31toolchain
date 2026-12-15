@@ -1,13 +1,19 @@
 ; Installer of a port for Windows NT 3.x; nt31_port_installer
 ; (ports/cmake/NT31Port.cmake) makes it from installer.nsi.in: do not edit.
 ; It copies the files, writes the removal entry and, for a port with
-; programs, a Program Manager group. Macros of a port (INCLUDE): PortSections
-; (optional parts), PortPages, PortInit, PortBeforeFiles, PortUninstall.
+; programs, a Program Manager group; with PORT_PATH, an optional part adds
+; the directory to the PATH of the user. Macros of a port (INCLUDE):
+; PortSections (optional parts), PortPages, PortInit, PortBeforeFiles,
+; PortUninstall.
 Target @INSTALLER_NSIS_TARGET@
 SetCompressor zlib
 !include MUI2.nsh
 !include ProgMan.nsh
 @INSTALLER_INCLUDE_LINES@
+!ifdef PORT_PATH
+!include WordFunc.nsh
+!include WinMessages.nsh
+!endif
 
 !define NAME "@INSTALLER_NAME@"
 !define VERSION "@INSTALLER_VERSION@"
@@ -31,6 +37,8 @@ BrandingText "${NAME} ${VERSION} (@INSTALLER_ARCH_NAME@)"
 @INSTALLER_LICENSE_LINES@
 !insertmacro MUI_PAGE_DIRECTORY
 !ifmacrodef PortSections
+!insertmacro MUI_PAGE_COMPONENTS
+!else ifdef PORT_PATH
 !insertmacro MUI_PAGE_COMPONENTS
 !endif
 !ifmacrodef PortPages
@@ -61,6 +69,16 @@ SectionEnd
   !insertmacro PortSections
 !endif
 
+!ifdef PORT_PATH
+; Windows NT reads the environment of the user at the logon.
+Section "Add the directory to PATH"
+  ReadRegStr $0 HKCU "Environment" "Path"
+  ${WordAdd} $0 ";" "+${PORT_PATH}" $0
+  WriteRegExpandStr HKCU "Environment" "Path" $0
+  SendMessage ${HWND_BROADCAST} ${WM_WININICHANGE} 0 "STR:Environment" /TIMEOUT=5000
+SectionEnd
+!endif
+
 ; Windows NT 3.x has no directory for programs: the default is a directory
 ; on the system drive, with a name that all programs can use.
 Function .onInit
@@ -86,6 +104,14 @@ Section "Uninstall"
   !insertmacro PortUninstall
 !endif
 @INSTALLER_UNGROUP_LINES@
+!ifdef PORT_PATH
+  ReadRegStr $0 HKCU "Environment" "Path"
+  ${WordAdd} $0 ";" "-${PORT_PATH}" $0
+  StrCmp $0 "" 0 +3
+    DeleteRegValue HKCU "Environment" "Path"
+    Goto +2
+  WriteRegExpandStr HKCU "Environment" "Path" $0
+!endif
   DeleteRegKey HKLM "${UNINSTALL_KEY}"
   DeleteRegKey HKLM "${SETTINGS_KEY}"
   RMDir /r "$INSTDIR"
