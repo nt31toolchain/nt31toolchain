@@ -70,7 +70,7 @@ cmake --build build-ports
 | --- | --- |
 | `NT31_SDK` | The directory of the toolchain. |
 | `NT31_TARGET` | `i686`, `mipsel`, `powerpcle` or `alpha` (experimental). Every port builds for each target; the table above gives the systems that each port is tested on. |
-| `NT31_PORTS` | The ports to build. What a port needs is added. The default is all applications but `nsis` and `palemoon`; the applications add `nsis` for their installers. A library that `NT31_PORTS` names is built, also if the toolchain has it. |
+| `NT31_PORTS` | The ports to build. What a port needs is added. The default is all applications but `nsis`; the applications add `nsis` for their installers. A library that `NT31_PORTS` names is built, also if the toolchain has it. |
 | `CMAKE_C_COMPILER_LAUNCHER` | The usual CMake variable (or environment variable) for ccache: all ports then compile through it. |
 
 Results in the build directory:
