@@ -100,8 +100,8 @@ ExternalProject_Add(llvm
     ${NT31_LAUNCHER_ARGS})
 
 # The Python of the import: the CPython port with only the modules for
-# sockets and TLS (i686 on x86-64 Windows). NSIS: makensis for this build
-# host and the stubs for all targets.
+# sockets, TLS and ctypes (i686 on x86-64 Windows). NSIS: makensis for this
+# build host and the stubs for all targets.
 foreach(port python nsis)
   set(target ${python_target})
   if(port STREQUAL "nsis")

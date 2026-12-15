@@ -1,7 +1,7 @@
 # CPython; see CMakeLists.txt in this directory.
 nt31_port_source(python_source apps/python)
 if(NT31_PYTHON_MINIMAL)
-  set(python_ports openssl zlib)
+  set(python_ports openssl zlib libffi)
 else()
   set(python_ports openssl zlib libffi bzip2 xz sqlite tcl tk)
 endif()
