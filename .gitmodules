@@ -112,3 +112,18 @@
 [submodule "ports/apps/ninja/src"]
 	path = ports/apps/ninja/src
 	url = ../ninja.git
+[submodule "ports/libs/libuv/src"]
+	path = ports/libs/libuv/src
+	url = https://github.com/libuv/libuv.git
+[submodule "ports/libs/libarchive/src"]
+	path = ports/libs/libarchive/src
+	url = ../libarchive.git
+[submodule "ports/libs/expat/src"]
+	path = ports/libs/expat/src
+	url = https://github.com/libexpat/libexpat.git
+[submodule "ports/libs/jsoncpp/src"]
+	path = ports/libs/jsoncpp/src
+	url = https://github.com/open-source-parsers/jsoncpp.git
+[submodule "ports/libs/rhash/src"]
+	path = ports/libs/rhash/src
+	url = https://github.com/rhash/RHash.git

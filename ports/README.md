@@ -22,6 +22,11 @@ other programs.
 | `libs/iniparser` | 4.2.6 | static library | (used by isle-portable) |
 | `libs/pcre2` | 10.49 | static library (8 bit, no JIT), `pcre2grep.exe`, `pcre2test.exe` | Wine (`pcre2test` with a part of its test inputs), Windows NT 3.1 Alpha (`pcre2grep`) |
 | `libs/freetype` | 2.15.0 | static library with zlib, bzip2 and libpng | (used by Simutrans) |
+| `libs/libuv` | 1.53.0 | static library | (used by CMake) |
+| `libs/libarchive` | 3.8.11 | static library with zlib, bzip2, xz and zstd | (used by CMake) |
+| `libs/expat` | 2.11.0 | static library | (used by CMake) |
+| `libs/jsoncpp` | 1.9.8 | static library | (used by CMake) |
+| `libs/rhash` | 1.4.7 | static library librhash | (used by CMake) |
 | `apps/curl` | 8.14.1 | `curl.exe` with HTTPS, gzip and zstd | Windows NT 3.51 MIPS and PowerPC, Wine, Windows NT 3.1 Alpha (`--version`) |
 | `apps/python` | 3.13.7 | CPython with `ssl`, `ctypes`, `sqlite3`, `bz2`, `lzma`, `decimal`, `tkinter`, IDLE, pip and venv | Windows NT 3.51 MIPS and PowerPC, Wine, Windows NT 3.1 Alpha (`ssl`, `sqlite3`, `ctypes`, `lzma`, `decimal`) |
 | `apps/openssh` | 9.8.3.0 | OpenSSH client and server | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC, Windows NT 3.1 Alpha, Wine (client) |

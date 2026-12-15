@@ -10,7 +10,8 @@ changed submodule, on the default branch of its fork in
 `apps/curl` (curl 8.14.1) and the libraries `libs/zlib`, `libs/bzip2`,
 `libs/xz`, `libs/zstd`, `libs/libpng`, `libs/libjpeg`, `libs/tcl`,
 `libs/sqlite`, `libs/libffi`, `libs/libvncserver`, `libs/iniparser`,
-`libs/pcre2` and `libs/freetype` build from the unchanged source.
+`libs/pcre2`, `libs/freetype`, `libs/libuv`, `libs/expat`, `libs/jsoncpp`
+and `libs/rhash` build from the unchanged source.
 
 ## apps/7zip (7-Zip 26.04)
 
@@ -90,6 +91,12 @@ are made with generative AI: these changes are not for ClassiCube.
    `auto/lib/openssl/conf`, `auto/lib/zlib/conf`): with gcc or clang,
    configure looks for installed PCRE2, OpenSSL and zlib also for
    Windows (`--crossbuild=win32`), as for other systems.
+
+## libs/libarchive (libarchive 3.8.11)
+
+1. **Seconds of 64 bits** (`libarchive/archive_match.c`): the times of a
+   find structure go into 64-bit variables; `time_t` of the C runtime of
+   1993 has 32 bits.
 
 ## apps/ninja (Ninja 1.13.2)
 
