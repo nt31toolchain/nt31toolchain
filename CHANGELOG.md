@@ -52,6 +52,8 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `check_function_exists` of CMake finds the functions of the run-time
+  library (for example `vprintf`).
 - The VNC server in the Startup group also starts when the network is
   not ready yet at the logon: it tries to open its port for 2 minutes.
 - Python starts subprocesses and measures time also on systems without a

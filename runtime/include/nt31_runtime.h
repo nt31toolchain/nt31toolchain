@@ -2,8 +2,9 @@
 #define NT31_RUNTIME_H
 /* The C95 and C99 parts that the runtime of 1993 does not have, and the
    helpers that clang calls. nt31_sdk.h includes it in each C and C++
-   translation unit. */
-#if !defined(__ASSEMBLER__) && !defined(RC_INVOKED)
+   translation unit. The test file of CMake's check_function_exists
+   declares the function itself, as for Visual C++: no declarations there. */
+#if !defined(__ASSEMBLER__) && !defined(RC_INVOKED) && !defined(CHECK_FUNCTION_EXISTS)
 
 #include <stdarg.h>
 #include <stddef.h>
@@ -568,6 +569,6 @@ template <size_t size> inline int wcscat_s(wchar_t (&to)[size], const wchar_t *f
 #include <crtdbg.h>
 #endif
 
-#endif /* !__ASSEMBLER__ && !RC_INVOKED */
+#endif /* !__ASSEMBLER__ && !RC_INVOKED && !CHECK_FUNCTION_EXISTS */
 
 #endif

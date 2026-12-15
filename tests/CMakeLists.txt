@@ -84,6 +84,16 @@ function(nt31_test name)
   endforeach()
 endfunction()
 
+# check_function_exists declares the function itself: the prefix headers of
+# the runtime must not give a second declaration.
+include(CheckFunctionExists)
+foreach(function vprintf wmemcmp)
+  check_function_exists(${function} NT31_HAVE_${function})
+  if(NOT NT31_HAVE_${function})
+    message(SEND_ERROR "check_function_exists does not find ${function}")
+  endif()
+endforeach()
+
 # The C runtime and the compiler.
 nt31_test(ieee_results ieee_results.c)
 foreach(name setjmp sigsegv unhandled_filter jump_table alloca int64 complex seh stack_overflow destructor_attribute)
