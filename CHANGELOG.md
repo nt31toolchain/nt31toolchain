@@ -73,6 +73,9 @@ project follows [Semantic Versioning](https://semver.org/).
   paths of later systems): the run-time library takes the prefix off.
 - `check_function_exists` of CMake finds the functions of the run-time
   library (for example `vprintf`).
+- The Windows installers of the toolchain import SDK directories that are
+  given in the installer; before, only the download from archive.org
+  worked.
 - The VNC server in the Startup group also starts when the network is
   not ready yet at the logon: it tries to open its port for 2 minutes.
 - Python starts subprocesses and measures time also on systems without a

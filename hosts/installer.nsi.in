@@ -168,7 +168,9 @@ Section "-Import the Microsoft SDK"
       StrCpy $0 '$0 "$SdkDirectory3"'
     ${EndIf}
     DetailPrint "Importing the Microsoft SDK: $0"
-    nsExec::ExecToLog '"$INSTDIR\bin\nt31-sdk-import.cmd" $0'
+    ; Not through nt31-sdk-import.cmd: cmd.exe takes the first and the last
+    ; quote off a command line with more than two.
+    nsExec::ExecToLog '"$INSTDIR\python\python.exe" "$INSTDIR\share\nt31\sdk-import\nt31_sdk_import.py" --prefix "$INSTDIR" $0'
     Pop $0
     ${If} $0 != 0
       MessageBox MB_OK|MB_ICONEXCLAMATION "The Microsoft SDK was not imported (see the details). Run bin\nt31-sdk-import.cmd <directory> [<directory> ...] when the cause is removed."
