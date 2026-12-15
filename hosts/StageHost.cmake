@@ -40,6 +40,7 @@ if(NOT EXISTS ${STAGE}/bin/clang.exe OR NOT EXISTS ${STAGE}/bin/lld-link.exe)
   message(FATAL_ERROR "The cross build of LLVM in ${LLVM} has no clang.exe or lld-link.exe")
 endif()
 file(COPY ${SOURCE}/sdk/windows/nt31-sdk-import.cmd DESTINATION ${STAGE}/bin)
+file(COPY ${SOURCE}/sdk/windows/nt31_prompt.py DESTINATION ${STAGE}/share/nt31)
 
 # The Python of the import.
 file(COPY ${PYTHON}/ DESTINATION ${STAGE}/python)

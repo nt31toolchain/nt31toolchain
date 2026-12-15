@@ -8,6 +8,10 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The Windows installers of the toolchain make a group in the Program
+  Manager (Start menu on later systems) with a command prompt for each
+  target processor, ready for clang, CMake and Ninja, and an item that
+  imports more SDKs.
 - A port of Ninja 1.13.2, the build system, for Windows NT 3.x. Its
   installer can add the directory to the `PATH` of the user.
 - The Windows API layer has `GetSystemTimes` (it fails: Windows NT 3.x

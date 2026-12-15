@@ -1,8 +1,11 @@
 ; Installer of the NT 3.1 SDK toolchain for a Windows host, made by
 ; hosts/CMakeLists.txt from installer.nsi.in; do not edit.
-; It copies the toolchain and the selected optional libraries, and imports
-; the SDKs from archive.org or from SDK directories with nt31-sdk-import and
-; the Python of the package. It has no part of a Microsoft SDK.
+; It copies the toolchain and the selected optional libraries, makes the
+; group of the toolchain (Program Manager, or Start menu), and imports the
+; SDKs from archive.org or from SDK directories with nt31-sdk-import and the
+; Python of the package, which adds the command prompt items of the targets.
+; It has no part of a Microsoft SDK. Options of a silent installation (/S):
+; /DOWNLOAD=0 (no archive.org), /SDK=<directory or image>[,...].
 @installer_target_line@
 Unicode true
 ; The stubs of the NSIS port have no solid compression.
@@ -10,6 +13,9 @@ SetCompressor lzma
 !include MUI2.nsh
 !include nsDialogs.nsh
 !include LogicLib.nsh
+!include FileFunc.nsh
+!include WordFunc.nsh
+!include ProgMan.nsh
 
 !define NAME "NT 3.1 SDK toolchain"
 !define VERSION "@version@"
@@ -27,6 +33,7 @@ RequestExecutionLevel user
 Var SdkDirectory1
 Var SdkDirectory2
 Var SdkDirectory3
+Var SdkList
 Var SdkField1
 Var SdkField2
 Var SdkField3
@@ -34,7 +41,7 @@ Var SdkDownload
 Var SdkDownloadBox
 
 !define MUI_ICON "@source@/cmake/nt31-toolchain.ico"
-!define MUI_UNICON "@source@/cmake/nt31-toolchain.ico"
+!define MUI_UNICON "@uninstall_icon@"
 !insertmacro MUI_PAGE_LICENSE "@source@/LICENSE"
 !insertmacro MUI_PAGE_COMPONENTS
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE DirectoryLeave
@@ -58,6 +65,14 @@ Page custom SdkPage SdkPageLeave
 ; is a directory on the system drive there.
 Function .onInit
   StrCpy $SdkDownload ${BST_CHECKED}
+  ${GetParameters} $1
+  ClearErrors
+  ${GetOptions} $1 "/DOWNLOAD=" $2
+  ${IfNot} ${Errors}
+  ${AndIf} $2 == "0"
+    StrCpy $SdkDownload ${BST_UNCHECKED}
+  ${EndIf}
+  ${GetOptions} $1 "/SDK=" $SdkList
   StrCmp $INSTDIR "" 0 done
   StrCpy $INSTDIR "$LOCALAPPDATA\Programs\nt31-sdk"
   ReadRegStr $0 HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion" "CurrentVersion"
@@ -146,6 +161,21 @@ Section "Toolchain" SectionToolchain
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" '"$INSTDIR\uninstall.exe"'
 SectionEnd
 
+; The items of the installation; the SDK import adds those of the command
+; prompts. The Program Manager takes a command without quotes: short names.
+Section "-Program group"
+  GetFullPathName /SHORT $1 "$INSTDIR\python\python.exe"
+  GetFullPathName /SHORT $2 "$INSTDIR\share\nt31\sdk-import\nt31_sdk_import.py"
+  GetFullPathName /SHORT $3 "$INSTDIR\share\nt31\nt31.ico"
+  GetFullPathName /SHORT $4 "$INSTDIR\uninstall.exe"
+  ClearErrors
+  ${ProgManCreateGroup} "${NAME}"
+  ${ProgManAddItem} "${NAME}" "Import SDKs" "$1 $2 --interactive" "$3" 0
+  ${ProgManAddItem} "${NAME}" "Remove ${NAME}" "$4" "$4" 0
+  IfErrors 0 +2
+    DetailPrint "No program group was made."
+SectionEnd
+
 SectionGroup "Libraries for the targets" SectionLibraries
 @installer_library_sections@
 SectionGroupEnd
@@ -153,6 +183,7 @@ SectionGroupEnd
 ; After the libraries: the import reads the headers of the installation.
 Section "-Import the Microsoft SDK"
   ${If} $SdkDirectory1 != ""
+  ${OrIf} $SdkList != ""
   ${OrIf} $SdkDownload == ${BST_CHECKED}
     StrCpy $0 ""
     ${If} $SdkDownload == ${BST_CHECKED}
@@ -167,13 +198,17 @@ Section "-Import the Microsoft SDK"
     ${If} $SdkDirectory3 != ""
       StrCpy $0 '$0 "$SdkDirectory3"'
     ${EndIf}
+    ${If} $SdkList != ""
+      ${WordReplace} $SdkList "," '" "' "+" $1
+      StrCpy $0 '$0 "$1"'
+    ${EndIf}
     DetailPrint "Importing the Microsoft SDK: $0"
     ; Not through nt31-sdk-import.cmd: cmd.exe takes the first and the last
     ; quote off a command line with more than two.
     nsExec::ExecToLog '"$INSTDIR\python\python.exe" "$INSTDIR\share\nt31\sdk-import\nt31_sdk_import.py" --prefix "$INSTDIR" $0'
     Pop $0
     ${If} $0 != 0
-      MessageBox MB_OK|MB_ICONEXCLAMATION "The Microsoft SDK was not imported (see the details). Run bin\nt31-sdk-import.cmd <directory> [<directory> ...] when the cause is removed."
+      MessageBox MB_OK|MB_ICONEXCLAMATION "The Microsoft SDK was not imported (see the details). Use the item Import SDKs when the cause is removed." /SD IDOK
     ${EndIf}
   ${EndIf}
 SectionEnd
@@ -182,6 +217,7 @@ Section "Uninstall"
   IfFileExists "$INSTDIR\bin\clang.exe" +3
     MessageBox MB_OK|MB_ICONSTOP "${NAME} was not found in $INSTDIR."
     Abort
+  ${ProgManDeleteGroup} "${NAME}"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
   DeleteRegKey HKCU "Software\NT31 SDK"
   RMDir /r "$INSTDIR"

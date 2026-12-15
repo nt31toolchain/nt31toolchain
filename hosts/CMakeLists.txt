@@ -12,6 +12,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(nt31-hosts LANGUAGES NONE)
 include(ExternalProject)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(source ${CMAKE_CURRENT_SOURCE_DIR}/..)
 list(APPEND CMAKE_MODULE_PATH ${source}/cmake)
 include(NT31LLVMOptions)
@@ -142,12 +143,19 @@ foreach(library ${libraries})
   endforeach()
   string(APPEND installer_library_sections "  SectionEnd\n")
 endforeach()
+set(nsis ${CMAKE_BINARY_DIR}/nsis/dist/nsis)
+set(uninstall_icon ${CMAKE_BINARY_DIR}/uninstall.ico)
 configure_file(installer.nsi.in installer.nsi @ONLY)
 
-set(nsis ${CMAKE_BINARY_DIR}/nsis/dist/nsis)
 add_custom_target(installer ALL
   COMMAND ${CMAKE_COMMAND} -DSDK=${NT31_SDK} -DSTAGE=${stage} -DLLVM=${llvm}/install -DSOURCE=${source}
           -DPYTHON=${CMAKE_BINARY_DIR}/python/dist/python -P ${CMAKE_CURRENT_SOURCE_DIR}/StageHost.cmake
+  # The icon of the command prompt items, with the 16-colour images of
+  # Windows NT 3.x.
+  COMMAND ${Python3_EXECUTABLE} ${source}/ports/cmake/nt3_icon.py ${source}/cmake/nt31-toolchain.ico
+          ${stage}/share/nt31/nt31.ico
+  COMMAND ${Python3_EXECUTABLE} ${source}/ports/cmake/nt3_icon.py
+          ${nsis}/Contrib/Graphics/Icons/modern-uninstall.ico ${uninstall_icon}
   COMMAND ${CMAKE_COMMAND} -E env NSISDIR=${nsis} ${nsis}/makensis -V2 ${CMAKE_BINARY_DIR}/installer.nsi
   DEPENDS llvm python nsis
   COMMENT "Making ${installer}"

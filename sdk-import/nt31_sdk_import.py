@@ -34,6 +34,12 @@ Options:
                    (default: <prefix>/msdk-sources)
   --header-map     only write msdk/headers.yaml again
   --quiet          no progress messages (the report is shown)
+  --interactive    (Windows) ask for more sources, import them together with
+                   those of msdk/SOURCES, and wait for Enter at the end
+  --program-items  (Windows) only give the group of the toolchain the command
+                   prompt items of the imported targets
+After an import on Windows, the group of the toolchain gets a command prompt
+item for each target that the imported SDKs support (program_items.py).
 """
 import argparse
 import hashlib
@@ -185,7 +191,8 @@ class Source:
         self.crt = {}
 
     def label(self):
-        return self.name if self.known else "%s (not a known version)" % self.name
+        # None: not compared with the lists of known files.
+        return "%s (not a known version)" % self.name if self.known is False else self.name
 
 
 def detect(path):
@@ -543,6 +550,76 @@ def report(sources, api, targets):
     return "\n".join(out)
 
 
+def previous_sources(prefix):
+    """The sources of the last import (msdk/SOURCES) that are still there."""
+    try:
+        with open(os.path.join(prefix, "msdk", "SOURCES")) as f:
+            return [line.strip() for line in f if line.strip() and os.path.isdir(line.strip())]
+    except OSError:
+        return []
+
+
+def writable(directory):
+    try:
+        os.makedirs(directory, exist_ok=True)
+        with tempfile.TemporaryFile(dir=directory):
+            return True
+    except OSError:
+        return False
+
+
+def interactive(prefix):
+    """The import of the item "Import SDKs": shows what the last import
+    gives, asks for more sources and imports all of them again."""
+    def finish(text=None):
+        if text:
+            print(text)
+        input("Press Enter to close this window.")
+
+    print("Import of Microsoft SDKs into %s\n" % prefix)
+    previous = previous_sources(prefix)
+    sources = [source for source in map(detect, previous) if source is not None]
+    if sources:
+        sources.sort(key=lambda source: KINDS.index(source.kind))
+        targets = plan(sources)
+        print(report(sources, sources[0], targets) + "\n")
+        if all(not target.missing and target.static for target in targets):
+            return finish("Each target processor is there, also with the static C runtime: there is "
+                          "nothing more to import.")
+    else:
+        print("No SDK is imported. The Windows NT 3.1 SDK is necessary (the directory MSTOOLS of its "
+              "CD-ROM, or its image).\n")
+    if not writable(os.path.join(prefix, "msdk")):
+        if sys.getwindowsversion().major >= 6:
+            print("The installation is not writable for this user: the import starts as administrator.")
+            arguments = '"%s" --prefix "%s" --interactive' % (os.path.abspath(__file__), prefix)
+            import ctypes
+            if ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, arguments, None, 1) > 32:
+                return
+        return finish("nt31-sdk-import: %s is not writable for this user. An administrator must import the "
+                      "SDKs." % os.path.join(prefix, "msdk"))
+    added = []
+    while True:
+        answer = input("A directory or image file of an SDK, d for the images of archive.org, "
+                       "or Enter to start: ").strip().strip('"')
+        if not answer:
+            break
+        if answer.lower() == "d":
+            added.append("--download")
+        elif os.path.isfile(answer) and answer.lower().endswith((".iso", ".zip")):
+            added.append(answer)
+        elif os.path.isdir(answer) and detect(os.path.abspath(answer)) is not None:
+            added.append(answer)
+        else:
+            print("%s is not an image file or a known SDK or compiler directory." % answer)
+    if not added:
+        return finish()
+    # --download takes a value: it comes last.
+    added.sort(key=lambda entry: entry == "--download")
+    command = [sys.executable, os.path.abspath(__file__), "--prefix", prefix] + previous + added
+    finish(None if subprocess.call(command) == 0 else "The import failed (see above).")
+
+
 def main():
     sources_help = __doc__[__doc__.index("Sources:"):__doc__.index("\nOptions:")]
     parser = argparse.ArgumentParser(prog="nt31-sdk-import", description=__doc__.split("\n\n")[0],
@@ -556,6 +633,8 @@ def main():
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--header-map", action="store_true")
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--interactive", action="store_true")
+    parser.add_argument("--program-items", action="store_true")
     # For the CMake build: with --check, two lines with the targets and the
     # targets with a static C runtime, as CMake lists.
     parser.add_argument("--cmake-summary", action="store_true", help=argparse.SUPPRESS)
@@ -569,6 +648,12 @@ def main():
     prefix = os.path.abspath(arguments.prefix or os.path.join(HERE, "..", "..", ".."))
     if arguments.header_map:
         header_map.write(prefix)
+        return
+    if arguments.program_items:
+        import program_items
+        sys.exit(0 if program_items.update(prefix, say) else 1)
+    if arguments.interactive:
+        interactive(prefix)
         return
     cache = os.path.abspath(arguments.sources or os.path.join(prefix, "msdk-sources"))
     directories = []
@@ -673,8 +758,13 @@ def main():
         f.write("Made by nt31-sdk-import. The files in this directory are derived from the\n"
                 "sources below and are subject to their licences; they are not a part of the\n"
                 "toolchain.\n\n" + text + "\n")
+    with open(os.path.join(msdk, "SOURCES"), "w") as f:
+        f.write("".join(source.root + "\n" for source in sources))
     say("The SDK is imported into %s" % msdk)
     print(text)
+    if os.name == "nt":
+        import program_items
+        program_items.update(prefix, say)
 
 
 if __name__ == "__main__":
