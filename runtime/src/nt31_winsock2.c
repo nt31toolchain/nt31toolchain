@@ -705,7 +705,7 @@ SOCKET WSAAPI WSASocketW(int family, int type, int protocol, LPWSAPROTOCOL_INFOW
 
 SOCKET WSAAPI WSASocketA(int family, int type, int protocol, LPWSAPROTOCOL_INFOA info, GROUP group,
                          DWORD flags) {
-    return WSASocketW(family, type, protocol, info, group, flags);
+    return WSASocketW(family, type, protocol, (LPWSAPROTOCOL_INFOW)info, group, flags);
 }
 
 int WSAAPI WSADuplicateSocketW(SOCKET socket, DWORD process, LPWSAPROTOCOL_INFOW info) {
@@ -729,7 +729,13 @@ int WSAAPI WSADuplicateSocketW(SOCKET socket, DWORD process, LPWSAPROTOCOL_INFOW
 }
 
 int WSAAPI WSADuplicateSocketA(SOCKET socket, DWORD process, LPWSAPROTOCOL_INFOA info) {
-    return WSADuplicateSocketW(socket, process, info);
+    WSAPROTOCOL_INFOW wide;
+    if (WSADuplicateSocketW(socket, process, &wide) != 0)
+        return SOCKET_ERROR;
+    memset(info, 0, sizeof(*info));
+    info->dwProviderReserved = wide.dwProviderReserved;
+    info->dwCatalogEntryId = wide.dwCatalogEntryId;
+    return 0;
 }
 
 int WSAAPI WSAPoll(LPWSAPOLLFD sockets, ULONG count, INT timeout) {

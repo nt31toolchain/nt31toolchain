@@ -170,8 +170,8 @@ VOID WINAPI SetFileApisToANSI(VOID);
 
 /* Thread API of later Windows versions that libc++'s thread support uses.
    Implemented in nt31_threads.c with Windows NT 3.1 primitives (events,
-   thread-local storage) and atomic instructions. The slim lock is a
-   spin-and-yield lock for short critical sections. */
+   thread-local storage) and atomic instructions. The slim reader/writer
+   lock is a spin-and-yield lock for short critical sections. */
 typedef struct _RTL_SRWLOCK {
     PVOID Ptr;
 } SRWLOCK, *PSRWLOCK;
@@ -181,9 +181,13 @@ typedef struct _RTL_CONDITION_VARIABLE {
 typedef union _RTL_RUN_ONCE {
     PVOID Ptr;
 } INIT_ONCE, *PINIT_ONCE;
-#define SRWLOCK_INIT {0}
-#define CONDITION_VARIABLE_INIT {0}
-#define INIT_ONCE_STATIC_INIT {0}
+#define RTL_SRWLOCK_INIT {0}
+#define RTL_CONDITION_VARIABLE_INIT {0}
+#define RTL_RUN_ONCE_INIT {0}
+#define SRWLOCK_INIT RTL_SRWLOCK_INIT
+#define CONDITION_VARIABLE_INIT RTL_CONDITION_VARIABLE_INIT
+#define INIT_ONCE_STATIC_INIT RTL_RUN_ONCE_INIT
+#define CONDITION_VARIABLE_LOCKMODE_SHARED 0x1
 typedef BOOL(WINAPI *PINIT_ONCE_FN)(PINIT_ONCE initOnce, PVOID parameter, PVOID *context);
 typedef VOID(WINAPI *PFLS_CALLBACK_FUNCTION)(PVOID data);
 #ifndef FLS_OUT_OF_INDEXES
@@ -193,9 +197,13 @@ typedef VOID(WINAPI *PFLS_CALLBACK_FUNCTION)(PVOID data);
 VOID WINAPI AcquireSRWLockExclusive(PSRWLOCK lock);
 BOOLEAN WINAPI TryAcquireSRWLockExclusive(PSRWLOCK lock);
 VOID WINAPI ReleaseSRWLockExclusive(PSRWLOCK lock);
+VOID WINAPI AcquireSRWLockShared(PSRWLOCK lock);
+BOOLEAN WINAPI TryAcquireSRWLockShared(PSRWLOCK lock);
+VOID WINAPI ReleaseSRWLockShared(PSRWLOCK lock);
 VOID WINAPI WakeConditionVariable(PCONDITION_VARIABLE condition);
 VOID WINAPI WakeAllConditionVariable(PCONDITION_VARIABLE condition);
 BOOL WINAPI SleepConditionVariableSRW(PCONDITION_VARIABLE condition, PSRWLOCK lock, DWORD milliseconds, ULONG flags);
+BOOL WINAPI SleepConditionVariableCS(PCONDITION_VARIABLE condition, PCRITICAL_SECTION section, DWORD milliseconds);
 BOOL WINAPI InitOnceExecuteOnce(PINIT_ONCE initOnce, PINIT_ONCE_FN function, PVOID parameter, PVOID *context);
 /* The synchronous form; INIT_ONCE_ASYNC is handled as synchronous. */
 #define INIT_ONCE_CHECK_ONLY 0x00000001UL
@@ -232,6 +240,16 @@ HANDLE WINAPI CreateThread(LPSECURITY_ATTRIBUTES security, DWORD stackSize, LPTH
 #define PROCESSOR_ARCHITECTURE_ALPHA 2
 #define PROCESSOR_ARCHITECTURE_PPC 3
 #define PROCESSOR_ARCHITECTURE_UNKNOWN 0xFFFF
+#endif
+#ifndef PROCESSOR_ARCHITECTURE_AMD64
+#define PROCESSOR_ARCHITECTURE_SHX 4
+#define PROCESSOR_ARCHITECTURE_ARM 5
+#define PROCESSOR_ARCHITECTURE_IA64 6
+#define PROCESSOR_ARCHITECTURE_ALPHA64 7
+#define PROCESSOR_ARCHITECTURE_MSIL 8
+#define PROCESSOR_ARCHITECTURE_AMD64 9
+#define PROCESSOR_ARCHITECTURE_IA32_ON_WIN64 10
+#define PROCESSOR_ARCHITECTURE_ARM64 12
 #endif
 VOID WINAPI __nt31_GetSystemInfo(LPSYSTEM_INFO information);
 #define GetSystemInfo __nt31_GetSystemInfo
@@ -283,6 +301,19 @@ typedef struct _OSVERSIONINFOEXW {
     BYTE wProductType;
     BYTE wReserved;
 } OSVERSIONINFOEXW, *LPOSVERSIONINFOEXW;
+typedef struct _OSVERSIONINFOEXA {
+    DWORD dwOSVersionInfoSize;
+    DWORD dwMajorVersion;
+    DWORD dwMinorVersion;
+    DWORD dwBuildNumber;
+    DWORD dwPlatformId;
+    CHAR szCSDVersion[128];
+    WORD wServicePackMajor;
+    WORD wServicePackMinor;
+    WORD wSuiteMask;
+    BYTE wProductType;
+    BYTE wReserved;
+} OSVERSIONINFOEXA, *LPOSVERSIONINFOEXA;
 #ifdef UNICODE
 typedef OSVERSIONINFOW OSVERSIONINFO, *LPOSVERSIONINFO;
 #define GetVersionEx GetVersionExW
@@ -419,6 +450,9 @@ NT31_INTERLOCKED LONG WINAPI InterlockedAdd(LONG volatile *target, LONG value) {
 NT31_INTERLOCKED LONG WINAPI InterlockedOr(LONG volatile *target, LONG value) { return __sync_fetch_and_or(target, value); }
 NT31_INTERLOCKED LONG WINAPI InterlockedAnd(LONG volatile *target, LONG value) { return __sync_fetch_and_and(target, value); }
 NT31_INTERLOCKED LONG WINAPI InterlockedXor(LONG volatile *target, LONG value) { return __sync_fetch_and_xor(target, value); }
+NT31_INTERLOCKED LONG WINAPI InterlockedExchangeNoFence(LONG volatile *target, LONG value) {
+    return __atomic_exchange_n(target, value, __ATOMIC_RELAXED);
+}
 NT31_INTERLOCKED PVOID WINAPI InterlockedExchangePointer(PVOID volatile *target, PVOID value) {
     return __atomic_exchange_n(target, value, __ATOMIC_SEQ_CST);
 }

@@ -475,7 +475,7 @@ TEST(wide_names_of_later_runtimes)
 {
     wchar_t *program = NULL, module[MAX_PATH], path[MAX_PATH];
     char text[8] = "";
-    int fd = 0;
+    int fd = 0, other = 0;
 
     munit_assert_int(_get_wpgmptr(&program), ==, 0);
     GetModuleFileNameW(NULL, module, MAX_PATH);
@@ -506,6 +506,22 @@ TEST(wide_names_of_later_runtimes)
     munit_assert_int(_wsopen_s(&fd, path, _O_RDONLY, _SH_DENYNO, 0), ==, ENOENT);
     munit_assert_int(fd, ==, -1);
     munit_assert_int(_wsopen_s(NULL, path, _O_RDONLY, _SH_DENYNO, 0), ==, EINVAL);
+    {
+        int mode = 0, old = 0;
+        munit_assert_int(_get_fmode(&old), ==, 0);
+        munit_assert_int(_set_fmode(_O_BINARY), ==, 0);
+        munit_assert_int(_get_fmode(&mode), ==, 0);
+        munit_assert_int(mode, ==, _O_BINARY);
+        munit_assert_int(_set_fmode(0x1234), ==, EINVAL);
+        munit_assert_int(_set_fmode(old), ==, 0);
+    }
+    munit_assert_int(_sopen_s(&fd, "nt31so.tmp", _O_CREAT | _O_TRUNC | _O_RDWR, _SH_DENYRW, _S_IREAD | _S_IWRITE),
+                     ==, 0);
+    munit_assert_int(fd, >=, 0);
+    munit_assert_int(_sopen_s(&other, "nt31so.tmp", _O_RDONLY, _SH_DENYNO, 0), ==, EACCES);
+    munit_assert_int(other, ==, -1);
+    _close(fd);
+    remove("nt31so.tmp");
     /* The sharing modes of <io.h> with an own share.h of the program (crt_own_share.c). */
     munit_assert_int(sharing_mode_deny_none(), ==, _SH_DENYNO);
 

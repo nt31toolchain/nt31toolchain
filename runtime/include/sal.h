@@ -52,6 +52,7 @@
 #define _COM_Outptr_opt_
 #define _Deref_out_
 #define _Deref_out_opt_
+#define _Deref_out_range_(low, high)
 #define _Ret_
 #define _Ret_maybenull_
 #define _Ret_notnull_

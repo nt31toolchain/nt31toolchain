@@ -2,6 +2,7 @@
    (runtime/nt31_wide.c). */
 #include <direct.h>
 #include <errno.h>
+#include <share.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <wchar.h>
@@ -20,6 +21,7 @@ int main(void)
 {
     wchar_t drive[_MAX_DRIVE], directory[_MAX_DIR], name[_MAX_FNAME], extension[_MAX_EXT];
     wchar_t current[_MAX_PATH], of_drive[_MAX_PATH], small[4];
+    FILE *file;
 
     _wsplitpath(L"c:\\one\\two.d/file.tar.gz", drive, directory, name, extension);
     CHECK(wcscmp(drive, L"c:") == 0);
@@ -41,6 +43,15 @@ int main(void)
     CHECK(_wgetdcwd(0, of_drive, _MAX_PATH) != NULL);
     CHECK(_wcsicmp(current, of_drive) == 0);
     CHECK(_wgetdcwd(0, small, 2) == NULL);
+
+    file = _wfsopen(L"widepath.tmp", L"w", _SH_DENYWR);
+    CHECK(file != NULL);
+    if (file) {
+        CHECK(_wfsopen(L"widepath.tmp", L"w", _SH_DENYNO) == NULL);
+        CHECK(fputs("x", file) >= 0);
+        fclose(file);
+        CHECK(_wremove(L"widepath.tmp") == 0);
+    }
 
     if (failures == 0)
         printf("widepath: PASS\n");

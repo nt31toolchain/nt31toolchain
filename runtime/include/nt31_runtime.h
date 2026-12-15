@@ -116,12 +116,10 @@ double __cdecl hypot(double x, double y) __asm__("__nt31_hypot");
 #if defined(_DLL) && !defined(_M_IX86)
 double __cdecl pow(double x, double y) __asm__("__nt31_pow");
 #endif
-/* Intrinsics of <intrin.h> that clang has only for x86 and ARM; libc++
-   uses _BitScanForward. */
-#if !defined(_M_IX86)
+/* Intrinsics of <intrin.h>, which later SDK versions declare in <winnt.h>;
+   for x86 clang has them, for the other processors the runtime. */
 unsigned char _BitScanForward(unsigned long *index, unsigned long mask);
 unsigned char _BitScanReverse(unsigned long *index, unsigned long mask);
-#endif
 
 /* The SDK has no 64-bit integers and no wide float parsing. */
 long long strtoll(const char *nptr, char **endptr, int base);
@@ -187,6 +185,7 @@ errno_t rand_s(unsigned int *value);
    functions. The name is converted to the ANSI code page. */
 struct _iobuf;
 struct _iobuf *_wfopen(const wchar_t *name, const wchar_t *mode);
+struct _iobuf *_wfsopen(const wchar_t *name, const wchar_t *mode, int share);
 /* fopen with the mode "x" of C11 (the file must not exist); the function
    of the runtime of 1993 does not know it. */
 #pragma clang diagnostic push
@@ -229,7 +228,10 @@ void(__cdecl *__cdecl signal(int sig, void(__cdecl *handler)(int)))(int) NT31_RU
    locale. */
 static __inline int __ascii_iswalpha(int c) { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'); }
 int _wopen(const wchar_t *name, int flags, ...);
+errno_t _sopen_s(int *fd, const char *name, int flags, int share, int mode);
 errno_t _wsopen_s(int *fd, const wchar_t *name, int flags, int share, int mode);
+errno_t _set_fmode(int mode);
+errno_t _get_fmode(int *mode);
 /* The path of the program, as the variable _wpgmptr of later runtimes. */
 errno_t _get_wpgmptr(wchar_t **program);
 #ifndef _OFF_T_DEFINED

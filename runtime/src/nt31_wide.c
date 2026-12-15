@@ -13,6 +13,7 @@
 #include <process.h>
 #include <direct.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <io.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -37,6 +38,17 @@ static int to_ansi(const wchar_t *wide, char *narrow, int size)
 
 NT31_CRT_WEAK int _wsopen_s(int *fd, const wchar_t *path, int flags, int share, int mode)
 {
+NT31_CRT_WEAK int _sopen_s(int *fd, const char *path, int flags, int share, int mode)
+{
+    if (fd == NULL)
+        return EINVAL;
+    *fd = -1;
+    if (path == NULL)
+        return EINVAL;
+    *fd = _sopen(path, flags, share, mode);
+    return *fd == -1 ? errno : 0;
+}
+
     char narrow[MAX_PATH * 2];
 
     if (fd == NULL)
@@ -52,6 +64,25 @@ NT31_CRT_WEAK int _wsopen_s(int *fd, const wchar_t *path, int flags, int share, 
 
 NT31_CRT_WEAK int _get_wpgmptr(wchar_t **program)
 {
+/* The default mode of new files, as the functions of later runtimes; with
+   the DLL runtime _fmode is the variable of crtdll.dll. */
+NT31_CRT_WEAK int _set_fmode(int mode)
+{
+    if (mode != _O_TEXT && mode != _O_BINARY)
+        return EINVAL;
+    _fmode = mode;
+    return 0;
+}
+
+NT31_CRT_WEAK int _get_fmode(int *mode)
+{
+    if (mode == NULL)
+        return EINVAL;
+    /* 0 is the text mode of the runtime of 1993. */
+    *mode = _fmode == 0 ? _O_TEXT : _fmode;
+    return 0;
+}
+
     static wchar_t path[MAX_PATH];
 
     if (program == NULL)

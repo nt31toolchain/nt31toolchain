@@ -8,6 +8,10 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The run-time library has shared slim reader/writer locks,
+  `SleepConditionVariableCS`, `_wfsopen`, `_sopen_s`, `_set_fmode`,
+  `_get_fmode`, the multicast socket options, and the documented layout of
+  `WSAPROTOCOL_INFO`.
 - The OpenSSH installer has the option "Foreground and background
   programs equally responsive" (`/TASKING`). With it, SSH sessions stay
   fast while a program runs in the foreground.

@@ -109,6 +109,75 @@ TEST(locks_and_condition_variables)
     DeleteCriticalSection(&section);
 }
 
+static SRWLOCK shared_lock = SRWLOCK_INIT;
+static CRITICAL_SECTION waiting_section;
+static CONDITION_VARIABLE shared_condition = CONDITION_VARIABLE_INIT;
+static int shared_ready;
+
+/* The exit code: whether this thread got the lock in the given mode. */
+static DWORD WINAPI try_shared(LPVOID unused) { return TryAcquireSRWLockShared(&shared_lock) ? 1 : 0; }
+static DWORD WINAPI try_exclusive(LPVOID unused) { return TryAcquireSRWLockExclusive(&shared_lock) ? 1 : 0; }
+
+static DWORD thread_result(LPTHREAD_START_ROUTINE start)
+{
+    HANDLE thread = CreateThread(NULL, 0, start, NULL, 0, NULL);
+    DWORD code = 2;
+
+    WaitForSingleObject(thread, INFINITE);
+    GetExitCodeThread(thread, &code);
+    CloseHandle(thread);
+    return code;
+}
+
+static DWORD WINAPI signal_shared(LPVOID unused)
+{
+    EnterCriticalSection(&waiting_section);
+    ++shared_ready;
+    LeaveCriticalSection(&waiting_section);
+    WakeConditionVariable(&shared_condition);
+    AcquireSRWLockExclusive(&shared_lock);
+    ++shared_ready;
+    ReleaseSRWLockExclusive(&shared_lock);
+    WakeConditionVariable(&shared_condition);
+    return 0;
+}
+
+TEST(shared_locks_and_critical_section_waits)
+{
+    HANDLE thread;
+
+    /* Readers share the lock; a writer waits for all of them. */
+    AcquireSRWLockShared(&shared_lock);
+    munit_assert_ulong(thread_result(try_shared), ==, 1);
+    munit_assert_ulong(thread_result(try_exclusive), ==, 0);
+    ReleaseSRWLockShared(&shared_lock);
+    munit_assert_ulong(thread_result(try_exclusive), ==, 0);
+    ReleaseSRWLockShared(&shared_lock);
+    munit_assert_ulong(thread_result(try_exclusive), ==, 1);
+    munit_assert_ulong(thread_result(try_shared), ==, 0);
+    ReleaseSRWLockExclusive(&shared_lock);
+
+    InitializeCriticalSection(&waiting_section);
+    EnterCriticalSection(&waiting_section);
+    AcquireSRWLockShared(&shared_lock);
+    thread = CreateThread(NULL, 0, signal_shared, NULL, 0, NULL);
+    while (shared_ready < 1)
+        munit_assert_true(SleepConditionVariableCS(&shared_condition, &waiting_section, 10000));
+    LeaveCriticalSection(&waiting_section);
+    /* The wait in shared mode gives the lock free for the writer. */
+    while (shared_ready < 2)
+        munit_assert_true(SleepConditionVariableSRW(&shared_condition, &shared_lock, 10000,
+                                                    CONDITION_VARIABLE_LOCKMODE_SHARED));
+    ReleaseSRWLockShared(&shared_lock);
+    WaitForSingleObject(thread, INFINITE);
+    CloseHandle(thread);
+    EnterCriticalSection(&waiting_section);
+    munit_assert_false(SleepConditionVariableCS(&shared_condition, &waiting_section, 20));
+    munit_assert_int(GetLastError(), ==, ERROR_TIMEOUT);
+    LeaveCriticalSection(&waiting_section);
+    DeleteCriticalSection(&waiting_section);
+}
+
 static int initializations;
 
 static BOOL WINAPI initialize_once(PINIT_ONCE once, PVOID parameter, PVOID *context)
@@ -334,6 +403,7 @@ static MunitTest tests[] = {
     NT31_TEST_ENTRY(system_information),
     NT31_TEST_ENTRY(interlocked_through_pointer),
     NT31_TEST_ENTRY(locks_and_condition_variables),
+    NT31_TEST_ENTRY(shared_locks_and_critical_section_waits),
     NT31_TEST_ENTRY(once_and_fiber_local_storage),
     NT31_TEST_ENTRY(files),
     NT31_TEST_ENTRY(utf8),

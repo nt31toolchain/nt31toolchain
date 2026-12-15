@@ -15,13 +15,40 @@ static void spin_acquire(volatile LONG *lock) {
 
 static void spin_release(volatile LONG *lock) { __sync_lock_release(lock); }
 
-VOID WINAPI AcquireSRWLockExclusive(PSRWLOCK lock) { spin_acquire((volatile LONG *)&lock->Ptr); }
+/* ---- slim reader/writer lock ----
+   The lock word is 0 when the lock is free, -1 for a writer, and the number
+   of readers otherwise. */
+
+#define SRW_WORD(lock) ((volatile LONG *)&(lock)->Ptr)
 
 BOOLEAN WINAPI TryAcquireSRWLockExclusive(PSRWLOCK lock) {
-    return (BOOLEAN)(__sync_lock_test_and_set((volatile LONG *)&lock->Ptr, 1) == 0);
+    return (BOOLEAN)__sync_bool_compare_and_swap(SRW_WORD(lock), 0, -1);
 }
 
-VOID WINAPI ReleaseSRWLockExclusive(PSRWLOCK lock) { spin_release((volatile LONG *)&lock->Ptr); }
+VOID WINAPI AcquireSRWLockExclusive(PSRWLOCK lock) {
+    int tries = 0;
+    while (!TryAcquireSRWLockExclusive(lock))
+        Sleep(++tries < 32 ? 0 : 1);
+}
+
+VOID WINAPI ReleaseSRWLockExclusive(PSRWLOCK lock) { __sync_lock_release(SRW_WORD(lock)); }
+
+BOOLEAN WINAPI TryAcquireSRWLockShared(PSRWLOCK lock) {
+    LONG readers;
+    while ((readers = *SRW_WORD(lock)) >= 0) {
+        if (__sync_bool_compare_and_swap(SRW_WORD(lock), readers, readers + 1))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+VOID WINAPI AcquireSRWLockShared(PSRWLOCK lock) {
+    int tries = 0;
+    while (!TryAcquireSRWLockShared(lock))
+        Sleep(++tries < 32 ? 0 : 1);
+}
+
+VOID WINAPI ReleaseSRWLockShared(PSRWLOCK lock) { __sync_fetch_and_sub(SRW_WORD(lock), 1); }
 
 BOOL WINAPI SwitchToThread(VOID) {
     Sleep(0);
@@ -209,11 +236,31 @@ static HANDLE wait_event(void) {
     return data->WaitEvent;
 }
 
-BOOL WINAPI SleepConditionVariableSRW(PCONDITION_VARIABLE condition, PSRWLOCK lock, DWORD milliseconds, ULONG flags) {
+/* The lock of a wait: an SRW lock in either mode, or a critical section. */
+typedef enum { LOCK_SRW_EXCLUSIVE, LOCK_SRW_SHARED, LOCK_SECTION } LockKind;
+
+static void lock_release(void *lock, LockKind kind) {
+    if (kind == LOCK_SRW_EXCLUSIVE)
+        ReleaseSRWLockExclusive(lock);
+    else if (kind == LOCK_SRW_SHARED)
+        ReleaseSRWLockShared(lock);
+    else
+        LeaveCriticalSection(lock);
+}
+
+static void lock_acquire(void *lock, LockKind kind) {
+    if (kind == LOCK_SRW_EXCLUSIVE)
+        AcquireSRWLockExclusive(lock);
+    else if (kind == LOCK_SRW_SHARED)
+        AcquireSRWLockShared(lock);
+    else
+        EnterCriticalSection(lock);
+}
+
+static BOOL sleep_condition(PCONDITION_VARIABLE condition, void *lock, LockKind kind, DWORD milliseconds) {
     Waiter self;
     Waiter **link;
     BOOL timedOut = FALSE;
-    (void)flags;
     self.Next = NULL;
     self.Event = wait_event();
     self.Signalled = 0;
@@ -224,7 +271,7 @@ BOOL WINAPI SleepConditionVariableSRW(PCONDITION_VARIABLE condition, PSRWLOCK lo
     *link = &self;
     spin_release(&g_conditionLock);
 
-    ReleaseSRWLockExclusive(lock);
+    lock_release(lock, kind);
     /* The system rounds a timeout down to its clock tick, so the wait can
        end before a deadline that the caller measures with a finer clock;
        wait one tick more. */
@@ -246,12 +293,22 @@ BOOL WINAPI SleepConditionVariableSRW(PCONDITION_VARIABLE condition, PSRWLOCK lo
         if (!timedOut)
             WaitForSingleObject(self.Event, INFINITE);
     }
-    AcquireSRWLockExclusive(lock);
+    lock_acquire(lock, kind);
     if (timedOut) {
         SetLastError(ERROR_TIMEOUT);
         return FALSE;
     }
     return TRUE;
+}
+
+BOOL WINAPI SleepConditionVariableSRW(PCONDITION_VARIABLE condition, PSRWLOCK lock, DWORD milliseconds, ULONG flags) {
+    return sleep_condition(condition, lock,
+                           (flags & CONDITION_VARIABLE_LOCKMODE_SHARED) ? LOCK_SRW_SHARED : LOCK_SRW_EXCLUSIVE,
+                           milliseconds);
+}
+
+BOOL WINAPI SleepConditionVariableCS(PCONDITION_VARIABLE condition, PCRITICAL_SECTION section, DWORD milliseconds) {
+    return sleep_condition(condition, section, LOCK_SECTION, milliseconds);
 }
 
 static void wake(PCONDITION_VARIABLE condition, int all) {

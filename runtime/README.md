@@ -29,7 +29,7 @@ functions of the Windows API.
 | `nt31_sdk.h` | Prefix header: selects the C runtime and names the libraries (`#pragma comment(lib, ...)`) |
 | `nt31_runtime.h` | Prefix header: declarations of later C runtimes, `_WIN32_WINNT` |
 | `winbase.h`, `winuser.h`, `basetsd.h`, `excpt.h` | The SDK header (`#include_next`) and the declarations of later SDK versions |
-| `math.h`, `fenv.h`, `inttypes.h`, `errno.h`, `sys/stat.h`, `string.h`, `wchar.h`, `wctype.h`, `uchar.h` | C99, C11, C++ and later C runtimes |
+| `math.h`, `fenv.h`, `inttypes.h`, `errno.h`, `sys/stat.h`, `string.h`, `wchar.h`, `wctype.h`, `uchar.h`, `stdlib.h` | C99, C11, C++ and later C runtimes |
 | `winsock2.h`, `ws2tcpip.h`, `mswsock.h`, `wspiapi.h` | Windows Sockets 2 on version 1.1 |
 | `sddl.h`, `aclapi.h`, `versionhelpers.h`, `sal.h`, `fibersapi.h`, `winapifamily.h` | Headers of later SDK versions |
 | `nt31_locale.h`, `nt31_utf8.h` | Locale functions for libc++; the UTF-8 code page |

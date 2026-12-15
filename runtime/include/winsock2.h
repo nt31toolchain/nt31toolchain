@@ -67,6 +67,46 @@ struct sockaddr_storage {
 };
 typedef struct sockaddr_storage SOCKADDR_STORAGE, *PSOCKADDR_STORAGE;
 
+/* Multicast: setsockopt of wsock32.dll takes the option numbers of Windows
+   Sockets 1.1 (version 2 has others). The source filters and IPv6 are not
+   there: those options fail. */
+#ifndef IP_MULTICAST_IF
+#define IP_MULTICAST_IF 2
+#define IP_MULTICAST_TTL 3
+#define IP_MULTICAST_LOOP 4
+#define IP_ADD_MEMBERSHIP 5
+#define IP_DROP_MEMBERSHIP 6
+#define IP_TTL 7
+#endif
+#define IP_ADD_SOURCE_MEMBERSHIP 15
+#define IP_DROP_SOURCE_MEMBERSHIP 16
+#define IPV6_HOPLIMIT 21
+#define IPV6_MULTICAST_IF 9
+#define IPV6_MULTICAST_HOPS 10
+#define IPV6_MULTICAST_LOOP 11
+#define IPV6_ADD_MEMBERSHIP 12
+#define IPV6_DROP_MEMBERSHIP 13
+#define MCAST_JOIN_SOURCE_GROUP 45
+#define MCAST_LEAVE_SOURCE_GROUP 46
+struct ip_mreq {
+    struct in_addr imr_multiaddr;
+    struct in_addr imr_interface;
+};
+struct ip_mreq_source {
+    struct in_addr imr_multiaddr;
+    struct in_addr imr_sourceaddr;
+    struct in_addr imr_interface;
+};
+struct ipv6_mreq {
+    struct in6_addr ipv6mr_multiaddr;
+    unsigned int ipv6mr_interface;
+};
+struct group_source_req {
+    ULONG gsr_interface;
+    struct sockaddr_storage gsr_group;
+    struct sockaddr_storage gsr_source;
+};
+
 struct addrinfo {
     int ai_flags;
     int ai_family;
@@ -117,17 +157,64 @@ typedef struct addrinfo ADDRINFOA, *PADDRINFOA;
 /* WSASocket makes a socket as socket() does. The only protocol information
    structure that it accepts is one from WSADuplicateSocket. */
 #define FROM_PROTOCOL_INFO (-1)
+/* getsockopt of version 1.1 does not know this option: it fails. */
+#define SO_PROTOCOL_INFOA 0x2004
+#define SO_PROTOCOL_INFOW 0x2005
+#define XP1_IFS_HANDLES 0x00020000
+#define WSATYPE_NOT_FOUND 10109L
 #define WSA_FLAG_OVERLAPPED 0x01
 #define WSA_FLAG_NO_HANDLE_INHERIT 0x80
-typedef struct _WSAPROTOCOL_INFOW {
-    DWORD dwCatalogEntryId;
+#ifndef GUID_DEFINED
+#define GUID_DEFINED
+typedef struct _GUID {
+    unsigned long Data1;
+    unsigned short Data2;
+    unsigned short Data3;
+    unsigned char Data4[8];
+} GUID;
+#endif
+#define MAX_PROTOCOL_CHAIN 7
+#define WSAPROTOCOL_LEN 255
+typedef struct _WSAPROTOCOLCHAIN {
+    int ChainLen;
+    DWORD ChainEntries[MAX_PROTOCOL_CHAIN];
+} WSAPROTOCOLCHAIN, *LPWSAPROTOCOLCHAIN;
+#define NT31_WSAPROTOCOL_INFO_FIELDS \
+    DWORD dwServiceFlags1;           \
+    DWORD dwServiceFlags2;           \
+    DWORD dwServiceFlags3;           \
+    DWORD dwServiceFlags4;           \
+    DWORD dwProviderFlags;           \
+    GUID ProviderId;                 \
+    DWORD dwCatalogEntryId;          \
+    WSAPROTOCOLCHAIN ProtocolChain;  \
+    int iVersion;                    \
+    int iAddressFamily;              \
+    int iMaxSockAddr;                \
+    int iMinSockAddr;                \
+    int iSocketType;                 \
+    int iProtocol;                   \
+    int iProtocolMaxOffset;          \
+    int iNetworkByteOrder;           \
+    int iSecurityScheme;             \
+    DWORD dwMessageSize;             \
     DWORD dwProviderReserved;
-    int iAddressFamily;
-    int iSocketType;
-    int iProtocol;
-    char reserved[608];
-} WSAPROTOCOL_INFOW, *LPWSAPROTOCOL_INFOW, WSAPROTOCOL_INFOA, *LPWSAPROTOCOL_INFOA;
+typedef struct _WSAPROTOCOL_INFOW {
+    NT31_WSAPROTOCOL_INFO_FIELDS
+    WCHAR szProtocol[WSAPROTOCOL_LEN + 1];
+} WSAPROTOCOL_INFOW, *LPWSAPROTOCOL_INFOW;
+typedef struct _WSAPROTOCOL_INFOA {
+    NT31_WSAPROTOCOL_INFO_FIELDS
+    CHAR szProtocol[WSAPROTOCOL_LEN + 1];
+} WSAPROTOCOL_INFOA, *LPWSAPROTOCOL_INFOA;
+#undef NT31_WSAPROTOCOL_INFO_FIELDS
 typedef WSAPROTOCOL_INFOW WSAPROTOCOL_INFO, *LPWSAPROTOCOL_INFO;
+
+/* The address lists of later systems (GetAdaptersAddresses). */
+typedef struct _SOCKET_ADDRESS {
+    LPSOCKADDR lpSockaddr;
+    INT iSockaddrLength;
+} SOCKET_ADDRESS, *PSOCKET_ADDRESS, *LPSOCKET_ADDRESS;
 typedef unsigned int GROUP;
 
 /* Overlapped socket I/O. On Windows NT a socket is a file handle: WSARecv
