@@ -30,6 +30,9 @@ foreach(target ${NT31_TARGETS})
   foreach(library ${NT31_PACKAGE_LIBS})
     install(DIRECTORY ${CMAKE_BINARY_DIR}/libs-${target}/prefix/${library}/
       DESTINATION ports/${NT31_TRIPLE_${target}}/${library} USE_SOURCE_PERMISSIONS)
+    install(CODE "set(DIRECTORY \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/ports/${NT31_TRIPLE_${target}}/${library}\")
+      set(BUILD_PREFIX [[${CMAKE_BINARY_DIR}/libs-${target}/prefix/${library}]])
+      include([[${CMAKE_CURRENT_LIST_DIR}/NT31RelocatePkgConfig.cmake]])")
     file(GLOB licences LIST_DIRECTORIES false ${CMAKE_SOURCE_DIR}/ports/libs/${library}/src/LICEN[CS]E*
                        ${CMAKE_SOURCE_DIR}/ports/libs/${library}/src/COPYING*
                        ${CMAKE_SOURCE_DIR}/ports/libs/${library}/src/license.terms)

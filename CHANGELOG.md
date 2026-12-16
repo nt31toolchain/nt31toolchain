@@ -87,6 +87,9 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The pkg-config files of the library ports in the package name their
+  installation directory; before, they named the build directory, and a
+  port that found a library through pkg-config failed to configure.
 - Programs on Windows NT 3.1 take paths with the prefix `\\?\` (long
   paths of later systems): the run-time library takes the prefix off.
 - `check_function_exists` of CMake finds the functions of the run-time
