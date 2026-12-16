@@ -155,7 +155,8 @@ function(nt31_copy_source_command variable source project)
     ${project} download ${project}-source-state [[${state}]])")
   set(${variable}
     ${CMAKE_COMMAND} -E rm -rf <SOURCE_DIR>
-    COMMAND ${CMAKE_COMMAND} -E copy_directory ${source} <SOURCE_DIR>
+    COMMAND ${CMAKE_COMMAND} -DSOURCE=${source} -DDESTINATION=<SOURCE_DIR>
+            -P ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/NT31CopySource.cmake
     PARENT_SCOPE)
 endfunction()
 
