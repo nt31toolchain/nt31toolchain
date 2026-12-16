@@ -1,0 +1,245 @@
+# The three parts of the build (docs/building.md) as separate jobs:
+#   image, sdk -> toolchain -> hosts (5), ports (one per port and target) -> release
+#                          -> docs (docs/api-coverage.md up to date)
+# A pull request builds the toolchain for Linux with its tests, runs the
+# tests of i686 on Wine and checks the documents. A push to main builds
+# all parts; a tag v* also makes a draft release with the package and the
+# installers.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    name: Build environment
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: docker
+          tags: nt31-build
+          cache-from: type=gha,scope=nt31-build
+          cache-to: type=gha,mode=max,scope=nt31-build
+
+  sdk:
+    name: Microsoft SDKs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: cache
+        uses: actions/cache@v6
+        with:
+          path: msdk-sources
+          key: msdk-${{ hashFiles('sdk-import/*.sha256', 'sdk-import/sdk_download.py') }}
+      # The files that the SDK import reads, from the CD-ROM images on
+      # archive.org (a licence for their use is the matter of the user).
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          for image in nt31sdk nt31alpha nt351sdk; do
+            python3 sdk-import/sdk_download.py "$image" msdk-sources
+          done
+
+  toolchain:
+    name: Toolchain for Linux
+    needs: [image, sdk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          git submodule update --init --depth 1 --jobs 8 llvm-project third_party/openlibm third_party/ryu \
+            third_party/munit $(git config -f .gitmodules --get-regexp 'submodule\..*\.path' | awk '{print $2}' | grep '^ports/libs/')
+      - uses: ./.github/actions/build-env
+      - run: mkdir -p build/release && mv msdk-sources build/release/msdk-sources
+      - uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-toolchain-${{ github.event_name }}-${{ github.sha }}
+          restore-keys: ccache-toolchain-${{ github.event_name }}-
+      - name: Build
+        run: |
+          .github/build-env.sh cmake --preset release -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          .github/build-env.sh cmake --build --preset release
+      # 32-bit Wine opens its sockets with socketcall(), which the seccomp
+      # profile of some Docker versions denies (docs/building.md).
+      - name: Tests (i686 on Wine)
+        env:
+          NT31_DOCKER_ARGS: --security-opt seccomp=unconfined
+        run: .github/build-env.sh xvfb-run -a cmake --build --preset check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-linux-x86_64
+          path: build/release/nt31-sdk-*-linux-x86_64.sh
+          if-no-files-found: error
+
+  hosts:
+    name: Toolchain for ${{ matrix.host }}
+    if: github.event_name != 'pull_request'
+    needs: toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [windows-x86_64, i686, mipsel, powerpcle, alpha]
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          git submodule update --init --depth 1 --jobs 8 llvm-project ports/apps/python/src \
+            ports/apps/python/launcher ports/apps/nsis/src \
+            $(git config -f .gitmodules --get-regexp 'submodule\..*\.path' | awk '{print $2}' | grep '^ports/libs/')
+      - uses: ./.github/actions/build-env
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-linux-x86_64
+          path: package
+      - run: .github/install-package.sh
+      - uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-host-${{ matrix.host }}-${{ github.sha }}
+          restore-keys: ccache-host-${{ matrix.host }}-
+      - name: Build
+        run: |
+          .github/build-env.sh sh -c 'cd hosts && export NT31_SDK=/src/build/install &&
+            cmake --preset ${{ matrix.host }} -DCMAKE_C_COMPILER_LAUNCHER=ccache &&
+            cmake --build --preset ${{ matrix.host }}'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: host-${{ matrix.host }}
+          path: build/host-${{ matrix.host }}/nt31-sdk-*-setup.exe
+          if-no-files-found: error
+
+  docs:
+    name: Documents up to date
+    needs: toolchain
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/build-env
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-linux-x86_64
+          path: package
+      - run: .github/install-package.sh
+      # The function lists of win32metadata 31.0.4-preview (the version that
+      # docs/api-coverage.md names), in the JSON form of win32json.
+      - name: win32json
+        run: |
+          git init -q win32json
+          git -C win32json remote add origin https://github.com/marlersoft/win32json
+          git -C win32json sparse-checkout set api
+          git -C win32json fetch -q --depth 1 --filter=blob:none origin 071df4995290b72320010ecfc2fca51946b5c6b4
+          git -C win32json checkout -q FETCH_HEAD
+      # The SDK libraries of each processor and the function lists of
+      # winapi/ give docs/api-coverage.md (CMake target api-coverage).
+      - name: docs/api-coverage.md
+        run: |
+          .github/build-env.sh python3 tools/api_coverage.py --sdk /src/build/install \
+            --metadata /src/win32json/api --winapi /src/winapi/api --output /src/docs/api-coverage.md
+          git diff --exit-code docs/api-coverage.md
+
+  ports-list:
+    name: List of the ports
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      ports: ${{ steps.list.outputs.ports }}
+    steps:
+      - uses: actions/checkout@v7
+      # The default list of ports/CMakeLists.txt, as a JSON array.
+      - id: list
+        run: |
+          ports=$(sed -n 's/^set(NT31_PORTS "\([^"]*\)".*/\1/p' ports/CMakeLists.txt)
+          test -n "$ports"
+          echo "ports=$(printf '%s' "$ports" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split(";")))')" >> "$GITHUB_OUTPUT"
+
+  ports:
+    name: ${{ matrix.port }} for ${{ matrix.target }}
+    if: github.event_name != 'pull_request'
+    needs: [toolchain, ports-list]
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [i686, mipsel, powerpcle, alpha]
+        port: ${{ fromJSON(needs.ports-list.outputs.ports) }}
+    steps:
+      - uses: actions/checkout@v7
+      # All ports: a port builds the ports that it needs in the same job
+      # (for example vim needs python). Pale Moon only for its own job.
+      - run: |
+          git submodule update --init --depth 1 --recursive --jobs 8 \
+            $(git config -f .gitmodules --get-regexp 'submodule\..*\.path' | awk '{print $2}' | grep '^ports/' |
+              if [ "${{ matrix.port }}" = palemoon ]; then cat; else grep -v '^ports/apps/palemoon/'; fi)
+      - uses: ./.github/actions/build-env
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-linux-x86_64
+          path: package
+      - run: .github/install-package.sh
+      - uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.port }}-${{ matrix.target }}-${{ github.sha }}
+          restore-keys: ccache-${{ matrix.port }}-${{ matrix.target }}-
+      - name: Build
+        env:
+          CCACHE_MAXSIZE: 500M
+        run: |
+          .github/build-env.sh sh -c 'cd ports && export NT31_SDK=/src/build/install CMAKE_C_COMPILER_LAUNCHER=ccache &&
+            cmake --preset ${{ matrix.target }} -DNT31_PORTS=${{ matrix.port }} && cmake --build --preset ${{ matrix.target }}'
+      # The installers of the port and of the ports that it needs.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ports-${{ matrix.port }}-${{ matrix.target }}
+          path: build/ports-${{ matrix.target }}/dist/installers/*.exe
+          if-no-files-found: error
+
+  release:
+    name: Draft release
+    if: >-
+      always() && startsWith(github.ref, 'refs/tags/v') && needs.toolchain.result == 'success' &&
+      needs.hosts.result == 'success' && needs.ports-list.result == 'success'
+    needs: [toolchain, hosts, ports, ports-list]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Prepare release downloads
+        id: notes
+        env:
+          PORTS: ${{ needs.ports-list.outputs.ports }}
+        run: python3 .github/release_notes.py dist release-assets release-notes.md CHANGELOG.md
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          UNRELEASED: ${{ steps.notes.outputs.unreleased }}
+        run: |
+          release_flags=(--draft)
+          if [ "$UNRELEASED" = true ]; then
+            release_flags+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            "${release_flags[@]}" --title "NT 3.1 Toolchain ${GITHUB_REF_NAME#v}" \
+            --notes-file release-notes.md release-assets/*

@@ -189,7 +189,38 @@ The tests of i686 run under Wine and need a display: run them with
 `xvfb-run -a cmake --build --preset check`. `--init` is necessary for
 this: as the first process of a container, `xvfb-run` waits without end.
 The MinGW-w64 linker keeps all archives of a link open, so the limit of
-open files must be higher than the usual 1024 (`--ulimit`).
+open files must be higher than the usual 1024 (`--ulimit`). The 32-bit
+Wine of Debian 11 opens its sockets with `socketcall()`, which the seccomp
+profile of some Docker versions denies: each Wine program then stops with
+"wine: socket: Function not implemented". With such a Docker version, run
+the tests with `--security-opt seccomp=unconfined`.
+
+## Continuous integration
+
+`.github/workflows/build.yml` builds the three parts on GitHub, each in a
+job of its own, in the build environment of `docker/Dockerfile`:
+
+| Job | Needs | Result |
+| --- | --- | --- |
+| Build environment | | the image, in the cache of GitHub Actions |
+| Microsoft SDKs | | the files of the SDK images from archive.org, in the cache |
+| Toolchain for Linux | both | the preset `release`, the tests of i686 on Wine, the package |
+| Toolchain for *host* | toolchain | the installer for each Windows host |
+| Documents up to date | toolchain | `docs/api-coverage.md` made again from the package (with win32json); the job fails if it differs |
+| List of the ports | | the default list of `ports/CMakeLists.txt` |
+| *port* for *target* | toolchain, list | the installer of one port (and of the ports that it needs) |
+| Draft release | toolchain, hosts, ports, ports list | for a tag `v*`: a draft release with download tables and changesets; unreleased changes are included, noted, and marked as a prerelease |
+
+A pull request builds the toolchain for Linux with its tests, runs the
+tests of i686 on Wine and checks the documents; the hosts and the ports
+are not built. Each job keeps the cache of ccache in GitHub
+Actions; a job of a runner of GitHub may take 6 hours at most. The jobs
+run the steps in the image with `docker run`: an image in the cache of
+GitHub Actions cannot be the container of a job, which the runner needs
+from a registry before the first step. `.github/build-env.sh <command>`
+runs a command in the image `nt31-build`, as the jobs do; `NT31_DOCKER_ARGS`
+gives it more options of `docker run` (the tests of i686 use
+`--security-opt seccomp=unconfined`).
 
 ## Work on the toolchain
 

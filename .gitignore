@@ -5,6 +5,7 @@
 
 # Build directories and results
 /build*/
+/.ccache/
 /out/
 /ports/build/
 __pycache__/

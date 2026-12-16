@@ -99,6 +99,11 @@ nt31_test(ieee_results ieee_results.c)
 foreach(name setjmp sigsegv unhandled_filter jump_table alloca int64 complex seh stack_overflow destructor_attribute)
   nt31_test(${name} ${name}.c)
 endforeach()
+# Wine's crtdll.dll does not call the SIGSEGV handler (docs/internals.md,
+# "Known limits").
+if(NT31_CRT STREQUAL "dll" AND NT31_TEST_LAUNCHER MATCHES "wine")
+  set_tests_properties(sigsegv_O0 sigsegv_O2 PROPERTIES DISABLED ON)
+endif()
 
 # C++: the Microsoft ABI, exceptions, RTTI, libc++. Without C++ exceptions
 # (-fno-exceptions), the tests of exceptions are not built; the others

@@ -145,4 +145,5 @@ The version is in `CMakeLists.txt` and follows
 2. The tests of the installed package on all four targets.
 3. The section `## [Unreleased]` of the changelog becomes
    `## [<version>] - <date>`.
-4. An annotated tag `v<version>`.
+4. An annotated tag `v<version>`. Its push makes a draft release with the
+   package and the installers (`.github/workflows/build.yml`).

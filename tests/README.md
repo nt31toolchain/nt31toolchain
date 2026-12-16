@@ -41,9 +41,9 @@ gets the path of a test program, runs it and gives 0 if the exit code was
 Without a launcher for a target, its tests are built and not run.
 
 Wine does not behave as Windows NT 3.x in all cases. `sigsegv` with the DLL
-C runtime fails under Wine and passes on Windows NT 3.51; other defects are
-visible only on the real system (see `docs/internals.md`, "Known
-limits"). [CONTRIBUTING.md](../CONTRIBUTING.md#tests) gives the system
+C runtime fails under Wine and passes on Windows NT 3.51, so CTest does not
+run it with the Wine launcher; other defects are visible only on the real
+system (see `docs/internals.md`, "Known limits"). [CONTRIBUTING.md](../CONTRIBUTING.md#tests) gives the system
 for each target before a release.
 
 Before a release, also run the tests of a build with only the Windows NT

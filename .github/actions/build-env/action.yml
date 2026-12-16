@@ -1,0 +1,35 @@
+name: Build environment
+description: >-
+  Frees disk space on the runner, loads the image of docker/Dockerfile
+  (nt31-build) from the cache of the job image, and restores the Microsoft
+  SDKs that the job sdk took from archive.org.
+inputs:
+  sdk:
+    description: Restore the SDKs into msdk-sources
+    default: "true"
+runs:
+  using: composite
+  steps:
+    # LLVM, its cross builds and Pale Moon need more than the 14 GB that a
+    # runner has free.
+    - name: Free disk space
+      shell: bash
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+        sudo docker image prune --all --force > /dev/null
+        df -h "$GITHUB_WORKSPACE"
+    - uses: docker/setup-buildx-action@v4
+    - name: Load the build environment
+      uses: docker/build-push-action@v7
+      with:
+        context: docker
+        tags: nt31-build
+        load: true
+        cache-from: type=gha,scope=nt31-build
+    - name: Restore the Microsoft SDKs
+      if: inputs.sdk == 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: msdk-sources
+        key: msdk-${{ hashFiles('sdk-import/*.sha256', 'sdk-import/sdk_download.py') }}
+        fail-on-cache-miss: true
