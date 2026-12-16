@@ -12,6 +12,12 @@ set(cmake_static_libraries ${CMAKE_BINARY_DIR}/cmake-static-libraries.cmake)
 file(WRITE ${cmake_static_libraries} "link_libraries(
   ${NT31_PREFIX_zstd}/lib/zstd_static.lib ${NT31_PREFIX_xz}/lib/lzma.lib
   ${NT31_PREFIX_bzip2}/lib/bz2.lib ${NT31_PREFIX_zlib}/lib/zlibstatic.lib)\n")
+# -mcmodel=large on PowerPC: the programs have more global symbols than the
+# 64 KB TOC of a PowerPC image can address.
+set(cmake_model_flags "")
+if(NT31_TARGET STREQUAL "powerpcle")
+  set(cmake_model_flags " -mcmodel=large")
+endif()
 ExternalProject_Add(cmake
   DEPENDS ${cmake_libraries}
   SOURCE_DIR ${cmake_source}
@@ -19,8 +25,8 @@ ExternalProject_Add(cmake
     -DCMAKE_INSTALL_PREFIX=${NT31_DIST}/cmake
     -DBUILD_TESTING=OFF -DBUILD_CursesDialog=OFF -DBUILD_QtDialog=OFF -DCMake_ENABLE_DEBUGGER=OFF
     -DCMAKE_USE_SYSTEM_LIBRARIES=ON -DCMAKE_USE_SYSTEM_LIBRARY_FORM=OFF -DCMAKE_USE_SYSTEM_LIBRARY_CPPDAP=OFF
-    "-DCMAKE_C_FLAGS=-DLZMA_API_STATIC -DLIBARCHIVE_STATIC -DCURL_STATICLIB -DXML_STATIC"
-    "-DCMAKE_CXX_FLAGS=-DLIBARCHIVE_STATIC -DCURL_STATICLIB -DXML_STATIC"
+    "-DCMAKE_C_FLAGS=-DLZMA_API_STATIC -DLIBARCHIVE_STATIC -DCURL_STATICLIB -DXML_STATIC${cmake_model_flags}"
+    "-DCMAKE_CXX_FLAGS=-DLIBARCHIVE_STATIC -DCURL_STATICLIB -DXML_STATIC${cmake_model_flags}"
     -DCMAKE_PROJECT_INCLUDE=${cmake_static_libraries}
   INSTALL_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target install
   BUILD_ALWAYS ON)

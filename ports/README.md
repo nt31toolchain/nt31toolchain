@@ -44,7 +44,7 @@ other programs.
 | `apps/simutrans` | 125.0.1 | Simutrans with the GDI backend (game and server; pakset not included) | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
 | `apps/openttd` | 15.3 | OpenTTD with the GDI driver and the dedicated server (base graphics not included) | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC |
 | `apps/ninja` | 1.13.2 | Ninja, the build system: `ninja.exe` | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC, Wine, Windows NT 3.1 Alpha |
-| `apps/cmake` | 4.5.1 | CMake: `cmake.exe`, `ctest.exe`, `cpack.exe` (no GUI) | Windows NT 3.1 i386, Windows NT 3.51 MIPS |
+| `apps/cmake` | 4.5.1 | CMake: `cmake.exe`, `ctest.exe`, `cpack.exe` (no GUI) | Windows NT 3.1 i386, Windows NT 3.51 MIPS and PowerPC, Wine, Windows NT 3.1 Alpha |
 
 Each application and the larger library ports (OpenSSL, SQLite, SDL 3,
 Tcl, Tk) have a `README.md` with the state, the details and the limits.

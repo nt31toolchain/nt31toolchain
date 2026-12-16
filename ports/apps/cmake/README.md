@@ -22,9 +22,9 @@ next logon).
 | --- | --- |
 | Windows NT 3.1, i386 | a C and C++ project with the toolchain and Ninja: configure, build; the programs run |
 | Windows NT 3.51, MIPS (RM300) | the same |
+| Windows NT 3.51, PowerPC | the same |
+| Windows NT 3.1, Alpha | the same |
 | Wine (i386) | `cmake --version`, `cmake -P` with a child process |
-
-Not built yet: PowerPC and Alpha.
 
 ## How it is done
 
@@ -35,5 +35,7 @@ Not built yet: PowerPC and Alpha.
 - libuv runs its processes, pipes and waits through the Windows API
   layer (`winapi/`): wait registrations, work items and the completion
   ports of the layer on Windows NT 3.1.
+- PowerPC: the large code model (`-mcmodel=large`), as the programs have
+  more global symbols than the 64 KB TOC can address.
 - Windows NT 3.1 does not take paths with `\\?\`; the run-time library of
   the toolchain takes the prefix off (`runtime/src/nt31_plain_paths.c`).
