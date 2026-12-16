@@ -39,6 +39,8 @@ project follows [Semantic Versioning](https://semver.org/).
   `<triple>-clang++` of the Linux package, and `clang++`, as links to
   `clang.exe` (not as copies of 100 MB), and the command prompts give the
   Meson cross file in `NT31_MESON_CROSS_FILE`.
+- `docs/api-coverage.md` gives the coverage of the Windows API for each
+  target processor, and lists the functions that differ between them.
 - `CreateHardLinkW` and `CreateHardLinkA` make hard links on Windows NT
   3.x too, and the link functions of the run-time library use those of
   later systems. The NSIS port has a plug-in `Link` for links.

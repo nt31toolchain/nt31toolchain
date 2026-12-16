@@ -27,8 +27,13 @@ import os
 import re
 import subprocess
 
-TRIPLES = ("i686-pc-windows-msvc", "mipsel-windows-msvc")
-ARCHITECTURES = ("i386", "mips")
+# Name, directory of the imported SDK libraries, triple of the toolchain.
+ARCHITECTURES = (
+    ("Intel 386", "i386", "i686-pc-windows-msvc"),
+    ("MIPS", "mips", "mipsel-windows-msvc"),
+    ("PowerPC", "ppc", "powerpcle-windows-msvc"),
+    ("Alpha", "alpha", "alpha-windows-msvc"),
+)
 VERSIONS = ("2000", "XP", "Vista", "7", "8", "10", "11")
 # The metadata names the first version of a function; "None" is "no statement",
 # which is usual for the functions of the first systems.
@@ -121,30 +126,34 @@ def main():
     nm = os.path.join(sdk, "bin", "llvm-nm")
 
     functions = read_metadata(arguments.metadata)
-    native = set()
-    for architecture in ARCHITECTURES:
-        native |= library_symbols(nm, glob.glob(os.path.join(sdk, "msdk", "lib", architecture, "*.lib")),
-                                  imports_only=True)
-    own_libraries = []
-    for triple in TRIPLES:
-        own_libraries += glob.glob(os.path.join(sdk, "lib", "nt31", triple, "nt31_*.lib"))
-    own = library_symbols(nm, own_libraries)
-    own |= {name[5:] for name in own if name.startswith("nt31_")}
-    own |= header_macros([os.path.join(sdk, "include", "nt31"), os.path.join(sdk, "msdk", "include", "overlay")])
+    macros = header_macros([os.path.join(sdk, "include", "nt31"), os.path.join(sdk, "msdk", "include", "overlay")])
     stubs = table_stubs(arguments.winapi)
+    # For each architecture: the functions of its SDK import libraries, and
+    # those of the libraries of the toolchain for its triple.
+    native = {}
+    own = {}
+    for title, directory, triple in ARCHITECTURES:
+        native[title] = library_symbols(nm, glob.glob(os.path.join(sdk, "msdk", "lib", directory, "*.lib")),
+                                        imports_only=True)
+        names = library_symbols(nm, glob.glob(os.path.join(sdk, "lib", "nt31", triple, "nt31_*.lib")))
+        own[title] = names | {name[5:] for name in names if name.startswith("nt31_")} | macros
 
-    def state(name):
-        if name in native:
+    def state(name, titles):
+        if any(name in native[title] for title in titles):
             return "sdk"
         if name in stubs:
             return "stub"
-        if name in own:
+        if any(name in own[title] for title in titles):
             return "added"
         return None
 
+    all_titles = [title for title, _, _ in ARCHITECTURES]
     by_dll = collections.defaultdict(list)
+    # The state of each function for each architecture.
+    states = {}
     for name, (dll, version) in functions.items():
-        by_dll[dll].append((name, VERSIONS.index(version), state(name)))
+        by_dll[dll].append((name, VERSIONS.index(version), state(name, all_titles)))
+        states[name] = {title: state(name, [title]) for title in all_titles}
 
     def count(entries, version_index, states):
         entries = [entry for entry in entries if entry[1] <= version_index]
@@ -182,20 +191,27 @@ def main():
                "  the SDK of Windows NT 3.1. The numbers are about what links.\n"
                "- The metadata gives the first version that Microsoft supports today. For some\n"
                "  old functions that is a later version than the first one with the function;\n"
-               "  thus a percentage can be higher for a later version.\n")
+               "  thus a percentage can be higher for a later version.\n"
+               "- The summary has a row for each target processor: each has its own SDK import\n"
+               "  libraries and its own libraries of the toolchain. The other sections count a\n"
+               "  function if one of the processors has it; the last section lists the\n"
+               "  differences.\n")
 
     out.append("## Summary\n")
-    out.append("| Compared with Windows | " + " | ".join(VERSIONS) + " |")
-    out.append("|---|" + "---:|" * len(VERSIONS))
-    for title, entries in (("Libraries of which the SDK has a part", covered_entries),
+    for scope, entries in (("Libraries of which the SDK has a part", covered_entries),
                            ("All libraries of the metadata", all_entries)):
-        cells = []
-        for index in range(len(VERSIONS)):
-            works, total = count(entries, index, ("sdk", "added"))
-            links, _ = count(entries, index, ("sdk", "added", "stub"))
-            cells.append("%s (%s) of %d" % (percent(works, total), percent(links, total), total))
-        out.append("| %s | %s |" % (title, " | ".join(cells)))
-    out.append("")
+        out.append("%s:\n" % scope)
+        out.append("| Processor | " + " | ".join(VERSIONS) + " |")
+        out.append("|---|" + "---:|" * len(VERSIONS))
+        for title in all_titles:
+            per_architecture = [(name, version, states[name][title]) for name, version, _ in entries]
+            cells = []
+            for index in range(len(VERSIONS)):
+                works, total = count(per_architecture, index, ("sdk", "added"))
+                links, _ = count(per_architecture, index, ("sdk", "added", "stub"))
+                cells.append("%s (%s) of %d" % (percent(works, total), percent(links, total), total))
+            out.append("| %s | %s |" % (title, " | ".join(cells)))
+        out.append("")
 
     out.append("## Libraries of which the SDK has a part\n")
     out.append("Functions: SDK / added / stub / all functions of Windows 10.\n")
@@ -232,6 +248,18 @@ def main():
         later = len(lacking) - len(old)
         out.append("**%s** (%d of Windows 2000 and XP, %d later)%s\n"
                    % (dll, len(old), later, ": " + ", ".join(old) if old else ""))
+
+    out.append("## Differences between the processors\n")
+    out.append("Functions that some processors have (SDK, added or stub) and the processors\n"
+               "below do not.\n")
+    available = ("sdk", "added", "stub")
+    for title in all_titles:
+        lacking = sorted(name for name, per in states.items()
+                         if per[title] not in available and any(per[other] in available for other in all_titles))
+        if lacking:
+            out.append("**%s** (%d): %s\n" % (title, len(lacking), ", ".join(lacking)))
+        else:
+            out.append("**%s**: none\n" % title)
 
     out.append("## Libraries that are not available\n")
     out.append("The SDK has no function of these libraries (%d libraries, %d functions of\n"
