@@ -115,10 +115,12 @@ foreach(charset ${NSIS_CHARSETS})
 
   # The plug-in of this port for groups of the Program Manager.
   nsis_plugin(ProgMan ${CMAKE_CURRENT_SOURCE_DIR}/progman/progman.c)
+  # The plug-in of this port for second names of a file (links).
+  nsis_plugin(Link ${CMAKE_CURRENT_SOURCE_DIR}/link/link.c)
 endforeach()
 install(FILES ${S}/Contrib/nsDialogs/nsDialogs.nsh DESTINATION Include)
 install(FILES ${S}/Contrib/System/System.nsh ${S}/Contrib/System/SysFunc.nsh DESTINATION Include)
-install(FILES progman/ProgMan.nsh DESTINATION Include)
+install(FILES progman/ProgMan.nsh link/Link.nsh DESTINATION Include)
 if(CMAKE_SYSTEM_PROCESSOR STREQUAL "x86")
   # Without the directives .func and .endfunc (for debug information of
   # another format), which the assembler of clang does not have.

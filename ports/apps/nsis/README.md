@@ -56,6 +56,11 @@ The other application ports make their installers with it
   menu folders.
   After a command, the installer window comes to the front again (the
   Program Manager shows the group).
+- **Links.** `link/` is a plug-in of this port: `Link::Make` gives a file
+  a second name in its directory, and `Link.nsh` has the macro. It makes
+  a symbolic link where the system and the rights allow it (Windows Vista
+  and later), else a hard link (NTFS, also on Windows NT 3.x), else a
+  copy.
 - **Folder dialog.** Windows NT 3.x has no `SHBrowseForFolder`: the
   button "Browse..." of the directory page shows the folder dialog of
   `winapi/`.

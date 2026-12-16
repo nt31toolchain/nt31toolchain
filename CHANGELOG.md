@@ -37,7 +37,7 @@ project follows [Semantic Versioning](https://semver.org/).
   on Windows NT 3.1 (PowerPC: 3.5) and compile for all four targets.
 - `CreateHardLinkW` and `CreateHardLinkA` make hard links on Windows NT
   3.x too, and the link functions of the run-time library use those of
-  later systems.
+  later systems. The NSIS port has a plug-in `Link` for links.
 - The Windows API layer has a library for the static C runtime
   (`nt31_winapi_static`). `NT31_WINAPI=ON` and `nt31::winapi` select the
   library for the C runtime of the program.
