@@ -1,6 +1,6 @@
 """Opens a command prompt for one target processor of the NT 3.1 Toolchain:
 the programs of the installation, and Ninja, CMake and NMake if they are
-there, in PATH, and the variables for CMake and for makefiles. The items of
+there, in PATH, and the variables for CMake, Meson and makefiles. The items of
 the toolchain group start it (program_items.py of the SDK import).
 
 Usage: python nt31_prompt.py <i686|mipsel|powerpcle|alpha>
@@ -96,6 +96,7 @@ def main():
     environment["NT31_TARGET"] = target
     environment["NT31_TRIPLE"] = triple
     environment["CMAKE_TOOLCHAIN_FILE"] = os.path.join(PREFIX, "share", "nt31", "cmake", "nt31-%s.cmake" % target)
+    environment["NT31_MESON_CROSS_FILE"] = os.path.join(PREFIX, "share", "nt31", "meson", "nt31-%s.ini" % arch)
     if ninja:
         environment["CMAKE_GENERATOR"] = "Ninja"
     elif nmake:

@@ -35,6 +35,10 @@ project follows [Semantic Versioning](https://semver.org/).
 - Installers of the toolchain for Windows NT 3.x hosts with an Intel 386,
   MIPS, PowerPC or Alpha processor: clang, lld and the LLVM tools run
   on Windows NT 3.1 (PowerPC: 3.5) and compile for all four targets.
+- The Windows installations have the programs `<triple>-clang` and
+  `<triple>-clang++` of the Linux package, and `clang++`, as links to
+  `clang.exe` (not as copies of 100 MB), and the command prompts give the
+  Meson cross file in `NT31_MESON_CROSS_FILE`.
 - `CreateHardLinkW` and `CreateHardLinkA` make hard links on Windows NT
   3.x too, and the link functions of the run-time library use those of
   later systems. The NSIS port has a plug-in `Link` for links.

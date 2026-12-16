@@ -145,6 +145,17 @@ foreach(library ${libraries})
 endforeach()
 set(nsis ${CMAKE_BINARY_DIR}/nsis/dist/nsis)
 set(uninstall_icon ${CMAKE_BINARY_DIR}/uninstall.ico)
+# clang++ and the names <triple>-clang and <triple>-clang++ of the Linux
+# package: links to clang.exe, by which clang selects the mode and target.
+file(GLOB clang_names RELATIVE ${NT31_SDK}/bin ${NT31_SDK}/bin/*-clang ${NT31_SDK}/bin/*-clang++)
+if(NOT clang_names)
+  message(FATAL_ERROR "${NT31_SDK}/bin has no <triple>-clang programs")
+endif()
+list(APPEND clang_names clang++)
+set(installer_link_lines "")
+foreach(name ${clang_names})
+  string(APPEND installer_link_lines "  \${LinkMake} \"$INSTDIR\\bin\" \"clang.exe\" \"${name}.exe\"\n")
+endforeach()
 # Windows NT 3.51 for PowerPC stops (bug check 0xC000021A) at the end of an
 # installer whose icon has only 32-bit images.
 set(installer_icon ${stage}/share/nt31/nt31.ico)

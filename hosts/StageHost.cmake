@@ -27,9 +27,9 @@ file(GLOB programs ${LLVM}/bin/*.exe)
 foreach(program ${programs})
   get_filename_component(name ${program} NAME)
   # One program for each purpose: the other names of clang and lld are
-  # copies on Windows. The toolchain does not use the tools of the second
-  # list.
-  if(NOT name MATCHES "^(clang-cl|clang-cpp|ld64\\.lld|wasm-ld|lld|ld\\.lld)\\.exe$"
+  # copies on Windows; the installer makes clang++.exe as a link. The
+  # toolchain does not use the tools of the second list.
+  if(NOT name MATCHES "^(clang\\+\\+|clang-cl|clang-cpp|ld64\\.lld|wasm-ld|lld|ld\\.lld)\\.exe$"
      AND NOT name MATCHES "^(amdgpu-arch|clang-format|clang-installapi|clang-linker-wrapper|clang-nvlink-wrapper|clang-offload-.*|clang-refactor|clang-rename|clang-repl|clang-scan-deps|clang-ssaf-.*|clang-sycl-linker|diagtool|nvptx-arch|offload-arch)\\.exe$")
     # The installation on this host has links for the other names.
     get_filename_component(real ${program} REALPATH)

@@ -59,7 +59,7 @@ The installer of a Windows host makes the group "NT 3.1 Toolchain"
 
 | Item | Does |
 | --- | --- |
-| *processor* command prompt | a command prompt for one target, one item for each target that the imported SDKs give: `bin` of the installation, and Ninja, CMake and NMake (from the ports, `PATH` or Visual C++) in `PATH`; `NT31_SDK`, `NT31_TARGET`, `NT31_TRIPLE`; `CMAKE_TOOLCHAIN_FILE` and `CMAKE_GENERATOR` (Ninja, else NMake Makefiles), so that `cmake -S . -B build` needs no options; `CC`, `CXX`, `AR` and `RC` for makefiles. It shows the target, the oldest system, the C runtimes of the import and the tools |
+| *processor* command prompt | a command prompt for one target, one item for each target that the imported SDKs give: `bin` of the installation, and Ninja, CMake and NMake (from the ports, `PATH` or Visual C++) in `PATH`; `NT31_SDK`, `NT31_TARGET`, `NT31_TRIPLE`; `CMAKE_TOOLCHAIN_FILE` and `CMAKE_GENERATOR` (Ninja, else NMake Makefiles), so that `cmake -S . -B build` needs no options; `NT31_MESON_CROSS_FILE` for `meson setup --cross-file`; `CC`, `CXX`, `AR` and `RC` for makefiles. It shows the target, the oldest system, the C runtimes of the import and the tools |
 | Import SDKs | shows what the SDKs of the last import give, asks for more SDK directories or images, and imports all of them again; then the group gets the items of the new targets. If the installation is not writable for the user, Windows Vista and later ask for the rights of an administrator |
 | Remove NT 3.1 Toolchain | the uninstaller; it removes the group too |
 
@@ -82,7 +82,10 @@ No other option is necessary: the configuration files beside `clang`
 supply the header and library paths. The programs
 `i686-pc-windows-msvc-clang[++]`, `mipsel-windows-msvc-clang[++]`,
 `powerpcle-windows-msvc-clang[++]` and `alpha-windows-msvc-clang[++]`
-select the target by their names (Linux hosts).
+select the target by their names. On Windows hosts the installer makes
+them and `clang++.exe` as links to `clang.exe`: symbolic links where Windows and the rights
+of the user allow it (Windows Vista and later), else hard links (NTFS),
+else copies.
 
 | Subject | Option |
 | --- | --- |

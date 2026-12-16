@@ -16,6 +16,7 @@ SetCompressor lzma
 !include FileFunc.nsh
 !include WordFunc.nsh
 !include ProgMan.nsh
+!include Link.nsh
 
 !define NAME "NT 3.1 Toolchain"
 !define VERSION "@version@"
@@ -154,6 +155,10 @@ Section "Toolchain" SectionToolchain
   SectionIn RO
   SetOutPath "$INSTDIR"
   File /r /x ports "${STAGE}\*.*"
+  ClearErrors
+@installer_link_lines@  IfErrors 0 +3
+    MessageBox MB_OK|MB_ICONSTOP "The other names of clang.exe (clang++.exe, <target>-clang.exe) could not be made in $INSTDIR\bin." /SD IDOK
+    Abort
   WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKCU "Software\NT31 SDK" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${NAME} ${VERSION}"
