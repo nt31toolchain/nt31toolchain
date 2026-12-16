@@ -33,6 +33,7 @@ enum {
     NT31FileBasicInformation = 4,
     NT31FileStandardInformation = 5,
     NT31FileRenameInformation = 10,
+    NT31FileLinkInformation = 11,
     NT31FileDispositionInformation = 13,
     NT31ObjectNameInformation = 1
 };
@@ -98,10 +99,11 @@ BOOL WINAPI GetFileInformationByHandleEx(HANDLE file, FILE_INFO_BY_HANDLE_CLASS 
     }
 }
 
-/* The native rename takes a native path: \DosDevices\ (the DOS device
-   directory of every version) before the full path, or before UNC\ for a
-   network path. A name relative to RootDirectory stays as it is. */
-static BOOL rename_file(HANDLE file, const FILE_RENAME_INFO *info) {
+/* The native rename and link (infoClass) take a native path: \DosDevices\
+   (the DOS device directory of every version) before the full path, or
+   before UNC\ for a network path. A name relative to RootDirectory stays as
+   it is. FILE_LINK_INFORMATION has the layout of FILE_RENAME_INFO. */
+static BOOL set_file_name(HANDLE file, const FILE_RENAME_INFO *info, int infoClass) {
     const WCHAR *name = info->FileName;
     DWORD length = info->FileNameLength / sizeof(WCHAR);
     WCHAR given[MAX_PATH * 2], full[MAX_PATH * 2];
@@ -111,7 +113,7 @@ static BOOL rename_file(HANDLE file, const FILE_RENAME_INFO *info) {
     BOOL result;
 
     if (info->RootDirectory || (length >= 4 && wcsncmp(name, L"\\??\\", 4) == 0))
-        return file_information("NtSetInformationFile", file, NT31FileRenameInformation, (void *)info,
+        return file_information("NtSetInformationFile", file, infoClass, (void *)info,
                                 (ULONG)(offsetof(FILE_RENAME_INFO, FileName) + info->FileNameLength));
     if (length >= 4 && wcsncmp(name, L"\\\\?\\", 4) == 0) {
         name += 4;
@@ -144,7 +146,7 @@ static BOOL rename_file(HANDLE file, const FILE_RENAME_INFO *info) {
     native->FileNameLength = nativeLength * sizeof(WCHAR);
     wcscpy(native->FileName, prefix);
     memcpy(native->FileName + wcslen(prefix), full, fullLength * sizeof(WCHAR));
-    result = file_information("NtSetInformationFile", file, NT31FileRenameInformation, native, size);
+    result = file_information("NtSetInformationFile", file, infoClass, native, size);
     HeapFree(GetProcessHeap(), 0, native);
     return result;
 }
@@ -155,7 +157,7 @@ BOOL WINAPI SetFileInformationByHandle(HANDLE file, FILE_INFO_BY_HANDLE_CLASS in
         if (size < offsetof(FILE_RENAME_INFO, FileName) ||
             size < offsetof(FILE_RENAME_INFO, FileName) + ((FILE_RENAME_INFO *)info)->FileNameLength)
             return fail(ERROR_BAD_LENGTH);
-        return rename_file(file, (FILE_RENAME_INFO *)info);
+        return set_file_name(file, (FILE_RENAME_INFO *)info, NT31FileRenameInformation);
     case FileBasicInfo:
         if (size < sizeof(FILE_BASIC_INFO))
             return fail(ERROR_BAD_LENGTH);
@@ -295,35 +297,61 @@ BOOL WINAPI GetDiskFreeSpaceExA(LPCSTR directory, PULARGE_INTEGER freeToCaller, 
     return GetDiskFreeSpaceExW(directory ? wide : NULL, freeToCaller, total, totalFree);
 }
 
+static FARPROC kernel32_function_or_null(const char *name);
+
+/* Windows Vista and later have symbolic links; earlier versions have none. */
 BOOLEAN WINAPI CreateSymbolicLinkW(LPCWSTR link, LPCWSTR target, DWORD flags) {
-    (void)link;
-    (void)target;
-    (void)flags;
-    return (BOOLEAN)fail(ERROR_CALL_NOT_IMPLEMENTED);
+    typedef BOOLEAN(WINAPI * function_type)(LPCWSTR, LPCWSTR, DWORD);
+    function_type system = (function_type)kernel32_function_or_null("CreateSymbolicLinkW");
+    return system ? system(link, target, flags) : (BOOLEAN)fail(ERROR_CALL_NOT_IMPLEMENTED);
 }
 
 BOOLEAN WINAPI CreateSymbolicLinkA(LPCSTR link, LPCSTR target, DWORD flags) {
-    (void)link;
-    (void)target;
-    (void)flags;
-    return (BOOLEAN)fail(ERROR_CALL_NOT_IMPLEMENTED);
+    typedef BOOLEAN(WINAPI * function_type)(LPCSTR, LPCSTR, DWORD);
+    function_type system = (function_type)kernel32_function_or_null("CreateSymbolicLinkA");
+    return system ? system(link, target, flags) : (BOOLEAN)fail(ERROR_CALL_NOT_IMPLEMENTED);
 }
 
+/* Windows NT 3.x and 4.0 make a hard link (NTFS only) with the native call
+   that CreateHardLinkW of Windows 2000 uses. */
 BOOL WINAPI CreateHardLinkW(LPCWSTR link, LPCWSTR target, LPSECURITY_ATTRIBUTES security) {
-    (void)link;
-    (void)target;
-    (void)security;
-    return fail(ERROR_CALL_NOT_IMPLEMENTED);
+    typedef BOOL(WINAPI * function_type)(LPCWSTR, LPCWSTR, LPSECURITY_ATTRIBUTES);
+    function_type system = (function_type)kernel32_function_or_null("CreateHardLinkW");
+    FILE_RENAME_INFO *info;
+    DWORD length, size;
+    HANDLE file;
+    BOOL result;
+
+    if (system)
+        return system(link, target, security);
+    length = (DWORD)wcslen(link);
+    size = (DWORD)offsetof(FILE_RENAME_INFO, FileName) + (length + 1) * sizeof(WCHAR);
+    info = (FILE_RENAME_INFO *)HeapAlloc(GetProcessHeap(), 0, size);
+    if (!info)
+        return fail(ERROR_NOT_ENOUGH_MEMORY);
+    info->ReplaceIfExists = FALSE;
+    info->RootDirectory = NULL;
+    info->FileNameLength = length * sizeof(WCHAR);
+    memcpy(info->FileName, link, (length + 1) * sizeof(WCHAR));
+    file = CreateFileW(target, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                       OPEN_EXISTING, 0, NULL);
+    result = file != INVALID_HANDLE_VALUE && set_file_name(file, info, NT31FileLinkInformation);
+    if (file != INVALID_HANDLE_VALUE) {
+        DWORD error = GetLastError();
+        CloseHandle(file);
+        SetLastError(error);
+    }
+    HeapFree(GetProcessHeap(), 0, info);
+    return result;
 }
 
 BOOL WINAPI CreateHardLinkA(LPCSTR link, LPCSTR target, LPSECURITY_ATTRIBUTES security) {
-    (void)link;
-    (void)target;
-    (void)security;
-    return fail(ERROR_CALL_NOT_IMPLEMENTED);
+    WCHAR wideLink[MAX_PATH], wideTarget[MAX_PATH];
+    if (!MultiByteToWideChar(CP_ACP, 0, link, -1, wideLink, MAX_PATH) ||
+        !MultiByteToWideChar(CP_ACP, 0, target, -1, wideTarget, MAX_PATH))
+        return FALSE;
+    return CreateHardLinkW(wideLink, wideTarget, security);
 }
-
-static FARPROC kernel32_function_or_null(const char *name);
 
 /* Windows NT 3.1 has no AreFileApisANSI: there the result is TRUE, also
    after SetFileApisToOEM. */

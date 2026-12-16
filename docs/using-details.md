@@ -238,9 +238,11 @@ More of later systems and runtimes, in the run-time library:
   4 GB up to a small block, and `calloc` does not check the product of
   its arguments); `_putenv` (and `putenv`) keeps a copy of the string, as
   later runtimes do.
-- `GetDiskFreeSpaceExA`, `CreateHardLinkA` (fails:
-  `ERROR_CALL_NOT_IMPLEMENTED`), `SetFileApisToANSI` (Windows NT 3.1
-  has only `SetFileApisToOEM`).
+- `GetDiskFreeSpaceExA`, `SetFileApisToANSI` (Windows NT 3.1 has only
+  `SetFileApisToOEM`).
+- `CreateHardLinkW` and `CreateHardLinkA`: hard links on NTFS also on
+  Windows NT 3.x and 4.0. `CreateSymbolicLinkW` and `CreateSymbolicLinkA`
+  fail with `ERROR_CALL_NOT_IMPLEMENTED` before Windows Vista.
 - For C++: the `abs` and `div` overloads for `long` and `long long`,
   which libc++ expects from the C runtime.
 - `__atomic_is_lock_free` for the calls that the compiler makes (lock free

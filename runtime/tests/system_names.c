@@ -268,6 +268,40 @@ TEST(files)
     DeleteFileW(L"sysnames.tmp");
 }
 
+TEST(links)
+{
+    BY_HANDLE_FILE_INFORMATION information;
+    WCHAR fileSystem[16];
+    char text[8] = {0};
+    DWORD count;
+    BOOL ntfs = GetVolumeInformationW(NULL, NULL, 0, NULL, NULL, NULL, fileSystem, 16) &&
+                wcscmp(fileSystem, L"NTFS") == 0;
+    HANDLE file = CreateFileW(L"syslink1.tmp", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+
+    munit_assert_true(file != INVALID_HANDLE_VALUE);
+    munit_assert_true(WriteFile(file, "linked", 6, &count, NULL));
+    CloseHandle(file);
+    DeleteFileW(L"syslink2.tmp");
+    DeleteFileA("syslink3.tmp");
+    if (!ntfs) {
+        munit_assert_false(CreateHardLinkW(L"syslink2.tmp", L"syslink1.tmp", NULL));
+        DeleteFileW(L"syslink1.tmp");
+        return;
+    }
+    munit_assert_true(CreateHardLinkW(L"syslink2.tmp", L"syslink1.tmp", NULL));
+    munit_assert_true(CreateHardLinkA("syslink3.tmp", "syslink1.tmp", NULL));
+    munit_assert_false(CreateHardLinkW(L"syslink2.tmp", L"syslink1.tmp", NULL));
+    munit_assert_int(GetLastError(), ==, ERROR_ALREADY_EXISTS);
+    file = CreateFileW(L"syslink2.tmp", GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    munit_assert_true(file != INVALID_HANDLE_VALUE);
+    munit_assert_true(ReadFile(file, text, 6, &count, NULL) && count == 6);
+    munit_assert_string_equal(text, "linked");
+    munit_assert_true(GetFileInformationByHandle(file, &information));
+    munit_assert_int(information.nNumberOfLinks, ==, 3);
+    CloseHandle(file);
+    munit_assert_true(DeleteFileW(L"syslink1.tmp") && DeleteFileW(L"syslink2.tmp") && DeleteFileA("syslink3.tmp"));
+}
+
 TEST(rename_by_handle)
 {
     static const WCHAR target[] = L"sysrenamed.tmp";
@@ -438,6 +472,7 @@ static MunitTest tests[] = {
     NT31_TEST_ENTRY(prefixed_paths),
     NT31_TEST_ENTRY(once_and_fiber_local_storage),
     NT31_TEST_ENTRY(files),
+    NT31_TEST_ENTRY(links),
     NT31_TEST_ENTRY(utf8),
     NT31_TEST_ENTRY(security_identifiers),
     NT31_TEST_ENTRY(access_control_lists),
